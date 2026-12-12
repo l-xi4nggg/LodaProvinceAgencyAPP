@@ -1,0 +1,58 @@
+// Join locations by original warehouse code before applying stable admin overrides.
+const BranchData = (() => {
+  const clean = s => String(s || '').normalize().replace(/[\s\u200b-\u200d\ufeff]/g,'').toLowerCase();
+  function directory(rows, changes={}) {
+    const list = rows.map((row,i) => {
+      const id='branch:'+i;
+      return {...row,...changes[id],id};
+    });
+    for(const [id,row] of Object.entries(changes))
+      if(id.startsWith('new:') && row.name) list.push({...row,id});
+    return list;
+  }
+  function join(geo,rows,snapshot={}) {
+    const changes=snapshot.branchOverrides||{};
+    const live=directory(rows,changes);
+    const indexes=new Map(rows.map((a,i)=>[a.code,i]).filter(([code])=>code));
+    const seen=new Set();
+    const provinces=new Map(geo.filter(g=>g.province_km).map(g=>[clean(g.province_km),g]));
+    function merge(g,a){
+      seen.add(a.id);
+      if(a.deleted)return null;
+      const change=changes[a.id]||{};
+      const province=provinces.get(clean(a.province).replace('កណ្តាល','កណ្ដាល'));
+      const media=snapshot.overrides?.['static:'+a.profile];
+      const src=media?.deleted?'':media?.thumbnail||media?.url||a.profile||'';
+      const avatar=src.startsWith('media/')?'../'+src:/^https:\/\//i.test(src)?src:'';
+      const moved=change.province && clean(change.province)!==clean(g.province_km);
+      const hasPoint=[a.lat,a.lng].every(v=>v!=null&&v!==''&&Number.isFinite(+v));
+      const changedMap=Object.hasOwn(change,'map') && change.map!==g.maps_url;
+      return {...g,id:g.id||a.id,code:a.code,name_km:a.name,
+        name_zh:change.name?change.name:a.name_zh||g.name_zh,
+        province_km:province?.province_km||a.province,province_zh:province?.province_zh||(moved?undefined:a.province_zh||g.province_zh),
+        province_en:province?.province_en||(!moved?g.province_en:''),
+        phone:a.phone,salesman:a.sale,avatar,
+        image:moved?'':g.image,postal_code:moved?'':g.postal_code,
+        lat:hasPoint?a.lat:moved||changedMap?null:g.lat,
+        lon:hasPoint?a.lng:moved||changedMap?null:g.lon,
+        maps_url:hasPoint?'':changedMap?change.map:moved?'':g.maps_url||a.map};
+    }
+    const locations=geo.map(g=>g.region_type==='prov'&&indexes.has(g.code)
+      ?merge(g,live[indexes.get(g.code)]):g);
+    // Keep previously retired or hidden codes out of the new finder until reviewed.
+    const held=new Set(['125','272','318','474','496','616','652','749']);
+    for(const a of live)if(!seen.has(a.id)&&!held.has(a.code))locations.push(merge({region_type:'prov'},a));
+    return locations.filter(Boolean);
+  }
+  function matches(b,query){
+    const q=clean(query);
+    if(!q)return true;
+    if(/^\d+$/.test(q)){
+      if(q.length>=6)return clean(b.phone).includes(q);
+      return !!b.code && clean(b.code).replace(/^0+/,'')===q.replace(/^0+/,'');
+    }
+    return [b.name_zh,b.name_km,b.salesman,b.phone].some(v=>clean(v).includes(q));
+  }
+  return {directory,join,matches};
+})();
+if(typeof module!=='undefined')module.exports=BranchData;

@@ -1,0 +1,262 @@
+{
+  "before": {
+    "sheet": 559,
+    "app": 561,
+    "map": 592,
+    "sheetOnlyVsApp": [
+      "392",
+      "519",
+      "527",
+      "565",
+      "749"
+    ],
+    "appOnlyVsSheet": [
+      "318",
+      "411",
+      "450",
+      "453",
+      "483",
+      "496"
+    ],
+    "sheetOnlyVsMap": [
+      "125",
+      "272",
+      "392",
+      "457",
+      "474",
+      "565",
+      "616",
+      "652",
+      "749",
+      "756",
+      "757",
+      "758",
+      "759",
+      "760",
+      "761",
+      "762",
+      "763",
+      "764",
+      "765",
+      "766",
+      "767",
+      "768"
+    ],
+    "mapOnlyVsSheet": [
+      "450",
+      "483",
+      "509"
+    ],
+    "duplicates": [
+      "479"
+    ]
+  },
+  "changes": [
+    {
+      "code": "222",
+      "changes": [
+        "sale"
+      ]
+    },
+    {
+      "code": "392",
+      "changes": [
+        "name",
+        "code",
+        "phone",
+        "sale",
+        "province"
+      ]
+    },
+    {
+      "code": "394",
+      "changes": [
+        "name"
+      ]
+    },
+    {
+      "code": "395",
+      "changes": [
+        "name"
+      ]
+    },
+    {
+      "code": "456",
+      "changes": [
+        "name"
+      ]
+    },
+    {
+      "code": "519",
+      "changes": [
+        "name",
+        "code",
+        "phone",
+        "sale",
+        "province"
+      ]
+    },
+    {
+      "code": "527",
+      "changes": [
+        "name",
+        "code",
+        "phone",
+        "sale",
+        "province"
+      ]
+    },
+    {
+      "code": "565",
+      "changes": [
+        "name",
+        "code",
+        "phone",
+        "sale",
+        "province"
+      ]
+    },
+    {
+      "code": "593",
+      "changes": [
+        "name"
+      ]
+    },
+    {
+      "code": "747",
+      "changes": [
+        "name"
+      ]
+    },
+    {
+      "code": "749",
+      "changes": [
+        "code"
+      ]
+    }
+  ],
+  "mapDifferences": [
+    {
+      "code": "155",
+      "mismatches": [
+        "name_km",
+        "salesman"
+      ]
+    },
+    {
+      "code": "183",
+      "mismatches": [
+        "phone"
+      ]
+    },
+    {
+      "code": "394",
+      "mismatches": [
+        "name_km"
+      ]
+    },
+    {
+      "code": "395",
+      "mismatches": [
+        "name_km"
+      ]
+    },
+    {
+      "code": "456",
+      "mismatches": [
+        "name_km"
+      ]
+    },
+    {
+      "code": "563",
+      "mismatches": [
+        "phone"
+      ]
+    },
+    {
+      "code": "593",
+      "mismatches": [
+        "name_km"
+      ]
+    },
+    {
+      "code": "612",
+      "mismatches": [
+        "name_km",
+        "salesman",
+        "province_km"
+      ]
+    },
+    {
+      "code": "744",
+      "mismatches": [
+        "province_km"
+      ]
+    },
+    {
+      "code": "747",
+      "mismatches": [
+        "name_km"
+      ]
+    },
+    {
+      "code": "751",
+      "mismatches": [
+        "province_km"
+      ]
+    }
+  ],
+  "review": [
+    {
+      "code": "612",
+      "reason": "Relocated. Historical coordinates and storefront retained only in source."
+    }
+  ],
+  "noMapRecord": [
+    "125",
+    "272",
+    "318",
+    "411",
+    "453",
+    "474",
+    "496",
+    "616",
+    "652",
+    "749",
+    "457",
+    "756",
+    "757",
+    "758",
+    "759",
+    "760",
+    "761",
+    "762",
+    "763",
+    "764",
+    "765",
+    "766",
+    "767",
+    "768",
+    "ផ្សារពន្លៃ(កំពង់ឆ្នាំង)-704",
+    "392",
+    "565"
+  ],
+  "missingPhotos": [
+    "253",
+    "435",
+    "477",
+    "653",
+    "682",
+    "698"
+  ],
+  "heldFromFinder": [
+    "125",
+    "272",
+    "318",
+    "474",
+    "496",
+    "616",
+    "652",
+    "749"
+  ]
+}

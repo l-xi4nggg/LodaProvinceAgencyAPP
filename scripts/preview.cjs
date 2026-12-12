@@ -1,7 +1,7 @@
 // Loopback-only local preview. Production remains GitHub Pages + Google Apps Script.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'..'),site=path.join(root,'site'),runtime=require('./preview-runtime.cjs')(root);
-const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.mov':'video/quicktime','.mp4':'video/mp4'};
+const mime={'.svg':'image/svg+xml','.json':'application/json; charset=utf-8','.ico':'image/x-icon','.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.mov':'video/quicktime','.mp4':'video/mp4'};
 const bridge=`<script>
 function localRPC(success,failure){return new Proxy({}, {get(_,name){if(name==='withSuccessHandler')return fn=>localRPC(fn,failure);if(name==='withFailureHandler')return fn=>localRPC(success,fn);return (...args)=>fetch('/preview-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args})}).then(response=>response.json()).then(result=>result.error?failure({message:result.error}):success(result.data)).catch(error=>failure({message:error.message}));}});}
 window.google={script:{run:localRPC(()=>{},()=>{})}};
@@ -32,7 +32,7 @@ const server=http.createServer(async(req,res)=>{
     .replace('<?= parentOrigin ?>','http://'+req.headers.host).replace('<?= homeURL ?>','/').replace('</head>',bridge+'</head>').replace('<main>','<main><p class="preview-banner" data-i18n="previewLabel"></p>');
    res.setHeader('Content-Type',mime['.html']);res.end(html);return;
   }
-  const file=path.resolve(site,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
+  const file=path.resolve(site,'.'+decodeURIComponent(url.pathname==='/map/'?'/map/index.html':url.pathname==='/'?'/index.html':url.pathname));
   if(!file.startsWith(site+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end('Not found');return;}streamFile(req,res,file,mime[path.extname(file)]);
  }catch(error){if(!res.headersSent)res.writeHead(500);res.end('Preview error');console.error(error.message);}
 });

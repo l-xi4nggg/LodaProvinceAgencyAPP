@@ -1,0 +1,40 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const geo=require('../site/map/data/branches.json'),api=require('../site/branch-data.js');
+const rows=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../site/data.js'),'utf8')+';catalog').branches;
+const all=api.join(geo,rows);
+test('all 592 source locations are retained and IDs are unique',()=>{
+ assert.equal(geo.length,592);
+ assert.equal(all.filter(x=>x.region_type==='pp').length,53);
+ assert.equal(new Set(all.map(x=>x.id)).size,all.length);
+ for(const g of geo)assert.ok(all.some(b=>b.id===g.id));
+ assert.equal(new Set(all.map(x=>x.province_zh)).size,25);
+});
+test('no stale marker or photo for the relocated branch',()=>{
+ const branch=all.find(x=>x.code==='612');
+ assert.equal(branch.salesman,'ឃុំកកោះ-548');
+ assert.ok(!branch.image&&!branch.lat&&!branch.maps_url);
+ assert.ok(all.some(x=>!x.code&&x.salesman.endsWith('-704')));
+ assert.equal(all.filter(x=>x.code==='479').length,1);
+});
+test('matches exact codes, normalized phone, name and salesperson',()=>{
+ const b=all.find(x=>x.code==='755');
+ for(const q of ['0755','0976003311','沙当东扎','ផ្សារដងទង់ចាស់-690'])assert.ok(api.matches(b,q),q);
+ assert.ok(!api.matches(b,'75'));
+});
+test('stable backend edits, new branches, media and visibility reach the finder',()=>{
+ const id='branch:'+rows.findIndex(x=>x.code==='755');
+ const changes={[id]:{name:'Changed',lat:12,lng:104},'new:test':{name:'Added',code:'9999'}};
+ const list=api.join(geo,rows,{branchOverrides:changes,overrides:{'static:media/agency-690.webp':{deleted:true}}});
+ const b=list.find(x=>x.code==='755');
+ assert.equal(b.name_km,'Changed');assert.equal(b.lon,104);assert.equal(b.avatar,'');
+ assert.ok(list.some(x=>x.code==='9999'));
+ changes[id].deleted=true;
+ assert.ok(!api.join(geo,rows,{branchOverrides:changes}).some(x=>x.code==='755'));
+});
+test('map photos are present, no prohibited contact or delivery fields',()=>{
+ for(const b of all){
+  assert.ok(!Object.keys(b).some(k=>/tg_url|delivery|dispatch/i.test(k)));
+  for(const asset of [b.image,b.avatar].filter(Boolean))assert.ok(fs.existsSync(path.resolve(__dirname,'../site/map',asset)),asset);
+ }
+});
