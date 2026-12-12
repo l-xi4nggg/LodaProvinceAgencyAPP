@@ -69,6 +69,7 @@ const BranchData = (() => {
   function profileResults(items,index,query){
     const q=clean(query).replace(/[០-៩]/g,d=>String(d.charCodeAt(0)-0x17e0));
     if(!q)return items;
+    if(/^\d+$/.test(q))return items.filter(item=>warehouses(index,item).some(b=>clean(b.code)===q));
     const exact=[],others=[];
     for(const item of items){
       const branches=warehouses(index,item);
