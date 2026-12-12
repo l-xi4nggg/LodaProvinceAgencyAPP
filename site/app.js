@@ -20,7 +20,7 @@ function card(item){
  if(view==='directory'){
   box.className='branch-card';box.dataset.selected=String(selectedID===item.id);box.tabIndex=0;
   const image=profileFor(item);if(image){const node=picture(image,item.name);node.className='branch-photo';box.append(node);}
-  box.append(el('small',[item.province,item.district].filter(Boolean).join(' · ')),el('h2',item.name+' · '+item.code),el('p',t('phone')+': '+(item.phone||'—')),el('p',t('salesperson')+': '+(item.sale||'—')));
+  box.append(el('small',[item.province,item.district].filter(Boolean).join(' · ')),el('h2',[item.name,item.code].filter(Boolean).join(' · ')),el('p',t('phone')+': '+(item.phone||'—')),el('p',t('salesperson')+': '+(item.sale||'—')));
   const controls=el('div');controls.className='media-actions';
   if(item.map){const open=link(t('openMap'),item.map);open.target='_blank';open.rel='noopener';open.onclick=event=>event.stopPropagation();controls.append(open);}
   controls.append(actionButton(t('map'),event=>{event.stopPropagation();selectBranch(item);}));box.append(controls);
@@ -38,7 +38,7 @@ function mapOverview(){const url=new URL('https://www.google.com/maps/d/embed');
 function coordinates(item){if(item.lat!=null&&item.lng!=null&&Number.isFinite(Number(item.lat))&&Number.isFinite(Number(item.lng)))return [Number(item.lat),Number(item.lng)];const url=decodeURIComponent(item.map||'');let match=/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(url);if(!match)match=/(?:@|[?&]q=|\/maps\/search\/)(-?\d+\.\d+),\s*(-?\d+\.\d+)/.exec(url);return match?[Number(match[1]),Number(match[2])]:null;}
 function selectBranch(item){
  selectedID=item.id;const coords=coordinates(item);$('agencyMap').src=coords?'https://maps.google.com/maps?q='+encodeURIComponent(coords.join(','))+'&z=15&output=embed&hl='+UI.lang:mapOverview();
- $('selectedBranch').replaceChildren(el('h3',item.name+' · '+item.code),el('p',[item.province,item.district,item.phone].filter(Boolean).join(' · ')));
+ $('selectedBranch').replaceChildren(el('h3',[item.name,item.code].filter(Boolean).join(' · ')),el('p',[item.province,item.district,item.phone].filter(Boolean).join(' · ')));
  if(item.map){const open=link(t('openMap'),item.map);open.target='_blank';open.rel='noopener';$('selectedBranch').append(open);}
  render();
  if(matchMedia('(max-width:850px)').matches&&item.map)window.open(item.map,'_blank','noopener');
