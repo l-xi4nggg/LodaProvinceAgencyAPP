@@ -38,3 +38,14 @@ test('map photos are present, no prohibited contact or delivery fields',()=>{
   for(const asset of [b.image,b.avatar].filter(Boolean))assert.ok(fs.existsSync(path.resolve(__dirname,'../site/map',asset)),asset);
  }
 });
+
+test('profile search ranks warehouse codes and supports Khmer digits, name and salesperson',()=>{
+ const index=api.profileIndex(rows);
+ const items=[{name:'Other-111',url:'other'}, {name:'បាត់ដំបង-03',url:'media/170.webp'}];
+ for(const query of ['11','១១','ឃ្លាំងបាត់ដំបងរំចេក','马德望隆基仓','បាត់ដំបង-03']){
+   assert.equal(api.profileResults(items,index,query)[0],items[1]);
+ }
+ const updated=api.profileIndex(rows,{'branch:0':{name:'Updated',profile:'media/new.webp'}});
+ assert.equal(api.warehouses(updated,items[1]).length,0);
+ assert.equal(api.warehouses(updated,{url:'media/new.webp'})[0].name,'Updated');
+});

@@ -53,6 +53,30 @@ const BranchData = (() => {
     }
     return [b.name_zh,b.name_km,b.salesman,b.phone].some(v=>clean(v).includes(q));
   }
-  return {directory,join,matches};
+  function profileIndex(rows,changes){
+    const index=new Map();
+    for(const b of directory(rows,changes)){
+      if(b.deleted||!b.profile)continue;
+      if(!index.has(b.profile))index.set(b.profile,[]);
+      index.get(b.profile).push(b);
+    }
+    return index;
+  }
+  function warehouses(index,item){
+    const key=item.id?.startsWith('static:')?item.id.slice(7):item.url;
+    return index.get(key)||index.get(item.url)||index.get(item.thumbnail)||[];
+  }
+  function profileResults(items,index,query){
+    const q=clean(query).replace(/[០-៩]/g,d=>String(d.charCodeAt(0)-0x17e0));
+    if(!q)return items;
+    const exact=[],others=[];
+    for(const item of items){
+      const branches=warehouses(index,item);
+      if(branches.some(b=>clean(b.code)===q))exact.push(item);
+      else if(clean(item.name).includes(q)||branches.some(b=>[b.name,b.name_zh,b.sale].some(v=>clean(v).includes(q))))others.push(item);
+    }
+    return exact.concat(others);
+  }
+  return {directory,join,matches,profileIndex,warehouses,profileResults};
 })();
 if(typeof module!=='undefined')module.exports=BranchData;

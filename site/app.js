@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id), UI=window.LodaUI, t=UI.t;
 const originalMedia=catalog.media.map(item=>({...item,id:'static:'+item.url}));
 const categories=['Agency Profile','Content Poster','មុខទំនិញដែលអាចផុស','Video','Video ការប្រើប្រាស់ APP LODA'];
+let profileIndex=BranchData.profileIndex(catalog.branches);
 const initialView=new URLSearchParams(location.search).get('view');
 if(initialView==='directory')location.replace(new URL('map/',location.href));
 let view=initialView==='shared'?'shared':'library';
@@ -17,7 +18,16 @@ function card(item){
  const box=el('article');
   if(item.video&&item.preview){const frame=el('iframe');frame.src=item.preview;frame.title=item.name;frame.loading='lazy';frame.allowFullscreen=true;box.append(frame);}
   else if(item.video){const video=el('video');video.src=item.url;video.controls=true;video.preload='none';box.append(video);}else box.append(picture(item.thumbnail||item.url,item.name));
-  box.append(el('h2',item.name));const actions=el('div');actions.className='media-actions';
+  box.append(el('h2',item.name));
+  if(item.category===categories[0]){
+    const branches=BranchData.warehouses(profileIndex,item);
+    for(const b of branches.length?branches:[{}]){
+      const info=el('div');info.className='warehouse-info';info.lang='km';
+      info.append(el('div','ឈ្មោះឃ្លាំង៖ '+(b.name||'—')),el('div','កូដឃ្លាំង៖ '+(b.code||'—')));
+      box.append(info);
+    }
+  }
+  const actions=el('div');actions.className='media-actions';
   const download=link('↓ '+t('download'),item.download||item.url);download.download=item.file;actions.append(download,actionButton(t('share'),()=>share(item.name,mediaURL(item))));box.append(actions);
  return box;
 }
@@ -27,9 +37,10 @@ function render(){
  for(const key of ['library','community'])$(key).setAttribute('aria-pressed',String(view===(key==='community'?'shared':key)));
  $('heading').textContent=t(shared?'communityTitle':'libraryTitle');$('intro').textContent=t(shared?'communityIntro':'libraryIntro');
  $('browseControls').hidden=shared;$('shared').hidden=!shared;$('mediaLayout').hidden=shared;
- $('query').placeholder=t('searchMedia');$('query').setAttribute('aria-label',$('query').placeholder);
+ $('query').placeholder=category===categories[0]?(UI.lang==='en'?'Search warehouse code, name or salesperson…':'ស្វែងរកកូដឃ្លាំង ឈ្មោះឃ្លាំង ឬភ្នាក់ងារ…'):t('searchMedia');$('query').setAttribute('aria-label',$('query').placeholder);
  $('filters').replaceChildren(...categories.map(key=>{const node=actionButton(t(key),()=>{category=key;limit=24;render();});node.setAttribute('aria-pressed',String(category===key));return node;}));
- const query=norm($('query').value),items=liveMedia.filter(item=>!item.deleted&&item.category===category&&norm(item.name).includes(query));
+ const query=norm($('query').value),visible=liveMedia.filter(item=>!item.deleted&&item.category===category);
+ const items=category===categories[0]?BranchData.profileResults(visible,profileIndex,query):visible.filter(item=>norm(item.name).includes(query));
  $('results').replaceChildren(...items.slice(0,limit).map(card));$('status').textContent=items.length+' '+t('results');$('empty').hidden=!!items.length;$('more').hidden=limit>=items.length;
  if(shared&&!frameLoaded){const url=new URL(sharedGalleryURL);url.searchParams.set('lang',UI.lang);url.searchParams.set('theme',UI.theme);url.searchParams.set('embed','1');$('sharedFrame').src=url.href;frameLoaded=true;}
 }
@@ -41,6 +52,7 @@ $('sharedFrame').onload=syncEmbeddedPreferences;
 window.addEventListener('loda:preferences',()=>{render();syncEmbeddedPreferences();});
 let request='',timer,remoteMedia=[],script,generation=0;
 function applySnapshot(snapshot){
+ if(snapshot.branchOverrides)profileIndex=BranchData.profileIndex(catalog.branches,snapshot.branchOverrides);
  overrides=snapshot.overrides||{};
  const known=new Set(remoteMedia.map(item=>item.id));remoteMedia.push(...(snapshot.items||[]).filter(item=>!known.has(item.id)));liveMedia=[...originalMedia.map(item=>({...item,...overrides[item.id]})),...remoteMedia];render();
 }
