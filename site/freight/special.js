@@ -19,19 +19,22 @@ function specialFields() {
   };
   return `<div id="specialFields" hidden>
     <div class="productRow">
-      <label>${t('产品类型','Product type','ប្រភេទផលិតផល')}
+      <label class="category">${t('货物分类','Cargo category','ប្រភេទទំនិញពិសេស')}
         <select class="box" id="product" required>
           ${Object.entries(products).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}
         </select>
       </label>
-      <label hidden>${t('单次数量','Units per shipment','ចំនួនក្នុងមួយលើក')}
-        <span class="box"><input type="number" inputmode="numeric" min="1" step="1" id="count" required></span>
+      <label>${t('货物名称','Item name','ឈ្មោះទំនិញ')} <span class="small">${t('选填','Optional','មិនចាំបាច់')}</span>
+        <span class="box"><input id="cargoName" type="text" maxlength="80" autocomplete="off" placeholder="${t('填写实际货名','Enter the item name','បញ្ចូលឈ្មោះទំនិញ')}"></span>
       </label>
-      <label hidden>${t('电池实重','Battery weight','ទម្ងន់ថ្ម')}
+      <label>${t('单次数量','Quantity','ចំនួនក្នុងមួយលើក')} <span id="countStatus" class="small"></span>
+        <span class="box"><input type="number" inputmode="numeric" min="1" step="1" id="count" aria-describedby="terms" placeholder="${t('件数','Units','ចំនួន')}"></span>
+      </label>
+      <label class="batteryWeight" hidden>${t('电池实重','Battery weight','ទម្ងន់ថ្ម')}
         <span class="box"><input type="number" inputmode="decimal" min="0" step="any" id="batteryWeight" required><span>kg</span></span>
       </label>
     </div>
-    <div id="terms"></div>
+    <div id="terms" aria-live="polite"></div>
   </div>`;
 }
 
@@ -73,13 +76,28 @@ function productNote(x, tariff) {
 
 function updateSpecialFields(x) {
   const active = x.goods === 'special';
+  const sea = active && x.mode === 'sea';
   const {tariff, error, useGeneral} = active ? specialTerms(x, freightPrices) : {};
   el('specialFields').hidden = !active;
   el('product').disabled = !active;
-  for (const [id, visible] of [['count',tariff?.limitExclusive || tariff?.generalBelow], ['batteryWeight',tariff?.batteryPerKg]]) {
+  el('product').dataset.previous = x.product;
+  const required=!!(tariff?.limitExclusive || tariff?.generalBelow);
+  el('count').required=required;
+  el('countStatus').textContent=required?t('必填','Required','ចាំបាច់'):t('选填','Optional','មិនចាំបាច់');
+  for (const [id, visible] of [['cargoName',sea],['count',sea || required],['batteryWeight',tariff?.batteryPerKg]]) {
     el(id).disabled = !visible;
     el(id).closest('label').hidden = !visible;
   }
+  const summary=[];
+  if(sea && x.cargoName.trim()) summary.push(x.cargoName.trim());
+  if(!el('count').disabled && Number.isSafeInteger(x.count) && x.count>0){
+    summary.push(t('数量 ','Quantity ','ចំនួន ')+x.count);
+  }
+  el('cargoSummary').textContent=summary.join(' · ');
+  el('cargoSummary').hidden=!summary.length;
+  const invalid=error==='limit' || (error==='count' && x.count!==undefined);
+  el('terms').classList.toggle('invalid',invalid);
+  el('count').setAttribute('aria-invalid',String(invalid));
   if (!active) return;
   if (!tariff) {
     el('terms').textContent = error==='specialRoute' ? specialMessage(error)
@@ -96,6 +114,12 @@ function updateSpecialFields(x) {
     if (tariff.batteryPerKg) rates.push(t('电池','Battery','ថ្ម')+' $'+tariff.batteryPerKg.toFixed(2)+'/kg');
     if (tariff.minimum) rates.push(t('最低','Minimum','អប្បបរមា')+' $'+tariff.minimum.toFixed(2));
   }
-  const note = productNote(x, tariff);
-  put('terms', (rates.length?'<b>'+rates.join(' · ')+'</b>':'')+(note?'<div>'+note+'</div>':''));
+  const notes = [productNote(x, tariff)];
+  if(sea && !required && !tariff.batteryPerKg){
+    notes.push(t('重量和尺寸按整批货物填写，数量不重复计费。',
+      'Enter the packed weight and dimensions for the whole shipment. Quantity does not multiply the charge.',
+      'បញ្ចូលទម្ងន់ និងទំហំកញ្ចប់សរុប។ ថ្លៃដឹកមិនគុណនឹងចំនួនទៀតទេ។'));
+  }
+  if(invalid) notes.push(specialMessage(error));
+  put('terms', (rates.length?'<b>'+rates.join(' · ')+'</b>':'')+notes.filter(Boolean).map(note=>'<div>'+note+'</div>').join(''));
 }

@@ -2,8 +2,12 @@ const el = id => document.getElementById(id);
 const put = (id,html) => el(id).innerHTML = html;
 const languages = ['zh','en','km'];
 const t = (...labels) => labels[+el('lang').value];
-const fields = ['origin','destination','mode','goods','product','count','batteryWeight','weight','length','width','height'];
-const values = () => Object.fromEntries(fields.map(id=>[id,el(id).type==='number'?el(id).valueAsNumber:el(id).value]));
+const fields = ['origin','destination','mode','goods','product','cargoName','count','batteryWeight','weight','length','width','height'];
+function values(){
+  const x=Object.fromEntries(fields.map(id=>[id,el(id).type==='number'?el(id).valueAsNumber:el(id).value]));
+  if (!el('count').value && !el('count').validity.badInput) x.count=undefined;
+  return x;
+}
 
 function render(){
   const old = el('origin') && fields.map(id=>el(id).value);
@@ -15,6 +19,10 @@ function render(){
   put('nav','<a href="../">'+t('素材库','Library','បណ្ណាល័យ')+'</a><a href="../map/">'+t('网点查询','Find a branch','ស្វែងរកសាខា')+'</a><a href="../?view=shared">'+t('共享素材','Community','ចែករំលែក')+'</a><span class="active">'+title+'</span>');
   put('notice',t('普货价格生效日','General rates from','តម្លៃទំនិញធម្មតាចាប់ពី')+' · '+freightPrices.date);
   put('label',t('预计基础运费','Estimated base freight','ថ្លៃដឹកប៉ាន់ស្មាន')+' · USD');
+  el('estimateNotice').textContent=t(
+    '所有运费均为估算，实际收费可能有差异，最终以 LODA 确认为准。',
+    'All freight charges are estimates. Actual charges may vary. LODA confirms the final price.',
+    'តម្លៃដឹកជញ្ជូនទាំងអស់គ្រាន់តែជាការប៉ាន់ស្មាន។ តម្លៃជាក់ស្តែងអាចខុសគ្នា។ តម្លៃចុងក្រោយអាស្រ័យលើការបញ្ជាក់ពី LODA។');
   put('theme',LodaUI.theme==='dark'?'☾':'☀');
   el('theme').title=t('切换主题','Switch theme','ប្ដូរពណ៌');
   function group(n,title,rows){
@@ -49,7 +57,7 @@ function update(){
   const x=values(), result=estimate(x,freightPrices);
   updateSpecialFields(x);
   const messages={
-    special:t('特殊货报价仅供参考，发货前须经 LODA 确认。','Estimates only. LODA must approve special cargo before shipping.','តម្លៃសម្រាប់យោង។ ទំនិញពិសេសត្រូវទទួលការបញ្ជាក់ពី LODA មុនផ្ញើ។'),
+    special:t('特殊货发货前须经 LODA 确认。','LODA must approve special cargo before shipping.','ទំនិញពិសេសត្រូវទទួលការបញ្ជាក់ពី LODA មុនផ្ញើ។'),
     shopping:t('仅限佛山 LODA APP 代购','Foshan only · LODA APP purchasing service','សម្រាប់តែសេវាទិញជំនួស LODA APP ពីហ្វូសាន')+' · '+freightPrices.shoppingDate,
     promo:t('佛山海运特价须同时满足','Foshan sea special requires both','តម្លៃពិសេសផ្លូវសមុទ្រពីហ្វូសានត្រូវការ')+' > 1 m³ · &lt; 300 kg/m³',
     input:t('请填写大于零的实重和长、宽、高。','Enter a positive weight and all three dimensions.','សូមបញ្ចូលទម្ងន់ និងទំហំទាំងបីធំជាងសូន្យ។'),
@@ -94,7 +102,6 @@ function update(){
   let formula=basis+' × $'+rate.toFixed(2);
   if(special){
     let product=selected('product');
-    if(!el('count').disabled) product+=' × '+x.count;
     if(result.useGeneral) product+=' · '+t('按普货计费','General rates','តម្លៃធម្មតា');
     steps.unshift([t('产品类型','Product type','ប្រភេទផលិតផល'),product]);
     if(result.batteryCharge){
@@ -111,8 +118,12 @@ function update(){
     '<div class="amount"><span>'+formula+'</span><b>$'+total.toFixed(2)+'</b></div><p class="small">'+(special?messages.special+' ':'')+t('未含市区派送及额外装卸费。','City delivery and handling fees excluded.','មិនរាប់បញ្ចូលថ្លៃដឹកក្នុងក្រុង និងលើកដាក់។')+'</p>');
 }
 el('form').oninput=e=>{
-  if(e.target.id==='product'){
-    el('count').value='';
+  if(e.target.id==='goods' || e.target.id==='product'){
+    if(e.target.id==='goods' || el('product').dataset.previous){
+      el('count').value='';
+      el('cargoName').value='';
+    }
+    if(e.target.id==='goods') el('product').value='';
     el('batteryWeight').value='';
   }
   update();
@@ -121,8 +132,8 @@ el('form').onreset=e=>{
   e.preventDefault();
   for (const id of fields) {
     const control=el(id);
-    if (control.type==='number') control.value='';
-    else control.selectedIndex=0;
+    if (control.tagName==='SELECT') control.selectedIndex=0;
+    else control.value='';
   }
   update();
 };

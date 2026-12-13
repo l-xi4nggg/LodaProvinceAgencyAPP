@@ -34,6 +34,10 @@ span.box{gap:6px}
 .hero svg{position:absolute;right:20px;bottom:14px;width:113px;opacity:.32}
 .hero strong{font:700 46px/1.4 Arial;display:block}
 .hero small{color:#ddf1e6}
+#cargoSummary{font-size:14px;overflow-wrap:anywhere;position:relative;margin-top:6px;max-width:85%}
+.estimateNotice{display:flex;gap:9px;padding:13px clamp(18px,3vw,26px);font-size:14px;line-height:1.7;color:#704b19;background:#fff5e3}
+.estimateNotice svg{flex:none;margin-top:2px}
+[data-theme=dark] .estimateNotice{background:#3a3021;color:#ffe0a3}
 .tag{background:#ffffff24;border-radius:30px;padding:4px 13px;font-size:13px}
 .step{border-left:2px solid #cfe5d8;margin:0 0 0 6px;padding:0 0 17px 20px;position:relative}
 .step:before{content:'';position:absolute;left:-6px;top:7px;border:2px solid white;background:#20835f;width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 1px #aad1bb}
@@ -50,14 +54,20 @@ li::marker{color:#17664b}
 .price{font-weight:bold}
 .link{color:#17664b;font-weight:bold}
 #specialFields{margin-top:18px}
-.productRow{display:flex;align-items:end;gap:14px;flex-wrap:wrap}
-.productRow label{flex:1 1 144px}
-.productRow label:first-child{flex:2 1 245px}
+.productRow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:end;gap:14px}
+.productRow .category,.productRow .batteryWeight{grid-column:1/-1}
+.productRow .small{font-size:12px}
+.productRow input::placeholder{font-size:14px}
+.productRow .box{margin-top:5px}
 .productRow select.box{width:100%}
+@media(max-width:500px){.productRow{grid-template-columns:minmax(0,1fr);gap:10px}}
 #terms{background:#eaf5ef;color:#18563f;font-size:14px;line-height:1.75;padding:12px 15px;border-radius:10px;margin-top:14px}
 #terms b{display:block;font-size:15px}
 #terms b+div{margin-top:4px}
 [data-theme=dark] #terms{background:#102c22;color:#cbf2de}
+#terms.invalid{background:#fff1eb;color:#943a16}
+[data-theme=dark] #terms.invalid{background:#462819;color:#ffc9ac}
+#terms.invalid div:last-child{font-weight:600}
 .amount,.step{overflow-wrap:anywhere}
 .amount{flex-wrap:wrap}
 .hero strong{overflow-wrap:anywhere}

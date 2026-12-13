@@ -114,3 +114,26 @@ test('dense cargo keeps the product tariff on the weight-equivalent volume', () 
   assert.equal(quote('machinery', {weight:600}).total, 119.4);
   assert.equal(quote('battery', {weight:600}).total, 240);
 });
+
+test('sea cargo names and optional counts never multiply a whole-shipment quote', () => {
+  for (const product of ['phone','machinery','battery','chemicalLiquid','alcohol']) {
+    for (const size of [{},parcel]) {
+      const base = quote(product, size);
+      const annotated = quote(product, {...size, count:23, cargoName:'Custom <name>'});
+      assert.equal(annotated.total, base.total);
+      assert.equal(annotated.quantity, base.quantity);
+      for (const count of [0,-1,1.5,Infinity,NaN,Number.MAX_SAFE_INTEGER+1]) {
+        noQuote(quote(product, {...size, count}));
+      }
+    }
+  }
+});
+
+test('free text alone never selects a tariff and cannot override limits', () => {
+  noQuote(quote('other', {cargoName:'Phone', count:1}));
+  noQuote(quote('', {cargoName:'Air conditioner', count:1}));
+  noQuote(quote('electronics', {cargoName:'Computer', count:20}));
+  assert.equal(quote('electronics', {cargoName:'Computer', count:19}).total, 94.5);
+  assert.equal(quote('appliances', {cargoName:'AC', count:19}).total, 94.5);
+  noQuote(quote('appliances', {cargoName:'AC', count:20}));
+});

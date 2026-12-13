@@ -5,14 +5,14 @@ function specialTerms({origin, destination, mode, product, count, batteryWeight}
   if (!product) return {error:'chooseProduct'};
   const tariff = route[product];
   if (!tariff?.freight) return {error:'consult'};
-  if (tariff.limitExclusive || tariff.generalBelow) {
+  if (tariff.limitExclusive || tariff.generalBelow || count !== undefined) {
     if (!Number.isSafeInteger(count) || count < 1) return {tariff, error:'count'};
-    if (count >= tariff.limitExclusive) return {tariff, error:'limit'};
+    if (tariff.limitExclusive && count >= tariff.limitExclusive) return {tariff, error:'limit'};
   }
   if (tariff.batteryPerKg && !(Number.isFinite(batteryWeight) && batteryWeight > 0)) {
     return {tariff, error:'batteryWeight'};
   }
-  return {tariff, useGeneral: count < tariff.generalBelow};
+  return {tariff, useGeneral: !!tariff.generalBelow && count < tariff.generalBelow};
 }
 
 function estimate(input, prices) {
