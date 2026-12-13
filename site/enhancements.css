@@ -12,3 +12,10 @@
 #backTop:hover{filter:brightness(1.12)}
 @media(max-width:600px){footer{padding-right:74px}}
 @media(max-width:600px){.site-header nav{flex:0 0 100%;min-width:0;justify-content:center}.site-header nav button,.site-header #branchSearch{font-size:13px;padding:8px 7px}}
+
+.topics{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;padding-top:14px;border-top:1px solid var(--line)}
+.topics[hidden]{display:none}
+.topics button{padding:6px 14px;border-radius:22px}
+.topics button[aria-pressed=true]{background:var(--surface2);color:var(--accent);border-color:var(--accent)}
+.video-card>video{height:310px;background:#131916}
+@media(max-width:600px){.topics button{padding:6px 10px}.video-card>video{height:360px}}
