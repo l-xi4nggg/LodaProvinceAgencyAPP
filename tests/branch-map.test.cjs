@@ -3,19 +3,32 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const geo=require('../site/map/data/branches.json'),api=require('../site/branch-data.js');
 const rows=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../site/data.js'),'utf8')+';catalog').branches;
 const all=api.join(geo,rows);
-test('all 592 source locations are retained and IDs are unique',()=>{
- assert.equal(geo.length,592);
+test('all source locations are retained and IDs are unique',()=>{
+ assert.equal(geo.length,608);
  assert.equal(all.filter(x=>x.region_type==='pp').length,53);
  assert.equal(new Set(all.map(x=>x.id)).size,all.length);
  for(const g of geo)assert.ok(all.some(b=>b.id===g.id));
  assert.equal(new Set(all.map(x=>x.province_zh)).size,25);
 });
-test('no stale marker or photo for the relocated branch',()=>{
+test('relocated branch uses its new position without the old storefront',()=>{
  const branch=all.find(x=>x.code==='612');
  assert.equal(branch.salesman,'ឃុំកកោះ-548');
- assert.ok(!branch.image&&!branch.lat&&!branch.maps_url);
+ assert.ok(!branch.image);
+ assert.deepEqual([branch.lat,branch.lon],[12.628228,104.989925]);
+ assert.equal(new URL(branch.maps_url).searchParams.get('q'),'12.628228,104.989925');
  assert.ok(all.some(x=>!x.code&&x.salesman.endsWith('-704')));
  assert.equal(all.filter(x=>x.code==='479').length,1);
+});
+test('new and relocated branches have one searchable entry, a valid pin and navigation',()=>{
+ for(const code of ['392','457','565','612',...Array.from({length:13},(_,i)=>String(756+i))]){
+  const results=all.filter(b=>api.matches(b,code));
+  assert.equal(results.length,1,code);
+  const [b]=results;
+  assert.equal(b.id,'prov-'+code);
+  assert.ok(b.lat>10&&b.lat<15&&b.lon>102&&b.lon<108,code);
+  assert.match(b.maps_url,/^https:\/\/(?:maps\.app\.goo\.gl|(?:maps|www)\.google\.com)\//);
+  assert.ok(b.name_zh&&b.name_km&&b.province_en&&b.phone&&b.salesman&&b.avatar,code);
+ }
 });
 test('matches exact codes, normalized phone, name and salesperson',()=>{
  const b=all.find(x=>x.code==='755');
