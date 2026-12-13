@@ -23,7 +23,9 @@ article,.pad,footer{padding:26px}
 .layout{display:grid;grid-template-columns:1.18fr 1fr;gap:22px;align-items:start}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px}
 .box{margin-top:6px;display:flex;justify-content:space-between;font-size:16px;align-items:center;min-height:50px}
-.box span{color:#63776e}
+.box span{color:#63776e;flex:none;white-space:nowrap}
+.box input{flex:1;outline:none}
+span.box{gap:6px}
 .sep{height:1px;background:#e2ebe6;margin:23px 0}
 .num{display:inline-block;text-align:center;background:#e6f3ec;color:#17664b;border-radius:9px;width:30px;margin-right:10px;font-size:15px;line-height:30px}
 .actions{display:flex;gap:12px;margin-top:24px}
@@ -47,6 +49,18 @@ li::marker{color:#17664b}
 .brand small{display:block;letter-spacing:0;font-weight:400}
 .price{font-weight:bold}
 .link{color:#17664b;font-weight:bold}
+#specialFields{margin-top:18px}
+.productRow{display:flex;align-items:end;gap:14px;flex-wrap:wrap}
+.productRow label{flex:1 1 144px}
+.productRow label:first-child{flex:2 1 245px}
+.productRow select.box{width:100%}
+#terms{background:#eaf5ef;color:#18563f;font-size:14px;line-height:1.75;padding:12px 15px;border-radius:10px;margin-top:14px}
+#terms b{display:block;font-size:15px}
+#terms b+div{margin-top:4px}
+[data-theme=dark] #terms{background:#102c22;color:#cbf2de}
+.amount,.step{overflow-wrap:anywhere}
+.amount{flex-wrap:wrap}
+.hero strong{overflow-wrap:anywhere}
 
 @media(max-width:840px){.layout{grid-template-columns:1fr}
 .tabs{display:none}
