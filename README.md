@@ -4,9 +4,9 @@ Khmer/English media library and agency directory. Production uses GitHub Pages f
 
 ## Current status
 
-The updated site is published at https://l-xi4nggg.github.io/LodaProvinceAgencyAPP/ (GitHub Pages run 43040476644 passed source checks and tests). Apps Script deployment version 4 was published on November 11, 2026 using the existing web app URL. The 122 new Agent Logo images are included in the public static catalog.
+The [public website](https://l-xi4nggg.github.io/LodaProvinceAgencyAPP/) uses the puloda126@gmail.com Apps Script deployment (version 1, 2026-12-13). Web uploads are stored in the LodaProvinceAgencyAPP gallery owned by puloda126. Pending uploads use the separate private LODA-private-upload-staging folder. The two original Drive files retained their IDs. Static assets under site/media remain on GitHub Pages.
 
-**Remaining production setup:** the owner must authorize the Drive/external-request scopes, activate Drive API, and configure the two private admin properties. Until that setup is complete, the static library/directory works, but live catalog updates, uploads and admin operations are not ready. No test media has been uploaded to live Drive.
+The deployment runs as the owner with access set to Anyone. Keep galleryFolder and stagingFolder in Script Properties. Admin access requires the two private settings below. Never store their values in this repository.
 
 - User page: Khmer by default, English toggle with SVG national flags, saved light/dark mode, media search/download/share, and a desktop directory with list + map.
 - Admin: server-side password verification and signed two-hour sessions; rename, categorize, replace, hide/restore original media and trash uploaded media.
