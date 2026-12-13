@@ -6,3 +6,8 @@
 #branchSearch{align-self:center;display:inline-flex;align-items:center;padding:8px 14px;border-radius:9px;text-decoration:none;font-size:14px;font-weight:500;color:var(--text);background:transparent}#branchSearch:hover{filter:brightness(1.1)}
 
 .warehouse-info{font:400 11px/1.85 Bayon,"Noto Sans Khmer",sans-serif;color:var(--text);overflow-wrap:anywhere}
+
+#backTop{position:fixed;right:clamp(12px,3vw,48px);bottom:calc(22px + env(safe-area-inset-bottom));width:48px;height:48px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--accent);color:var(--accentText);box-shadow:0 4px 16px #102e2638;z-index:20}
+#backTop[hidden]{display:none}
+#backTop:hover{filter:brightness(1.12)}
+@media(max-width:600px){footer{padding-right:74px}}

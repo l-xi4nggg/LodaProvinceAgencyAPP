@@ -31,7 +31,17 @@ function card(item){
   const download=link('↓ '+t('download'),item.download||item.url);download.download=item.file;actions.append(download,actionButton(t('share'),()=>share(item.name,mediaURL(item))));box.append(actions);
  return box;
 }
+const backTop=$('backTop');
+function toggleBackTop(){backTop.hidden=window.scrollY<Math.min(400,window.innerHeight/2);}
+window.addEventListener('scroll',toggleBackTop,{passive:true});
+window.addEventListener('pageshow',toggleBackTop);
+backTop.onclick=()=>{
+ document.querySelector('.brand').focus({preventScroll:true});
+ window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+};
 function render(){
+ backTop.title=UI.lang==='en'?'Back to top':'ត្រឡប់ទៅខាងលើ';
+ backTop.setAttribute('aria-label',backTop.title);
  $('branchSearch').textContent=UI.lang==='en'?'Branch finder':'ស្វែងរកសាខា';
  const shared=view==='shared';
  for(const key of ['library','community'])$(key).setAttribute('aria-pressed',String(view===(key==='community'?'shared':key)));
