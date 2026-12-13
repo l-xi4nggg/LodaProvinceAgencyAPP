@@ -78,6 +78,17 @@ const BranchData = (() => {
     }
     return exact.concat(others);
   }
-  return {directory,join,matches,profileIndex,warehouses,profileResults};
+  function sortProfiles(items,index,order){
+    if(order!=='asc'&&order!=='desc')return items;
+    const direction=order==='asc'?1:-1;
+    return items.map(item=>{
+      const code=clean(warehouses(index,item)[0]?.code);
+      return {item,number:code && Number.isFinite(+code)?+code:null};
+    }).sort((a,b)=>{
+      if(a.number===null||b.number===null)return (a.number===null)-(b.number===null);
+      return direction*(a.number-b.number);
+    }).map(entry=>entry.item);
+  }
+  return {directory,join,matches,profileIndex,warehouses,profileResults,sortProfiles};
 })();
 if(typeof module!=='undefined')module.exports=BranchData;

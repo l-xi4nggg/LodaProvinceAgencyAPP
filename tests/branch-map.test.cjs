@@ -57,3 +57,12 @@ test('numeric profile searches never match salesperson numbers or partial codes'
  for(const q of ['12','89'])assert.deepEqual(api.profileResults(items,index,q),[]);
  assert.deepEqual(api.profileResults(items,index,'B-125'),[items[1]]);
 });
+
+test('profiles sort numerically by warehouse code with missing codes last and no catalog mutation',()=>{
+ const items=['a','b','c','d'].map(url=>({url}));
+ const index=api.profileIndex([{code:'100',profile:'a'},{code:'9',profile:'c'},{code:'',profile:'d'}]);
+ const order=mode=>api.sortProfiles(items,index,mode).map(x=>x.url).join('');
+ assert.equal(order('asc'),'cabd');
+ assert.equal(order('desc'),'acbd');
+ assert.equal(order('default'),'abcd');
+});

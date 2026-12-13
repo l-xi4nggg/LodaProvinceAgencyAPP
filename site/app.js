@@ -38,13 +38,19 @@ function render(){
  $('heading').textContent=t(shared?'communityTitle':'libraryTitle');$('intro').textContent=t(shared?'communityIntro':'libraryIntro');
  $('browseControls').hidden=shared;$('shared').hidden=!shared;$('mediaLayout').hidden=shared;
  $('query').placeholder=category===categories[0]?(UI.lang==='en'?'Search warehouse code, name or salesperson…':'ស្វែងរកកូដឃ្លាំង ឈ្មោះឃ្លាំង ឬភ្នាក់ងារ…'):t('searchMedia');$('query').setAttribute('aria-label',$('query').placeholder);
+ const sort=$('profileSort');
+ sort.hidden=category!==categories[0];
+ sort.setAttribute('aria-label',UI.lang==='en'?'Sort profiles':'តម្រៀបរូបភាព');
+ const labels=UI.lang==='en'?['Default order','Warehouse code ↑','Warehouse code ↓']:['លំដាប់ដើម','កូដឃ្លាំង ពីតូចទៅធំ ↑','កូដឃ្លាំង ពីធំទៅតូច ↓'];
+ labels.forEach((label,i)=>sort.options[i].textContent=label);
  $('filters').replaceChildren(...categories.map(key=>{const node=actionButton(t(key),()=>{category=key;limit=24;render();});node.setAttribute('aria-pressed',String(category===key));return node;}));
  const query=norm($('query').value),visible=liveMedia.filter(item=>!item.deleted&&item.category===category);
- const items=category===categories[0]?BranchData.profileResults(visible,profileIndex,query):visible.filter(item=>norm(item.name).includes(query));
+ const items=category===categories[0]?BranchData.sortProfiles(BranchData.profileResults(visible,profileIndex,query),profileIndex,sort.value):visible.filter(item=>norm(item.name).includes(query));
  $('results').replaceChildren(...items.slice(0,limit).map(card));$('status').textContent=items.length+' '+t('results');$('empty').hidden=!!items.length;$('more').hidden=limit>=items.length;
  if(shared&&!frameLoaded){const url=new URL(sharedGalleryURL);url.searchParams.set('lang',UI.lang);url.searchParams.set('theme',UI.theme);url.searchParams.set('embed','1');$('sharedFrame').src=url.href;frameLoaded=true;}
 }
 function changeView(value){view=value;limit=24;$('query').value='';render();trackVisit(value==='shared'?'gallery':value);}
+$('profileSort').onchange=()=>{limit=24;render();};
 $('library').onclick=()=>changeView('library');$('community').onclick=()=>changeView('shared');$('query').oninput=()=>{limit=24;render();};$('more').onclick=()=>{limit+=24;render();};
 if(sharedGalleryURL)$('openShared').href=sharedGalleryURL;
 function syncEmbeddedPreferences(){if(!frameLoaded)return;const data={type:'loda:preferences',lang:UI.lang,theme:UI.theme};function send(frame,depth){if(depth>3)return;try{frame.postMessage(data,'*');for(let i=0;i<frame.frames.length;i++)send(frame.frames[i],depth+1);}catch(_){}}send($('sharedFrame').contentWindow,0);}
