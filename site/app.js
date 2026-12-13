@@ -1,12 +1,12 @@
 'use strict';
 const $=id=>document.getElementById(id), UI=window.LodaUI, t=UI.t;
 const originalMedia=catalog.media.map(item=>({...item,id:'static:'+item.url}));
-const categories=['Agency Profile','all','Content Poster','Video','Video ការប្រើប្រាស់ APP LODA'];
+const categories=['Agency Profile','Content Poster','Video','Video ការប្រើប្រាស់ APP LODA'];
 let profileIndex=BranchData.profileIndex(catalog.branches);
 const initialView=new URLSearchParams(location.search).get('view');
 if(initialView==='directory')location.replace(new URL('map/',location.href));
 let view=initialView==='shared'?'shared':'library';
-const mediaViews={all:'all',posters:'Content Poster',videos:'Video',tutorials:categories[4]};
+const mediaViews={all:'all',posters:'Content Poster',videos:'Video',tutorials:categories[3]};
 let group='all';
 let category=Object.hasOwn(mediaViews,initialView)?mediaViews[initialView]:'Agency Profile',limit=24,liveMedia=originalMedia,overrides={},frameLoaded=false;
 const norm=value=>String(value||'').normalize('NFC').replace(/[\s\u200b]+/g,'').toLowerCase();
@@ -57,7 +57,7 @@ function render(){
  sort.setAttribute('aria-label',UI.lang==='en'?'Sort profiles':'តម្រៀបរូបភាព');
  const labels=UI.lang==='en'?['Default order','Warehouse code ↑','Warehouse code ↓']:['លំដាប់ដើម','កូដឃ្លាំង ពីតូចទៅធំ ↑','កូដឃ្លាំង ពីធំទៅតូច ↓'];
  labels.forEach((label,i)=>sort.options[i].textContent=label);
- $('filters').replaceChildren(...categories.map(key=>{const node=actionButton(key==='all'?'ALL':t(key),()=>{
+ $('filters').replaceChildren(...categories.map(key=>{const node=actionButton(t(key),()=>{
    category=key;group='all';limit=24;$('query').value='';
    const url=new URL(location.href);
    const param=Object.keys(mediaViews).find(k=>mediaViews[k]===key);
