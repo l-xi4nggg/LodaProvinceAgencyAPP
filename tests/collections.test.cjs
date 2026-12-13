@@ -5,9 +5,9 @@ const lib=require('../site/collections.js');
 const root=path.join(__dirname,'../site');
 const media=vm.runInNewContext(fs.readFileSync(path.join(root,'data.js'),'utf8')+';catalog.media');
 const additions=media.filter(x=>x.url.startsWith('media/content/'));
-test('all 234 source codes find their file including exact duplicates',()=>{
-  assert.equal(additions.length,231);
-  for(const [prefix,count] of [['A',99],['B',87],['V',48]]){
+test('all 236 source codes find their file including exact duplicates',()=>{
+  assert.equal(additions.length,233);
+  for(const [prefix,count] of [['A',99],['B',87],['V',50]]){
     for(let i=1;i<=count;i++){
       const code=prefix+String(i).padStart(2,'0');
       const items=lib.select(additions,'all','all',code);
