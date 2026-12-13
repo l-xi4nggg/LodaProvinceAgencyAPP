@@ -46,6 +46,7 @@ backTop.onclick=()=>{
 function render(){
  backTop.title=UI.lang==='en'?'Back to top':'ត្រឡប់ទៅខាងលើ';
  backTop.setAttribute('aria-label',backTop.title);
+ if ($('freight')) $('freight').textContent=UI.lang==='en'?'Freight estimate':'ប៉ាន់ស្មានថ្លៃដឹក';
  $('branchSearch').textContent=UI.lang==='en'?'Branch finder':'ស្វែងរកសាខា';
  const shared=view==='shared';
  for(const key of ['library','community'])$(key).setAttribute('aria-pressed',String(view===(key==='community'?'shared':key)));

@@ -32,7 +32,7 @@ const server=http.createServer(async(req,res)=>{
     .replace('<?= parentOrigin ?>','http://'+req.headers.host).replace('<?= homeURL ?>','/').replace('</head>',bridge+'</head>').replace('<main>','<main><p class="preview-banner" data-i18n="previewLabel"></p>');
    res.setHeader('Content-Type',mime['.html']);res.end(html);return;
   }
-  const file=path.resolve(site,'.'+decodeURIComponent(url.pathname==='/map/'?'/map/index.html':url.pathname==='/'?'/index.html':url.pathname));
+  const file=path.resolve(site,'.'+decodeURIComponent(url.pathname==='/freight/'?'/freight/index.html':url.pathname==='/map/'?'/map/index.html':url.pathname==='/'?'/index.html':url.pathname));
   if(!file.startsWith(site+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end('Not found');return;}streamFile(req,res,file,mime[path.extname(file)]);
  }catch(error){if(!res.headersSent)res.writeHead(500);res.end('Preview error');console.error(error.message);}
 });
