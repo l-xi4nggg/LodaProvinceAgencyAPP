@@ -24,6 +24,7 @@ const Collections = (() => {
   function select(media,category,group,query){
     const clean=value=>String(value||'').normalize().replace(/[\s\u200b]+/g,'').toLowerCase();
     const q=clean(query);
+    const byCode=/^[a-z]\d{2}$/.test(q);
     return media.filter(m=>{
       if(m.deleted)return false;
       const isPoster=m.category===poster||m.category===products;
@@ -31,6 +32,7 @@ const Collections = (() => {
         if(!isPoster&&!m.video)return false;
       }else if(category===poster?!isPoster:m.category!==category)return false;
       if(group!=='all'&&group!==(m.group||(m.category===products?'P':'')))return false;
+      if(byCode)return clean(m.code)===q||clean(m.alias)===q;
       return !q||[m.code,m.alias,m.name,m.km,m.en].some(s=>clean(s).includes(q));
     });
   }

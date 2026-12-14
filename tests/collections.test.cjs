@@ -5,22 +5,27 @@ const lib=require('../site/collections.js');
 const root=path.join(__dirname,'../site');
 const media=vm.runInNewContext(fs.readFileSync(path.join(root,'data.js'),'utf8')+';catalog.media');
 const additions=media.filter(x=>x.url.startsWith('media/content/'));
-test('all 236 source codes find their file including exact duplicates',()=>{
-  assert.equal(additions.length,233);
-  for(const [prefix,count] of [['A',99],['B',87],['V',50]]){
+test('all 519 source codes find their file including exact duplicates',()=>{
+  assert.equal(additions.length,516);
+  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',73],['V',50]]){
     for(let i=1;i<=count;i++){
       const code=prefix+String(i).padStart(2,'0');
-      const items=lib.select(additions,'all','all',code);
+      const items=lib.select(media,'all','all',code);
       assert.equal(items.length,1,code);
       assert.equal(items[0].video,prefix==='V');
     }
   }
 });
+test('full poster codes ignore title fragments and retain keyword search',()=>{
+  assert.deepEqual(Array.from(lib.select(media,'Content Poster','all','d30'),x=>x.code),['D30']);
+  assert.ok(lib.select(media,'Content Poster','all','Send 30').some(x=>x.code==='A99'));
+  assert.equal(lib.select(media,'Content Poster','all','B88')[0].thumbnail,'media/content/thumbs/B88.webp');
+});
 test('localized material titles, files and video covers',()=>{
   for(const item of lib.select(media,'all','all','')){
     assert.match(lib.title(item,'km'),/[\u1780-\u17ff]/);
     assert.doesNotMatch(lib.title(item,'en'),/[\u1780-\u17ff\u4e00-\u9fff]/);
-    for(const asset of [item.url,...(item.video?[item.poster]:[])]){
+    for(const asset of [item.url,...(item.video?[item.poster]:[]),...(item.thumbnail?[item.thumbnail]:[])]){
       assert.ok(fs.statSync(path.join(root,asset)).size>0,asset);
     }
   }
