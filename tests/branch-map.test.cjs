@@ -4,7 +4,7 @@ const geo=require('../site/map/data/branches.json'),api=require('../site/branch-
 const rows=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../site/data.js'),'utf8')+';catalog').branches;
 const all=api.join(geo,rows);
 test('all source locations are retained and IDs are unique',()=>{
- assert.equal(geo.length,608);
+ assert.equal(geo.length,611);
  assert.equal(all.filter(x=>x.region_type==='pp').length,53);
  assert.equal(new Set(all.map(x=>x.id)).size,all.length);
  for(const g of geo)assert.ok(all.some(b=>b.id===g.id));
@@ -16,11 +16,10 @@ test('relocated branch uses its new position without the old storefront',()=>{
  assert.ok(!branch.image);
  assert.deepEqual([branch.lat,branch.lon],[12.628228,104.989925]);
  assert.equal(new URL(branch.maps_url).searchParams.get('q'),'12.628228,104.989925');
- assert.ok(all.some(x=>!x.code&&x.salesman.endsWith('-704')));
  assert.equal(all.filter(x=>x.code==='479').length,1);
 });
 test('new and relocated branches have one searchable entry, a valid pin and navigation',()=>{
- for(const code of ['392','457','565','612',...Array.from({length:13},(_,i)=>String(756+i))]){
+ for(const code of ['392','457','565','612',...Array.from({length:16},(_,i)=>String(756+i))]){
   const results=all.filter(b=>api.matches(b,code));
   assert.equal(results.length,1,code);
   const [b]=results;
@@ -28,6 +27,21 @@ test('new and relocated branches have one searchable entry, a valid pin and navi
   assert.ok(b.lat>10&&b.lat<15&&b.lon>102&&b.lon<108,code);
   assert.match(b.maps_url,/^https:\/\/(?:maps\.app\.goo\.gl|(?:maps|www)\.google\.com)\//);
   assert.ok(b.name_zh&&b.name_km&&b.province_en&&b.phone&&b.salesman&&b.avatar,code);
+ }
+});
+test('replacement 769 and new branches 770–771 have the right profiles and map targets',()=>{
+ const index=api.profileIndex(rows);
+ const profiles=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../site/data.js'),'utf8')+';catalog.media').filter(m=>m.category==='Agency Profile');
+ for(const [code,suffix,lat,lon] of [['769','704',12.439503,104.461972],['770','705',12.277711,105.794113],['771','706',13.954657,103.573998]]){
+   const branches=all.filter(b=>b.salesman?.endsWith('-'+suffix));
+   assert.equal(branches.length,1,code);
+   const [b]=branches;
+   assert.deepEqual([b.code,b.lat,b.lon],[code,lat,lon]);
+   assert.equal(new URL(b.maps_url).searchParams.get('q'),lat+','+lon);
+   const found=api.profileResults(profiles,index,code);
+   assert.equal(found.length,1);
+   assert.equal(found[0].name,b.salesman);
+   assert.equal('../'+found[0].url,b.avatar);
  }
 });
 test('matches exact codes, normalized phone, name and salesperson',()=>{

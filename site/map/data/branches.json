@@ -9334,5 +9334,50 @@
     "lon": 104.801528,
     "image": "",
     "photo_status": "missing"
+  },
+  {
+    "id": "prov-769",
+    "code": "769",
+    "region_type": "prov",
+    "province_zh": "磅清扬省",
+    "province_km": "ខេត្តកំពង់ឆ្នាំង",
+    "province_en": "Kampong Chhnang",
+    "name_zh": "沙邦雷仓",
+    "postal_code": "",
+    "maps_url": "https://maps.google.com/maps?q=12.439503,104.461972&ll=12.439503,104.461972&z=16",
+    "lat": 12.439503,
+    "lon": 104.461972,
+    "image": "",
+    "photo_status": "missing"
+  },
+  {
+    "id": "prov-770",
+    "code": "770",
+    "region_type": "prov",
+    "province_zh": "桔井省",
+    "province_km": "ខេត្តក្រចេះ",
+    "province_en": "Kratie",
+    "name_zh": "蕾西郊仓(桔井)",
+    "postal_code": "",
+    "maps_url": "https://maps.google.com/maps?q=12.277711,105.794113&ll=12.277711,105.794113&z=16",
+    "lat": 12.277711,
+    "lon": 105.794113,
+    "image": "",
+    "photo_status": "missing"
+  },
+  {
+    "id": "prov-771",
+    "code": "771",
+    "region_type": "prov",
+    "province_zh": "奥多棉吉省",
+    "province_km": "ខេត្តឧត្តរមានជ័យ",
+    "province_en": "Oddar Meanchey",
+    "name_zh": "中咖仓",
+    "postal_code": "",
+    "maps_url": "https://maps.google.com/maps?q=13.954657,103.573998&ll=13.954657,103.573998&z=16",
+    "lat": 13.954657,
+    "lon": 103.573998,
+    "image": "",
+    "photo_status": "missing"
   }
 ]
