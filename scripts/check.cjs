@@ -5,7 +5,7 @@ const root = path.join(__dirname, '..');
 for (const name of fs.readdirSync(path.join(root, 'drive')).filter(name => name.endsWith('.gs'))) {
   new vm.Script(fs.readFileSync(path.join(root, 'drive', name), 'utf8'), {filename: name});
 }
-for (const relative of ['site/app.js','site/map/app.js','site/branch-data.js','site/collections.js', 'site/config.js', 'site/data.js', 'site/preferences.js']) new vm.Script(fs.readFileSync(path.join(root, relative), 'utf8'), {filename: relative});
+for (const relative of ['site/app.js','site/map/app.js','site/branch-data.js','site/collections.js', 'site/config.js', 'site/data.js', 'site/captions.js', 'site/preferences.js']) new vm.Script(fs.readFileSync(path.join(root, relative), 'utf8'), {filename: relative});
 const client = fs.readFileSync(path.join(root, 'drive/Client.html'), 'utf8').replace(/^<script>\s*/, '').replace(/<\/script>\s*$/, '');
 new vm.Script(client, {filename: 'Client.html'});
 for(const name of ['Management','Preferences'])new vm.Script(fs.readFileSync(path.join(root,'drive',name+'.html'),'utf8').replace(/^<script>\s*/,'').replace(/<\/script>\s*$/,''),{filename:name+'.html'});

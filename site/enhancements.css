@@ -47,3 +47,29 @@
 .topics button[aria-pressed=true]{background:var(--surface2);color:var(--accent);border-color:var(--accent)}
 .video-card>video{height:310px;background:#131916}
 @media(max-width:600px){.topics button{padding:6px 10px}.video-card>video{height:360px}}
+
+.caption-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.caption-list article{display:flex;flex-direction:column;padding:20px;gap:14px}
+.caption-list h2{display:flex;align-items:baseline;gap:10px;line-height:1.6;margin:0}
+.caption-list h2 span:first-child{flex:none;letter-spacing:.04em;background:var(--surface2);color:var(--accent);font-size:12px;font-weight:650;padding:3px 8px;border-radius:6px}
+.caption-list p{margin:0;color:var(--text);font-size:15px;line-height:1.85;white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.caption-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:auto;border-top:1px solid var(--line);padding-top:14px}
+.caption-actions button{min-height:42px;padding:7px 13px;font-size:14px}
+.caption-actions .caption-copy{margin-left:auto;min-width:8em}
+.caption-copy::before{content:"";width:10px;height:12px;border:1.5px solid currentColor;border-radius:2px;box-shadow:-3px -3px 0 -1px var(--accent),-3px -3px 0 0 currentColor;margin-left:3px}
+html:has(#captionReader[open]){overflow:hidden}
+#captionReader{width:min(680px,calc(100% - 28px));max-height:88vh;max-height:88dvh;padding:0;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+#captionReader[open]{display:flex;flex-direction:column}
+.caption-heading,#captionReader .caption-actions{flex:none;padding:14px 22px}
+.caption-heading{display:flex;align-items:center;gap:14px;justify-content:space-between;border-bottom:1px solid var(--line)}
+.caption-heading h2{margin:0;font-size:18px;line-height:1.6;overflow-wrap:anywhere}
+#captionClose{width:42px;height:42px;flex:none;font:24px/1 system-ui}
+#captionBody{overflow-y:auto;overscroll-behavior:contain;padding:18px 22px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.9;user-select:text;-webkit-user-select:text}
+#captionHelp{color:var(--text);font-size:14px;flex:1 1 10em}
+#captionHelp:empty{display:none}
+@media(max-width:600px){
+ .caption-list article{padding:15px}
+ .caption-heading,#captionReader .caption-actions,#captionBody{padding:12px 15px}
+ .caption-heading h2{font-size:16px}
+ .caption-actions button{min-height:44px}
+}

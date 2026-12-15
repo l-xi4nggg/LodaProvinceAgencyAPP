@@ -1,12 +1,12 @@
 'use strict';
 const $=id=>document.getElementById(id), UI=window.LodaUI, t=UI.t;
 const originalMedia=catalog.media.map(item=>({...item,id:'static:'+item.url}));
-const categories=['Agency Profile','Content Poster','Video','Video ការប្រើប្រាស់ APP LODA'];
+const categories=['Agency Profile','Content Poster','Video','Video ការប្រើប្រាស់ APP LODA','Caption'];
 let profileIndex=BranchData.profileIndex(catalog.branches);
 const initialView=new URLSearchParams(location.search).get('view');
 if(initialView==='directory')location.replace(new URL('map/',location.href));
 let view=initialView==='shared'?'shared':'library';
-const mediaViews={all:'all',posters:'Content Poster',videos:'Video',tutorials:categories[3]};
+const mediaViews={all:'all',posters:'Content Poster',videos:'Video',tutorials:categories[3],captions:'Caption'};
 let group='all';
 let category=Object.hasOwn(mediaViews,initialView)?mediaViews[initialView]:'Agency Profile',limit=24,liveMedia=originalMedia,overrides={},frameLoaded=false;
 const norm=value=>String(value||'').normalize('NFC').replace(/[\s\u200b]+/g,'').toLowerCase();
@@ -35,6 +35,74 @@ function card(item){
   const download=link('↓ '+t('download'),item.download||item.url);download.download=item.file;actions.append(download,actionButton(t('share'),()=>share(item.name,mediaURL(item))));box.append(actions);
  return box;
 }
+const captionLabels={
+ km:{
+  heading:'អត្ថបទសម្រាប់ផុស',intro:'អានអត្ថបទពេញ ឬចម្លងអត្ថបទទាំងមូលដើម្បីផុស។',
+  search:'ស្វែងរកតាមកូដ ឬពាក្យក្នុងអត្ថបទ…',read:'អានបន្ថែម',close:'បិទ',
+  copy:'ចម្លងអត្ថបទ',copied:'បានចម្លង',manual:'សូមចម្លងអត្ថបទដែលបានជ្រើសរើសដោយដៃ។'
+ },
+ en:{
+  heading:'Post captions',intro:'Read a caption or copy the full text to use in your post.',
+  search:'Search by code or caption text…',read:'Read more',close:'Close',
+  copy:'Copy caption',copied:'Copied',manual:'Copy the selected text manually.'
+ }
+};
+const reader=$('captionReader');
+$('captionClose').onclick=()=>reader.close();
+function readCaption(item){
+ const labels=captionLabels[UI.lang];
+ $('captionTitle').textContent=item.code+' · '+item[UI.lang];
+ $('captionClose').setAttribute('aria-label',labels.close);
+ $('captionBody').textContent=item.text;
+ $('captionHelp').textContent='';
+ const button=$('captionCopy');
+ clearTimeout(button.copyTimer);
+ button.textContent=labels.copy;
+ button.onclick=()=>copyCaption(item,button);
+ if(!reader.open)reader.showModal();
+ $('captionBody').scrollTop=0;
+}
+async function copyCaption(item,button){
+ const labels=captionLabels[UI.lang];
+ const inReader=button===$('captionCopy');
+ const current=()=>inReader?reader.open&&$('captionBody').textContent===item.text:button.isConnected&&!reader.open;
+ try{
+  await navigator.clipboard.writeText(item.text);
+ }catch{
+  if(!current())return;
+  // Leave the entire post selectable on browsers that restrict clipboard access.
+  readCaption(item);
+  $('captionBody').focus();
+  window.getSelection().selectAllChildren($('captionBody'));
+  $('captionHelp').textContent=labels.manual;
+  return;
+ }
+ if(!current())return;
+ if(inReader)$('captionHelp').textContent='';
+ button.textContent='✓ '+labels.copied;
+ clearTimeout(button.copyTimer);
+ button.copyTimer=setTimeout(()=>{button.textContent=captionLabels[UI.lang].copy;},2000);
+}
+function captionCard(item){
+ const labels=captionLabels[UI.lang],box=el('article');
+ const heading=el('h2');
+ heading.append(el('span',item.code),el('span',item[UI.lang]));
+ const preview=el('p',item.text);
+ preview.lang='km';
+ const actions=el('div');
+ actions.className='caption-actions';
+ const read=actionButton(labels.read,()=>readCaption(item));
+ read.setAttribute('aria-haspopup','dialog');
+ const copy=actionButton(labels.copy,()=>copyCaption(item,copy));
+ copy.className='primary caption-copy';
+ copy.setAttribute('aria-live','polite');
+ actions.append(read,copy);
+ box.append(heading,preview,actions);
+ return box;
+}
+function findCaptions(query){
+ return captionLibrary.filter(item=>[item.code,item.km,item.en,item.text].some(s=>norm(s).includes(query)));
+}
 const backTop=$('backTop');
 function toggleBackTop(){backTop.hidden=window.scrollY<Math.min(400,window.innerHeight/2);}
 window.addEventListener('scroll',toggleBackTop,{passive:true});
@@ -48,11 +116,14 @@ function render(){
  backTop.setAttribute('aria-label',backTop.title);
  if ($('freight')) $('freight').textContent=UI.lang==='en'?'Freight estimate':'ប៉ាន់ស្មានថ្លៃដឹក';
  $('branchSearch').textContent=UI.lang==='en'?'Branch finder':'ស្វែងរកសាខា';
- const shared=view==='shared';
+ const shared=view==='shared',captions=category==='Caption';
  for(const key of ['library','community'])$(key).setAttribute('aria-pressed',String(view===(key==='community'?'shared':key)));
- $('heading').textContent=t(shared?'communityTitle':'libraryTitle');$('intro').textContent=t(shared?'communityIntro':'libraryIntro');
+ $('heading').textContent=shared?t('communityTitle'):captions?captionLabels[UI.lang].heading:t('libraryTitle');
+ $('intro').textContent=shared?t('communityIntro'):captions?captionLabels[UI.lang].intro:t('libraryIntro');
  $('browseControls').hidden=shared;$('shared').hidden=!shared;$('mediaLayout').hidden=shared;
- $('query').placeholder=category===categories[0]?(UI.lang==='en'?'Search warehouse code, name or salesperson…':'ស្វែងរកកូដឃ្លាំង ឈ្មោះឃ្លាំង ឬភ្នាក់ងារ…'):t('searchMedia');$('query').setAttribute('aria-label',$('query').placeholder);
+ $('syncStatus').hidden=captions;
+ $('query').placeholder=captions?captionLabels[UI.lang].search:category===categories[0]?(UI.lang==='en'?'Search warehouse code, name or salesperson…':'ស្វែងរកកូដឃ្លាំង ឈ្មោះឃ្លាំង ឬភ្នាក់ងារ…'):t('searchMedia');
+ $('query').setAttribute('aria-label',$('query').placeholder);
  const sort=$('profileSort');
  sort.hidden=category!==categories[0];
  sort.setAttribute('aria-label',UI.lang==='en'?'Sort profiles':'តម្រៀបរូបភាព');
@@ -74,8 +145,13 @@ function render(){
    return button;
  }));
  const query=norm($('query').value),visible=category===categories[0]?liveMedia.filter(item=>!item.deleted&&item.category===category):[];
- const items=category===categories[0]?BranchData.sortProfiles(BranchData.profileResults(visible,profileIndex,query),profileIndex,sort.value):Collections.select(liveMedia,category,group,query);
- $('results').replaceChildren(...items.slice(0,limit).map(card));$('status').textContent=items.length+' '+t('results');$('empty').hidden=!!items.length;$('more').hidden=limit>=items.length;
+ let items;
+ if(captions)items=findCaptions(query);
+ else if(category===categories[0])items=BranchData.sortProfiles(BranchData.profileResults(visible,profileIndex,query),profileIndex,sort.value);
+ else items=Collections.select(liveMedia,category,group,query);
+ $('results').classList.toggle('caption-list',captions);
+ $('results').replaceChildren(...items.slice(0,limit).map(captions?captionCard:card));
+ $('status').textContent=items.length+' '+t('results');$('empty').hidden=!!items.length;$('more').hidden=limit>=items.length;
  if(shared&&!frameLoaded){const url=new URL(sharedGalleryURL);url.searchParams.set('lang',UI.lang);url.searchParams.set('theme',UI.theme);url.searchParams.set('embed','1');$('sharedFrame').src=url.href;frameLoaded=true;}
 }
 function changeView(value){view=value;limit=24;$('query').value='';render();trackVisit(value==='shared'?'gallery':value);}
@@ -89,7 +165,8 @@ let request='',timer,remoteMedia=[],script,generation=0;
 function applySnapshot(snapshot){
  if(snapshot.branchOverrides)profileIndex=BranchData.profileIndex(catalog.branches,snapshot.branchOverrides);
  overrides=snapshot.overrides||{};
- const known=new Set(remoteMedia.map(item=>item.id));remoteMedia.push(...(snapshot.items||[]).filter(item=>!known.has(item.id)));liveMedia=[...originalMedia.map(item=>({...item,...overrides[item.id]})),...remoteMedia];render();
+ const known=new Set(remoteMedia.map(item=>item.id));remoteMedia.push(...(snapshot.items||[]).filter(item=>!known.has(item.id)));liveMedia=[...originalMedia.map(item=>({...item,...overrides[item.id]})),...remoteMedia];
+ if(category!=='Caption')render();
 }
 function requestUpdates(page=''){
  if(!sharedGalleryURL)return;request=Date.now()+'-'+(++generation);const url=new URL(sharedGalleryURL);url.searchParams.set('mode','catalog');url.searchParams.set('request',request);if(page)url.searchParams.set('page',page);
