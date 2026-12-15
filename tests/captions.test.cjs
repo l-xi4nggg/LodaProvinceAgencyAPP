@@ -4,10 +4,10 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const site=file=>fs.readFileSync(path.join(__dirname,'../site',file),'utf8');
 
 // Exercise the public library, independently of the Apps Script gallery.
-function library(){
+function library(view='captions',media=[]){
  const nodes={},clipboard=[];
  function element(tag){
-  return {tag,value:'',children:[],classList:{toggle(){}},isConnected:true,
+  return {tag,value:'',children:[],dataset:{},classList:{toggle(){},add(){}},isConnected:true,
    setAttribute(){},focus(){},showModal(){this.open=true;},close(){this.open=false;},
    append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;}};
  }
@@ -15,15 +15,27 @@ function library(){
  nodes.profileSort.options=[{},{},{}];
  const window={LodaUI:{lang:'en',t:key=>key},addEventListener(){},
   getSelection:()=>({selectAllChildren:node=>{window.selected=node.textContent;}})};
- const context=vm.createContext({window,URL,URLSearchParams,location:new URL('https://example.org/?view=captions'),
+ const context=vm.createContext({window,URL,URLSearchParams,location:new URL('https://example.org/?view='+view),
   history:{replaceState(){}},document:{createElement:element,getElementById:id=>nodes[id]},
-  catalog:{media:[],branches:[]},sharedGalleryURL:'',BranchData:require('../site/branch-data.js'),
+  catalog:{media,branches:[]},sharedGalleryURL:'',BranchData:require('../site/branch-data.js'),
   Collections:require('../site/collections.js'),setTimeout(){},clearTimeout(){},
   navigator:{clipboard:{writeText:async text=>clipboard.push(text)}}});
  const items=vm.runInContext(site('captions.js')+';captionLibrary',context);
  vm.runInContext(site('app.js'),context);
  return {nodes,context,items,clipboard,buttons:i=>nodes.results.children[i].children.at(-1).children};
 }
+test('unrelated sync preserves video and tutorial players while moderation still applies',()=>{
+ for(const [view,category] of [['videos','Video'],['tutorials','Video ការប្រើប្រាស់ APP LODA']]){
+  const item={name:'Example',video:true,category,url:'media/test.mp4',file:'test.mp4'};
+  const {nodes,context}=library(view,[item]);
+  const player=nodes.results.children[0].children[0];
+  assert.equal(player.tag,'video');
+  context.applySnapshot({items:[{id:'other',category:'Content Poster',url:'other.jpg'}]});
+  assert.equal(nodes.results.children[0].children[0],player);
+  context.applySnapshot({overrides:{['static:'+item.url]:{deleted:true}}});
+  assert.equal(nodes.results.children.length,0);
+ }
+});
 test('Caption is a searchable text category with bilingual titles and no download links',()=>{
  const {nodes,items,buttons}=library();
  assert.equal(nodes.filters.children.at(-1).textContent,'Caption');

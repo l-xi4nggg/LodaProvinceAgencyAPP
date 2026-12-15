@@ -162,11 +162,17 @@ function syncEmbeddedPreferences(){if(!frameLoaded)return;const data={type:'loda
 $('sharedFrame').onload=syncEmbeddedPreferences;
 window.addEventListener('loda:preferences',()=>{render();syncEmbeddedPreferences();});
 let request='',timer,remoteMedia=[],script,generation=0;
+function videoResults(){
+ return JSON.stringify(Collections.select(liveMedia,category,group,$('query').value));
+}
 function applySnapshot(snapshot){
+ // A late catalog response must not recreate an unchanged video player mid-playback.
+ const videos=category===mediaViews.videos||category===mediaViews.tutorials;
+ const previous=videos&&videoResults();
  if(snapshot.branchOverrides)profileIndex=BranchData.profileIndex(catalog.branches,snapshot.branchOverrides);
  overrides=snapshot.overrides||{};
  const known=new Set(remoteMedia.map(item=>item.id));remoteMedia.push(...(snapshot.items||[]).filter(item=>!known.has(item.id)));liveMedia=[...originalMedia.map(item=>({...item,...overrides[item.id]})),...remoteMedia];
- if(category!=='Caption')render();
+ if(category!=='Caption'&&(!videos||previous!==videoResults()))render();
 }
 function requestUpdates(page=''){
  if(!sharedGalleryURL)return;request=Date.now()+'-'+(++generation);const url=new URL(sharedGalleryURL);url.searchParams.set('mode','catalog');url.searchParams.set('request',request);if(page)url.searchParams.set('page',page);

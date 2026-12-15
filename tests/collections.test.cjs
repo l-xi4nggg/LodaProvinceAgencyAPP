@@ -5,9 +5,9 @@ const lib=require('../site/collections.js');
 const root=path.join(__dirname,'../site');
 const media=vm.runInNewContext(fs.readFileSync(path.join(root,'data.js'),'utf8')+';catalog.media');
 const additions=media.filter(x=>x.url.startsWith('media/content/'));
-test('all 558 source codes find their file including exact duplicates',()=>{
-  assert.equal(additions.length,555);
-  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',8],['V',55]]){
+test('all 559 source codes find their file including exact duplicates',()=>{
+  assert.equal(additions.length,556);
+  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',8],['V',56]]){
     for(let i=1;i<=count;i++){
       const code=prefix+String(i).padStart(2,'0');
       const items=lib.select(media,'all','all',code);
@@ -42,4 +42,11 @@ test('poster and video groups are disjoint and complete',()=>{
   assert.equal(lib.select(media,'Content Poster','D','A01').length,0);
   assert.equal(lib.select(media,'Video','P','V07').length,1);
   assert.equal(lib.select(media,'all','all','A86')[0].code,'A40');
+});
+
+test('V56 shipping payment guide belongs to App tutorials only',()=>{
+  const [guide]=lib.select(media,'Video ការប្រើប្រាស់ APP LODA','all','V56');
+  assert.equal(guide.url,'media/content/V56.mp4');
+  assert.equal(guide.poster,'media/content/V56.jpg');
+  assert.equal(lib.select(media,'Video','all','V56').length,0);
 });
