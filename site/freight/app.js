@@ -16,7 +16,6 @@ function render(){
   document.title = 'LODA · '+title;
   put('title',title);
   put('brand',t('外省代理','Province agencies','ភ្នាក់ងារខេត្ត'));
-  put('nav','<a href="../">'+t('素材库','Library','បណ្ណាល័យ')+'</a><a href="../map/">'+t('网点查询','Find a branch','ស្វែងរកសាខា')+'</a><a href="../?view=shared">'+t('共享素材','Community','ចែករំលែក')+'</a><span class="active">'+title+'</span>');
   put('notice',t('普货价格生效日','General rates from','តម្លៃទំនិញធម្មតាចាប់ពី')+' · '+freightPrices.date);
   put('label',t('预计基础运费','Estimated base freight','ថ្លៃដឹកប៉ាន់ស្មាន')+' · USD');
   el('estimateNotice').textContent=t(

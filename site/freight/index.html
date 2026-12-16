@@ -3,20 +3,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LODA · 运费估算</title>
-<link rel="stylesheet" href="styles.css?v=cargo2">
+<link rel="stylesheet" href="styles.css?v=mobile-nav1">
 <link rel="stylesheet" href="../language-flags.css?v=1">
 <link rel="icon" href="../agency-pin.svg">
 <body>
 <header>
-<nav>
+<div class="freight-header">
 <a class="brand" href="../">
 <img alt="" src="../Loda.png">
 <b>LODA<small id="brand">
 </small>
 </b>
 </a>
-<div class="tabs" id="nav">
-</div>
+<nav class="tabs" id="nav" aria-label="网站导航" data-i18n-label="navigation">
+  <a href="../" data-i18n="library">素材库</a>
+  <a href="../map/" data-i18n="branchSearch">网点查询</a>
+  <a href="../?view=shared" data-i18n="shared">共享素材</a>
+  <span class="active" aria-current="page" data-i18n="freight">运费估算</span>
+</nav>
 <select id="lang" class="language-switch" aria-label="Language">
 <option value="0" lang="zh">中文</option>
 <option value="1" lang="en">English</option>
@@ -24,7 +28,7 @@
 </select>
 <button id="theme">
 </button>
-</nav>
+</div>
 </header>
 <main>
 <div class="row">
@@ -73,5 +77,5 @@
 <script src="prices.js?v=cargo2"></script>
 <script src="calculator.js?v=cargo2"></script>
 <script src="special.js?v=cargo2"></script>
-<script src="app.js?v=20261216-zh"></script>
+<script src="app.js?v=mobile-nav1"></script>
 </body></html>

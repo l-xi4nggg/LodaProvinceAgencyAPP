@@ -58,3 +58,21 @@ test('freight uses the same language switch and per-option language tags', () =>
   const labels = [...select[1].matchAll(/<option\b[^>]*\blang="(\w+)"[^>]*>([^<]+)<\/option>/g)];
   assert.deepEqual(Object.fromEntries(labels.map(([, code, text]) => [code, text.trim()])), names);
 });
+
+test('freight navigation uses the shared labels, keeps all destinations and marks the current page', () => {
+  const nav = read('freight/index.html').match(/<nav\b[^>]*>[\s\S]*?<\/nav>/)?.[0];
+  assert.ok(nav);
+  assert.match(nav, /data-i18n-label="navigation"/);
+  const base = new URL('https://example.org/LodaProvinceAgencyAPP/freight/');
+  const links = [...nav.matchAll(/<a\b[^>]+>/g)].map(([tag]) => {
+    const url = new URL(tag.match(/href="([^"]+)"/)[1], base);
+    return [tag.match(/data-i18n="([^"]+)"/)[1], url.pathname + url.search];
+  });
+  assert.deepEqual(links, [
+    ['library', '/LodaProvinceAgencyAPP/'],
+    ['branchSearch', '/LodaProvinceAgencyAPP/map/'],
+    ['shared', '/LodaProvinceAgencyAPP/?view=shared']
+  ]);
+  assert.match(nav, /<span\b[^>]*aria-current="page"[^>]*data-i18n="freight"/);
+  assert.doesNotMatch(read('freight/styles.css'), /\.tabs\s*\{[^}]*display\s*:\s*none/);
+});
