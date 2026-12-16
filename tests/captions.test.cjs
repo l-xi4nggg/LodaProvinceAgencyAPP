@@ -161,15 +161,17 @@ test('old promotions URL opens Shopping > Promotions and subtype links survive f
   assert.equal(nodes['local-price-label'].textContent,price);
   assert.equal(nodes['local-zh-label'].textContent,zh);
   assert.equal(nodes['local-zh']['aria-pressed'],'true');
-  assert.equal(nodes['local-zh-count'].textContent,'19');
+  assert.equal(nodes['local-zh-count'].textContent,'46');
   assert.equal(nodes.empty.hidden,true);
+  while(!nodes.more.hidden)nodes.more.onclick();
   assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent.slice(0,3)),
-    ['F95','F96','F97','F99',...Array.from({length:12},(_,n)=>'G'+String(n+1).padStart(2,'0')),'F09','F10','F11']);
+    Array.from(media.filter(m=>m.group==='E'&&m.posterType==='zh'),m=>m.code));
  }
  button('S').onclick();
  nodes['local-zh'].onclick();
- assert.equal(nodes['local-zh-count'].textContent,'1');
- assert.equal(nodes.results.children[0].children[1].textContent.slice(0,3),'F98');
+ assert.equal(nodes['local-zh-count'].textContent,'7');
+ assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent.slice(0,3)),
+   ['G15','G16','G25','G29','G34','G35','F98']);
  nodes.query.value='G01';nodes.query.oninput();
  assert.equal(nodes.empty.hidden,false);
  nodes.query.value='';nodes.query.oninput();
@@ -177,6 +179,34 @@ test('old promotions URL opens Shopping > Promotions and subtype links survive f
  assert.equal(params.has('group'),false);
  assert.equal(params.has('type'),false);
  assert.equal(nodes.localTypes.hidden,true);
+});
+test('JP/KR/VN combines all three routes under Express, with localised labels, counts and deep links',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&group=E&type=jkv&lang=km',media);
+ const params=context.location.searchParams;
+ for(const [lang,label] of [['km','ជប៉ុន/កូរ៉េ/វៀតណាម'],['en','JP/KR/VN'],['zh','日韩越']]){
+  context.window.LodaUI.lang=lang;context.window['loda:preferences']();
+  assert.equal(nodes['local-jkv-label'].textContent,label);
+  assert.equal(nodes['local-jkv']['aria-pressed'],'true');
+  assert.equal(nodes['local-jkv'].hidden,false);
+  assert.equal(nodes['local-jkv-count'].textContent,'81');
+  assert.equal(nodes['local-all-count'].textContent,'233');
+  assert.equal(params.get('type'),'jkv');
+ }
+ while(!nodes.more.hidden)nodes.more.onclick();
+ assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent.slice(0,3)).sort(),
+   Array.from({length:81},(_,n)=>'F'+(n+12)));
+ nodes.query.value='F12';nodes.query.oninput();
+ assert.equal(nodes['local-jkv-count'].textContent,'1');
+ for(const key of ['price','zh','other'])assert.equal(nodes['local-'+key+'-count'].textContent,'0');
+ nodes['local-all'].onclick();
+ assert.equal(params.has('type'),false);
+ nodes['local-jkv'].onclick();
+ assert.equal(params.get('type'),'jkv');
+ nodes.topics.children.find(b=>b.dataset.group==='S').onclick();
+ assert.equal(nodes['local-jkv'].hidden,true);
+ assert.equal(params.has('type'),false);
+ assert.equal(nodes.results.children.length,0);
 });
 test('new posters use explicit language and rate metadata and ignore unrelated type links',()=>{
  const media=['S','E'].map(group=>({name:group,category:'Content Poster',url:group+'.jpg',group,posterType:'zh'}));

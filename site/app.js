@@ -16,6 +16,7 @@ const posterTypeLabels={
  deals:{km:'ប្រូម៉ូសិន',en:'Promotions',zh:'活动'},
  highlights:{km:'ចំណុចពិសេស',en:'Highlights',zh:'突出点'},
  zh:{km:'ភាសាចិន',en:'Chinese',zh:'中文版'},
+ jkv:{km:'ជប៉ុន/កូរ៉េ/វៀតណាម',en:'JP/KR/VN',zh:'日韩越'},
  other:{km:'ផ្សេងៗ',en:'Other',zh:'其它'}
 };
 const noChinesePosters={

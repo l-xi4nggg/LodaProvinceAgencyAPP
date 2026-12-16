@@ -20,7 +20,7 @@ const Collections = (() => {
   function posterTypes(group){
     if(group==='L')return ['all','packages','cod','other'];
     if(group==='S')return ['all','price','deals','highlights','zh','other'];
-    if(group==='E')return ['all','price','zh','other'];
+    if(group==='E')return ['all','price','zh','jkv','other'];
     return [];
   }
   // The old S collection mixed two services. Classify the artwork by stable code,

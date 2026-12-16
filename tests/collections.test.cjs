@@ -5,9 +5,9 @@ const lib=require('../site/collections.js');
 const root=path.join(__dirname,'../site');
 const media=vm.runInNewContext(fs.readFileSync(path.join(root,'data.js'),'utf8')+';catalog.media');
 const additions=media.filter(x=>x.url.startsWith('media/content/'));
-test('all 662 source codes find their file including exact duplicates',()=>{
-  assert.equal(additions.length,659);
-  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',99],['G',12],['V',56]]){
+test('all 695 source codes find their file including exact duplicates',()=>{
+  assert.equal(additions.length,692);
+  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',99],['G',45],['V',56]]){
     for(let i=1;i<=count;i++){
       const code=prefix+String(i).padStart(2,'0');
       const items=lib.select(media,'all','all',code);
@@ -97,7 +97,7 @@ test('international freight artwork is searchable in three languages and grouped
     const [item]=lib.select(media,'Content Poster','E',code);
     assert.equal(item.code,code);
     assert.equal(lib.select(media,'Content Poster','S',code).length,0);
-    assert.equal(lib.posterType(item),n<=11?'zh':n===20||n>=69?'other':'price',code);
+    assert.equal(lib.posterType(item),n<=11?'zh':'jkv',code);
     for(const lang of ['km','en','zh']){
       const title=lib.translatedName(item,lang);
       assert.match(title,lang==='km'?/\p{Script=Khmer}/u:lang==='zh'?/\p{Script=Han}/u:/[A-Za-z]/);
@@ -107,8 +107,9 @@ test('international freight artwork is searchable in three languages and grouped
 });
 
 test('Chinese artwork follows its service, including the F99 to G01 rollover',()=>{
-  for(const code of ['F93','F94','F95','F96','F97','F98','F99',...Array.from({length:12},(_,n)=>'G'+String(n+1).padStart(2,'0'))]){
-    const group=['F93','F94'].includes(code)?'L':code==='F98'?'S':'E';
+  const shopping=['F98','G15','G16','G25','G29','G34','G35'];
+  for(const code of ['F93','F94','F95','F96','F97','F98','F99',...Array.from({length:45},(_,n)=>'G'+String(n+1).padStart(2,'0'))]){
+    const group=['F93','F94'].includes(code)?'L':shopping.includes(code)?'S':'E';
     const [item]=lib.select(media,'Content Poster',group,code);
     assert.equal(item.code,code);
     assert.equal(lib.posterType(item),group==='L'?'other':'zh');
