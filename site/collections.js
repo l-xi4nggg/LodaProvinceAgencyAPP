@@ -7,17 +7,20 @@ const Collections = (() => {
     E:['បញ្ញើរហ័ស','Express','快递'],
     D:['ប្រូម៉ូសិន','Shopping deals','活动'],
     P:['ផលិតផល','Products','产品'],
-    zh:['ផ្ទាំងផ្សាយភាសាចិន','Chinese posters','中文海报']
+    zh:['ផ្ទាំងផ្សាយភាសាចិន','Chinese posters','中文海报'],
+    zhVideos:['វីដេអូភាសាចិន','Chinese videos','中文视频']
   };
   const poster='Content Poster', products='មុខទំនិញដែលអាចផុស';
+  const tutorials='Video ការប្រើប្រាស់ APP LODA';
   function sections(category){
-    if(category==='Video')return ['all','L','S','P'];
+    if(category==='Video')return ['all','L','S','zh','P'];
     if(category===poster)return ['all','L','S','E','zh','P'];
     if(category==='all')return ['all','L','S','E','P'];
     return [];
   }
   function label(key,category,lang){
-    return labels[key][lang==='zh'?2:lang==='en'?1:0];
+    const id=key==='zh'&&category==='Video'?'zhVideos':key;
+    return labels[id][lang==='zh'?2:lang==='en'?1:0];
   }
   function posterTypes(group){
     if(group==='L')return ['all','packages','cod','other'];
@@ -84,7 +87,7 @@ const Collections = (() => {
   }
   function matchesGroup(item,group,isPoster){
     if(group==='all')return true;
-    if(group==='zh')return isPoster&&languageOf(item)==='zh';
+    if(group==='zh')return (isPoster||item.video)&&languageOf(item)==='zh';
     if(!isPoster)return item.group===group;
     if(item.group==='D')return group==='S'||group==='D';
     if(item.group==='S'||item.group==='E'){
@@ -110,9 +113,12 @@ const Collections = (() => {
       const isPoster=m.category===poster||m.category===products;
       if(category==='all'){
         if(!isPoster&&!m.video)return false;
+      }else if(category==='Video'&&m.category===tutorials){
+        // Share the original Chinese guide entries without duplicating files or changing tutorial order.
+        if(!m.video||languageOf(m)!=='zh')return false;
       }else if(category===poster?!isPoster:m.category!==category)return false;
-      // Only the poster page separates Chinese art. Preserve the combined media view.
-      if(category===poster&&group!=='all'&&group!=='zh'&&languageOf(m)==='zh')return false;
+      // Poster and video tabs reserve Chinese content for their own filter and All.
+      if((category===poster||category==='Video')&&group!=='all'&&group!=='zh'&&languageOf(m)==='zh')return false;
       if(!matchesGroup(m,group,isPoster))return false;
       if(byCode)return clean(m.code)===q||clean(m.alias)===q;
       return !q||[m.code,m.alias,m.name,m.km,m.en,zhTitle(m)].some(s=>clean(s).includes(q));

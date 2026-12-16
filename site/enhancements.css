@@ -94,8 +94,8 @@
 .video-card>video{height:310px;background:#131916}
 @media(max-width:600px){.topics button{padding:6px 10px}.video-card>video{height:360px}}
 @media(max-width:500px){
- #topics:has([data-group="E"]){gap:4px}
- #topics:has([data-group="E"]) button{min-height:40px;padding-inline:6px}
+ #topics:has([data-group="zh"]){gap:4px}
+ #topics:has([data-group="zh"]) button{min-height:40px;padding-inline:6px}
 }
 @media(max-width:700px){
  html:is([lang=en],[lang=km]) #topics:has([data-group="zh"]){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
@@ -103,9 +103,10 @@
  html:is([lang=en],[lang=km]) #topics:has([data-group="zh"]) :is([data-group="S"],[data-group="zh"]){grid-column:span 6}
  html[lang=en] #topics:has([data-group="zh"]) [data-group="all"]{grid-column:span 2}
  html[lang=en] #topics:has([data-group="zh"]) [data-group="L"]{grid-column:span 4}
+ html:is([lang=en],[lang=km]) #topics[data-view="videos"] [data-group="P"]{grid-column:span 6}
 }
 @media(max-width:359px){
- html[lang=zh] #topics:has([data-group="zh"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ html[lang=zh] #topics:has([data-group="E"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
 .caption-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}

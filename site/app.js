@@ -42,6 +42,9 @@ const chosenOrders=new Map();
 function currentOrder(){
  return chosenOrders.get(category)||ordersByCategory.get(category)[0];
 }
+function groupedByLanguage(){
+ return group!=='all'&&(category===mediaViews.posters||category===mediaViews.videos);
+}
 function renderSort(){
  const profiles=category===categories[0];
  const active=profiles?'profileSort':category===mediaViews.posters?'posterSort':'mediaSort';
@@ -50,13 +53,13 @@ function renderSort(){
  const common={default:t('sortDefault'),asc:t('sortAsc'),desc:t('sortDesc')};
  const label={km:'តម្រៀប',zh:'排序',en:'Sort'}[lang];
  control.setAttribute('aria-label',profiles?t('sortProfiles'):label+' · '+t(category));
- const groupedPosters=category===mediaViews.posters&&group!=='all';
+ const grouped=groupedByLanguage();
  const preferred=currentOrder()==='zh'?'zh':'km';
  const options=ordersByCategory.get(category).filter(value=>
-  !groupedPosters||!['km','zh'].includes(value)||value===preferred
+  !grouped||!['km','zh'].includes(value)||value===preferred
  ).map(value=>{
   const key=profiles&&(value==='km'||value==='zh')?value+'Name':value;
-  const label=groupedPosters&&value===preferred?common.default:common[key]||sortLabels[key][lang];
+  const label=grouped&&value===preferred?common.default:common[key]||sortLabels[key][lang];
   const option=el('option',label);
   option.value=value;
   return option;
@@ -418,6 +421,7 @@ function render(){
  });node.setAttribute('aria-pressed',String(category===key));return node;}));
  const topics=Collections.sections(category);
  $('topics').hidden=!topics.length;
+ $('topics').dataset.view=category===mediaViews.videos?'videos':category===mediaViews.posters?'posters':'';
  $('topics').replaceChildren(...topics.map(key=>{
    const button=actionButton(Collections.label(key,category,UI.lang),()=>{
     group=key;selectedType='all';limit=pageSize;updateLibraryURL();render();
@@ -439,7 +443,7 @@ function render(){
  renderResults(items,captions?captionCard:card);
  $('status').textContent=items.length+' '+t('results');$('empty').hidden=!!items.length;
  if(items.length&&currentOrder()==='zh'&&category!==categories[0]&&
-    (category!==mediaViews.posters||group==='all')&&!items.some(m=>Collections.languageOf(m)==='zh')){
+    !groupedByLanguage()&&!items.some(m=>Collections.languageOf(m)==='zh')){
   const message={
    km:'មិនមានកំណែភាសាចិនក្នុងលទ្ធផលនេះទេ។ លទ្ធផលទាំងអស់នៅតែបង្ហាញ។',
    zh:'当前结果暂无中文版，仍显示全部匹配素材。',

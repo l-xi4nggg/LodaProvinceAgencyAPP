@@ -598,7 +598,16 @@ test('the Chinese guide stays first in tutorials without bypassing search or hid
  assert.deepEqual(sources(),[others[0].url]);
  const hidden=library('tutorials',[{...guide,deleted:true},...others]);
  assert.deepEqual(hidden.nodes.results.children.map(card=>card.children[0].src),others.map(m=>m.url));
- assert.equal(library('videos',[guide]).nodes.results.children.length,0);
+ for(const view of ['videos','videos&group=zh']){
+  const clips=library(view,media).nodes;
+  while(!clips.more.hidden)clips.more.onclick();
+  const urls=clips.results.children.map(card=>card.children[0].src);
+  assert.equal(urls.length,view==='videos'?88:1);
+  assert.equal(urls.filter(url=>url===guide.url).length,1);
+  assert.equal(urls.some(url=>others.some(m=>m.url===url)),false);
+  assert.equal(library(view,[{...guide,deleted:true}]).nodes.results.children.length,0);
+ }
+ assert.equal(library('videos&group=L',[guide]).nodes.results.children.length,0);
 });
 
 test('posters prioritise Khmer artwork in every UI language without hiding other versions',()=>{
@@ -694,13 +703,19 @@ test('video orders use the clip language and first publication, keeping groups, 
  const media=[['V02','km','2026-12-16'],['V10','zh','2026-12-12'],['V03','und','2026-12-13']].map(([code,artworkLang,publishedAt])=>({
   name:code,video:true,group:'S',code,url:code+'.mp4',category:'Video',artworkLang,publishedAt,zh:'中文译名'
  }));
- media.push({...media[0],code:'V09',group:'L',name:'Local'});
+ media.push({...media[0],code:'V09',group:'L',url:'V09.mp4',name:'Local'});
  const {nodes,context}=library('videos&group=S&sort=zh&lang=en',media);
  const sources=()=>nodes.results.children.map(c=>c.children[0].src);
  const sort=nodes.mediaSort;
  assert.equal(sort.hidden,false);
- assert.deepEqual(sources(),['V10.mp4','V02.mp4','V03.mp4']);
- for(const [value,first] of [['km','V02'],['az','V02'],['za','V10'],['newest','V02'],['oldest','V10']]){
+ const pick=key=>nodes.topics.children.find(n=>n.dataset.group===key).onclick();
+ assert.deepEqual(sources(),['V02.mp4','V03.mp4']);
+ pick('all');
+ assert.deepEqual(sources(),['V10.mp4','V02.mp4','V03.mp4','V09.mp4']);
+ pick('zh');
+ assert.deepEqual(sources(),['V10.mp4']);
+ pick('S');
+ for(const [value,first] of [['km','V02'],['az','V02'],['za','V03'],['newest','V02'],['oldest','V03']]){
   sort.value=value;sort.onchange();
   assert.equal(sources()[0],first+'.mp4');
   assert.equal(context.location.searchParams.get('group'),'S');
@@ -807,4 +822,29 @@ test('Chinese is a top-level poster filter with stable links, search, preview an
  button('zh').onclick();assert.equal(params.has('type'),false);
  button('all').onclick();assert.equal(params.has('group'),false);
  assert.equal(nodes.status.textContent,'794 results');
+});
+
+test('Chinese video tab keeps its URL, translated label and download while changing languages',()=>{
+ const clip={category:'Video',group:'P',artworkLang:'zh',name:'Product',code:'V01',url:'sample.mp4',file:'V01.mp4',video:true};
+ const {nodes,context}=library('videos&group=zh&lang=km&sort=newest&theme=dark',[clip]);
+ const btn=k=>nodes.topics.children.find(n=>n.dataset.group===k);
+ for(const [lang,label] of [['km','វីដេអូភាសាចិន'],['zh','中文视频'],['en','Chinese videos']]){
+  context.window.LodaUI.lang=lang;context.render();
+  assert.equal(btn('zh').textContent,label);
+  assert.equal(btn('zh')['aria-pressed'],'true');
+  assert.equal(nodes.localTypes.hidden,true);
+  assert.equal(nodes.mediaSort.value,'newest');
+  assert.equal(nodes.mediaSort.options.length,5);
+  assert.equal(nodes.results.children[0].children[0].src,clip.url);
+  assert.equal(nodes.results.children[0].children.at(-1).children[0].download,clip.file);
+ }
+ const params=context.location.searchParams;
+ btn('P').onclick();assert.equal(nodes.results.children.length,0);assert.equal(params.get('group'),'P');
+ btn('zh').onclick();assert.equal(params.get('group'),'zh');assert.equal(params.get('view'),'videos');
+ assert.equal(params.get('sort'),'newest');assert.equal(params.get('theme'),'dark');
+ nodes.query.value='absent';nodes.query.oninput();assert.equal(nodes.empty.hidden,false);
+ nodes.query.value='V01';nodes.query.oninput();assert.equal(nodes.results.children.length,1);
+ context.applySnapshot({overrides:{'static:sample.mp4':{deleted:true}}});
+ assert.equal(nodes.results.children.length,0);
+ btn('all').onclick();assert.equal(params.has('group'),false);assert.equal(nodes.mediaSort.options.length,6);
 });

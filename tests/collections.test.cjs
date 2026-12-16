@@ -44,7 +44,7 @@ test('Chinese search and titles preserve original codes and aliases',()=>{
 });
 test('every poster appears once in All and only mixed shopping rates appear in two groups',()=>{
   assert.deepEqual(lib.sections('Content Poster'),['all','L','S','E','zh','P']);
-  assert.deepEqual(lib.sections('Video'),['all','L','S','P']);
+  assert.deepEqual(lib.sections('Video'),['all','L','S','zh','P']);
   assert.deepEqual(lib.sections('all'),['all','L','S','E','P']);
   for(const category of ['Content Poster','Video','all']){
     const all=lib.select(media,category,'all','');
@@ -247,7 +247,7 @@ test('Chinese posters span every service exactly once and use artwork language, 
  const all=lib.select(media,'Content Poster','all',''),zh=lib.select(media,'Content Poster','zh','');
  assert.deepEqual(zh,all.filter(m=>m.artworkLang==='zh'));
  assert.equal(new Set(zh.map(m=>m.url)).size,155);
- assert.equal(lib.sections('Video').includes('zh'),false);
+ assert.equal(lib.label('zh','Content Poster','zh'),'中文海报');
  for(const code of ['G40','G46','G51','G55','G66','G76','G96','H01','H46'])assert.ok(zh.some(m=>m.code===code));
  assert.equal(lib.select(media,'Content Poster','zh','D85').length,0);
  assert.equal(lib.select(media,'Content Poster','zh','V85').length,0);
@@ -269,4 +269,22 @@ test('Chinese parcel artwork uses $0.14 in every interface language while Khmer 
   assert.equal(m.artworkLang,'km');
   assert.match(lib.title(m,'zh'),/\$0\.17\b/);
  }
+});
+
+test('Chinese video filter uses clip language, not a translated title, and keeps products last',()=>{
+ const clips=['L','S','P'].flatMap((group,i)=>['zh','km','und'].map((artworkLang,j)=>({
+  category:'Video',group,artworkLang,video:true,code:'V'+(10+i*3+j),name:'Video',url:group+artworkLang+'.mp4',zh:'中文标题'
+ })));
+ const others=[{...clips[0],deleted:true,code:'V99'},{...clips[0],category:'Content Poster',video:false,code:'A99'}];
+ const find=(group,q='')=>lib.select([...clips,...others],'Video',group,q);
+ assert.deepEqual(find('all'),clips);
+ assert.deepEqual(find('zh'),clips.filter(m=>m.artworkLang==='zh'));
+ for(const group of ['L','S','P']){
+  assert.deepEqual(find(group),clips.filter(m=>m.group===group&&m.artworkLang!=='zh'));
+ }
+ assert.deepEqual(find('zh','V16'),[clips[6]]);
+ assert.equal(find('zh','V17').length,0);
+ assert.equal(find('P','中文标题').length,2);
+ assert.equal(lib.sections('Video').at(-1),'P');
+ assert.deepEqual(lib.sections('Video ការប្រើប្រាស់ APP LODA'),[]);
 });
