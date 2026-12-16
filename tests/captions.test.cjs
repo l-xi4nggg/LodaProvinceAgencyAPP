@@ -13,7 +13,7 @@ function library(view='captions',media=[],IntersectionObserver){
  }
  for(const [,tag,id] of site('index.html').matchAll(/<(\w+)\b[^>]*\bid="([^"]+)"/g))nodes[id]=element(tag);
  nodes.profileSort.options=[{},{},{}];
- const window={IntersectionObserver,LodaUI:{lang:'en',t:key=>key},addEventListener(){},
+ const window={IntersectionObserver,LodaUI:{lang:'en',t:key=>window.LodaUI.labels?.[key]||key},addEventListener(event,fn){this[event]=fn;},
   getSelection:()=>({selectAllChildren:node=>{window.selected=node.textContent;}})};
  const context=vm.createContext({window,URL,URLSearchParams,location:new URL('https://example.org/?view='+view),
   history:{replaceState(){}},document:{createElement:element,getElementById:id=>nodes[id]},
@@ -24,6 +24,32 @@ function library(view='captions',media=[],IntersectionObserver){
  vm.runInContext(site('app.js'),context);
  return {nodes,context,items,clipboard,buttons:i=>nodes.results.children[i].children.at(-1).children};
 }
+test('switching language translates catalog errors and retry progress without starting a new request',()=>{
+ const {context,nodes}=library('posters&group=L&type=cod');
+ const {window,document}=context;
+ const requests=[];
+ document.body={append(script){script.remove=()=>{};requests.push(script);}};
+ context.sharedGalleryURL='https://example.org/gallery';
+ context.requestUpdates();
+ requests[0].onerror();
+ assert.equal(nodes.syncStatus.children[1].textContent,'retry');
+ window.LodaUI.lang='zh';
+ window.LodaUI.labels={syncError:'暂时无法加载最新内容。',retry:'重试',loading:'加载中…'};
+ window['loda:preferences']();
+ assert.equal(nodes.syncStatus.children[0].textContent.trim(),'暂时无法加载最新内容。');
+ assert.equal(nodes.syncStatus.children[1].textContent,'重试');
+ assert.equal(requests.length,1);
+ nodes.syncStatus.children[1].onclick();
+ assert.equal(nodes.syncStatus.textContent,'加载中…');
+ window.LodaUI.lang='km';
+ window.LodaUI.labels={loading:'កំពុងផ្ទុក…'};
+ window['loda:preferences']();
+ assert.equal(requests.length,2);
+ assert.equal(nodes.syncStatus.textContent,'កំពុងផ្ទុក…');
+ const request=new URL(requests[1].src).searchParams.get('request');
+ window.lodaCatalogUpdates({request,items:[]});
+ assert.equal(nodes.syncStatus.textContent,'');
+});
 test('each local poster appears once across Packages, COD and Other',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  const local=media.filter(m=>m.category==='Content Poster'&&m.group==='L');
