@@ -748,3 +748,41 @@ test('reload keeps other library tab orders while explicit and fresh URLs keep t
  assert.equal(library('posters',[],undefined,state).nodes.posterSort.value,'km');
  assert.equal(library('posters&sort=newest',[],undefined,state).nodes.posterSort.value,'newest');
 });
+
+test('Chinese is a top-level poster filter with stable links, search, preview and downloads',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&group=zh&lang=km&theme=dark',media);
+ const button=g=>nodes.topics.children.find(b=>b.dataset.group===g);
+ assert.equal(nodes.topics.children.at(-1),button('zh'));
+ assert.equal(button('zh')['aria-pressed'],'true');
+ assert.equal(nodes.localTypes.hidden,true);
+ for(const [lang,label] of [['km','ភាសាចិន'],['zh','中文版'],['en','Chinese']]){
+  context.window.LodaUI.lang=lang;context.render();
+  assert.equal(button('zh').textContent,label);
+  assert.equal(nodes.status.textContent,'155 results');
+  assert.equal(nodes.posterSort.options.length,5);
+ }
+ nodes.posterSort.value='az';nodes.posterSort.onchange();
+ const params=context.location.searchParams;
+ assert.equal(params.get('group'),'zh');assert.equal(params.get('sort'),'az');
+ assert.equal(params.get('theme'),'dark');
+ nodes.results.children[0].children[0].onclick();
+ assert.equal(nodes.imagePosition.textContent,'1 / 155');
+ nodes.imageNext.onclick();assert.equal(nodes.imagePosition.textContent,'2 / 155');
+ nodes.imageClose.onclick();nodes.imageViewer.onclose();
+ for(const code of ['G40','G51','G55']){
+  nodes.query.value=code;nodes.query.oninput();
+  const item=media.find(x=>x.code===code),tile=nodes.results.children[0];
+  assert.ok(item.assetVersion);
+  assert.equal(tile.children[0].children[0].src,item.thumbnail+'?v='+item.assetVersion);
+  assert.equal(tile.children.at(-1).children[0].href,item.url+'?v='+item.assetVersion);
+  assert.match(tile.children.at(-1).children[0].download,/0_14/);
+ }
+ nodes.query.value='';nodes.query.oninput();
+ button('E').onclick();nodes['local-jkv'].onclick();
+ assert.equal(params.get('type'),'jkv');
+ assert.equal(nodes.status.textContent,'121 results');
+ button('zh').onclick();assert.equal(params.has('type'),false);
+ button('all').onclick();assert.equal(params.has('group'),false);
+ assert.equal(nodes.status.textContent,'794 results');
+});

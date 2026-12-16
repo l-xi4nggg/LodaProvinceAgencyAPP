@@ -6,12 +6,14 @@ const Collections = (() => {
     S:['ទិញអនឡាញ','Online shopping','网购'],
     E:['បញ្ញើរហ័ស','Express','快递'],
     D:['ប្រូម៉ូសិន','Shopping deals','活动'],
-    P:['ផលិតផល','Products','产品']
+    P:['ផលិតផល','Products','产品'],
+    zh:['ភាសាចិន','Chinese','中文版']
   };
   const poster='Content Poster', products='មុខទំនិញដែលអាចផុស';
   function sections(category){
     if(category==='Video')return ['all','L','S','P'];
-    if(category===poster||category==='all')return ['all','L','S','E','P'];
+    if(category===poster)return ['all','L','S','E','P','zh'];
+    if(category==='all')return ['all','L','S','E','P'];
     return [];
   }
   function label(key,category,lang){
@@ -71,6 +73,8 @@ const Collections = (() => {
   }
   function matchesGroup(item,group,isPoster){
     if(group==='all')return true;
+    // The Chinese collection spans services and does not change their classifications.
+    if(group==='zh')return isPoster&&languageOf(item)==='zh';
     if(!isPoster)return item.group===group;
     if(item.group==='D')return group==='S'||group==='D';
     if(item.group==='S'||item.group==='E'){

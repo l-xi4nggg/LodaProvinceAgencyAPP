@@ -42,11 +42,11 @@ test('Chinese search and titles preserve original codes and aliases',()=>{
   assert.equal(lib.label('E','Content Poster','zh'),'快递');
 });
 test('every poster appears once in All and only mixed shopping rates appear in two groups',()=>{
-  assert.deepEqual(lib.sections('Content Poster'),['all','L','S','E','P']);
+  assert.deepEqual(lib.sections('Content Poster'),['all','L','S','E','P','zh']);
   assert.deepEqual(lib.sections('Video'),['all','L','S','P']);
   for(const category of ['Content Poster','Video','all']){
     const all=lib.select(media,category,'all','');
-    const groups=lib.sections(category).slice(1).map(g=>lib.select(media,category,g,''));
+    const groups=lib.sections(category).filter(g=>g!=='all'&&g!=='zh').map(g=>lib.select(media,category,g,''));
     assert.equal(new Set(all.map(item=>item.url)).size,all.length);
     for(const group of groups)assert.equal(new Set(group).size,group.length);
     assert.deepEqual(new Set(groups.flat()),new Set(all));
@@ -182,7 +182,7 @@ test('100 new vertical posters follow their service, preserve translated prices 
       n<=531?['S','deals']:n>=562&&n<=601?['E','jkv']:['L',n>=542&&n<=551||n===603?'cod':'other'];
     assert.equal(['L','S','E','P'].filter(group=>lib.select([m],'Content Poster',group,'').length).join(''),expected[0],code);
     assert.equal(lib.posterType(m),expected[1],code);
-    if(expected[0]==='SE')assert.match(m.zh,/\$0\.17/);
+    if(expected[0]==='SE')assert.match(m.zh,/\$0\.14/);
     for(const lang of ['km','en','zh']){
       const label=lib.translatedName(m,lang);
       assert.match(label,lang==='km'?/\p{Script=Khmer}/u:lang==='zh'?/\p{Script=Han}/u:/[A-Za-z]/);
@@ -190,4 +190,32 @@ test('100 new vertical posters follow their service, preserve translated prices 
       assert.deepEqual(label.match(/\$\d+(?:\.\d+)?/g),m.en.match(/\$\d+(?:\.\d+)?/g));
     }
   }
+});
+
+test('Chinese posters span every service exactly once and use artwork language, not translated titles',()=>{
+ const all=lib.select(media,'Content Poster','all',''),zh=lib.select(media,'Content Poster','zh','');
+ assert.deepEqual(zh,all.filter(m=>m.artworkLang==='zh'));
+ assert.equal(new Set(zh.map(m=>m.url)).size,155);
+ assert.equal(lib.sections('Video').includes('zh'),false);
+ for(const code of ['G40','G46','G51','G55','G66','G76','G96','H01','H46'])assert.ok(zh.some(m=>m.code===code));
+ assert.equal(lib.select(media,'Content Poster','zh','D85').length,0);
+ assert.equal(lib.select(media,'Content Poster','zh','V85').length,0);
+ assert.equal(lib.select([{...zh[0],deleted:true}],'Content Poster','zh','').length,0);
+ assert.equal(lib.select([{...zh[0],artworkLang:'km',posterType:'zh'}],'Content Poster','zh','').length,0);
+});
+test('Chinese parcel artwork uses $0.14 in every interface language while Khmer prices remain unchanged',()=>{
+ const zh=lib.select(media,'Content Poster','zh','');
+ for(const item of zh){
+  assert.doesNotMatch(item.file,/0_17/);
+  for(const l of ['km','zh','en'])assert.doesNotMatch(lib.title(item,l),/\$0\.17\b/);
+ }
+ for(const code of ['F10','F95','F96','G40','G51','G55']){
+  const m=zh.find(x=>x.code===code);
+  for(const l of ['km','zh','en'])assert.match(lib.title(m,l),/\$0\.14\b/,code);
+ }
+ for(const code of ['D80','D85','B29']){
+  const m=lib.select(media,'Content Poster','all',code)[0];
+  assert.equal(m.artworkLang,'km');
+  assert.match(lib.title(m,'zh'),/\$0\.17\b/);
+ }
 });

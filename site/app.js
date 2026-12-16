@@ -50,9 +50,14 @@ function renderSort(){
  const common={default:t('sortDefault'),asc:t('sortAsc'),desc:t('sortDesc')};
  const label={km:'តម្រៀប',zh:'排序',en:'Sort'}[lang];
  control.setAttribute('aria-label',profiles?t('sortProfiles'):label+' · '+t(category));
- const options=ordersByCategory.get(category).map(value=>{
+ const chineseOnly=category===mediaViews.posters&&group==='zh';
+ const preferred=currentOrder()==='zh'?'zh':'km';
+ const options=ordersByCategory.get(category).filter(value=>
+  !chineseOnly||!['km','zh'].includes(value)||value===preferred
+ ).map(value=>{
   const key=profiles&&(value==='km'||value==='zh')?value+'Name':value;
-  const option=el('option',common[key]||sortLabels[key][lang]);
+  const label=chineseOnly&&value===preferred?common.default:common[key]||sortLabels[key][lang];
+  const option=el('option',label);
   option.value=value;
   return option;
  });
