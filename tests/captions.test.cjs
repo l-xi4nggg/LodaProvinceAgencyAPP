@@ -83,6 +83,103 @@ test('preview retries failed loads and does not show a stale image after switchi
   nodes.imageClose.onclick();nodes.imageViewer.onclose();
  }
 });
+test('viewer follows all filtered results across page boundaries and updates the original download',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&group=E&type=zh',media);
+ const rows=media.filter(m=>m.group==='E'&&m.posterType==='zh');
+ const total=rows.length;
+ assert.equal(nodes.results.children.length,24);
+ nodes.results.children[23].children[0].onclick();
+ const original=nodes.imagePane.children.at(-1);
+ assert.equal(nodes.imagePosition.textContent,'24 / '+total);
+ nodes.imageNext.onclick();
+ assert.equal(nodes.imagePosition.textContent,'25 / '+total);
+ assert.equal(nodes.imagePane.children.at(-1).src,rows[24].url);
+ assert.equal(nodes.imageDownload.href,rows[24].url);
+ assert.equal(nodes.imageDownload.download,rows[24].file);
+ assert.equal(nodes.imageTitle.textContent,context.Collections.title(rows[24],'en'));
+ original.onerror();
+ assert.equal(nodes.imageRetry.hidden,true);
+ assert.equal(nodes.results.children.length,24);
+ const key=(key,altKey=false)=>nodes.imageViewer.onkeydown({key,altKey,preventDefault(){}});
+ key('ArrowLeft');key('ArrowRight',true);
+ assert.equal(nodes.imagePosition.textContent,'24 / '+total);
+ for(let i=24;i<=total;i++)key('ArrowRight');
+ assert.equal(nodes.imagePosition.textContent,total+' / '+total);
+ assert.equal(nodes.imageNext.disabled,true);
+ assert.equal(nodes.imageDownload.href,rows.at(-1).url);
+ nodes.imagePrev.onclick();
+ assert.equal(nodes.imagePosition.textContent,(total-1)+' / '+total);
+ assert.equal(nodes.imageNext.disabled,false);
+ for(const [lang,prev,next] of [['km','រូបភាពមុន','រូបភាពបន្ទាប់'],['zh','上一张','下一张'],['en','Previous image','Next image']]){
+  context.window.LodaUI.lang=lang;context.window['loda:preferences']();
+  assert.equal(nodes.imagePrev['aria-label'],prev);
+  assert.equal(nodes.imageNext['aria-label'],next);
+  assert.equal(nodes.imagePosition.textContent,(total-1)+' / '+total);
+ }
+});
+test('horizontal swipes change images but taps, vertical gestures, pinch, cancellation and zoomed pans do not',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes}=library('posters&group=E&type=zh',media);
+ const total=nodes['local-zh-count'].textContent;
+ nodes.results.children[0].children[0].onclick();
+ const pane=nodes.imagePane,start={clientX:180,clientY:210};
+ function swipe(dx,dy=0,mode=''){
+  pane.ontouchstart({touches:[start]});
+  if(mode==='pinch')pane.ontouchstart({touches:[start,start]});
+  if(mode==='cancel')pane.ontouchcancel();
+  let prevented=false;
+  pane.ontouchend({touches:[],changedTouches:[{clientX:start.clientX+dx,clientY:start.clientY+dy}],
+    cancelable:true,preventDefault(){prevented=true;}});
+  return prevented;
+ }
+ assert.equal(nodes.imagePrev.disabled,true);
+ swipe(90);
+ assert.equal(nodes.imagePosition.textContent,'1 / '+total);
+ assert.equal(swipe(-105,7),true);
+ assert.equal(nodes.imageDownload.href,'media/content/G14.jpg');
+ assert.equal(swipe(-17,2),false);
+ assert.equal(swipe(-60,100),false);
+ assert.equal(swipe(-110,4,'pinch'),false);
+ assert.equal(swipe(-110,4,'cancel'),false);
+ assert.equal(nodes.imagePosition.textContent,'2 / '+total);
+ const image=pane.children.at(-1);
+ image.onload();
+ Object.assign(image,{clientWidth:390,clientHeight:694});
+ Object.assign(pane,{clientWidth:390,clientHeight:720});
+ nodes.imageZoom.onclick({target:nodes.imageZoom});
+ assert.equal(swipe(-120),false);
+ assert.equal(nodes.imagePosition.textContent,'2 / '+total);
+ nodes.imageNext.onclick();
+ assert.equal(pane.dataset.zoomed,'false');
+ assert.equal(pane.scrollLeft,0);
+ assert.equal(pane.scrollTop,0);
+ assert.equal(nodes.imagePosition.textContent,'3 / '+total);
+ assert.equal(swipe(112,-2),true);
+ assert.equal(nodes.imagePosition.textContent,'2 / '+total);
+});
+test('image navigation skips videos and never leaves a search result',()=>{
+ const media=[
+  {name:'LODA one',file:'one.jpg',url:'one.jpg',category:'Content Poster'},
+  {name:'LODA video',video:true,url:'movie.mp4',category:'Video'},
+  {name:'Different',url:'different.jpg',category:'Content Poster'},
+  {name:'LODA two',file:'two.jpg',url:'two.jpg',category:'Content Poster'}
+ ];
+ const {nodes}=library('all',media);
+ nodes.query.value='LODA';nodes.query.oninput();
+ nodes.results.children[0].children[0].onclick();
+ assert.equal(nodes.imagePosition.textContent,'1 / 2');
+ nodes.imageNext.onclick();
+ assert.equal(nodes.imageDownload.href,'two.jpg');
+ nodes.imageClose.onclick();nodes.imageViewer.onclose();
+ nodes.query.value='Different';nodes.query.oninput();
+ nodes.results.children[0].children[0].onclick();
+ assert.equal(nodes.imagePosition.hidden,true);
+ assert.equal(nodes.imagePrev.hidden,true);
+ assert.equal(nodes.imageNext.hidden,true);
+ nodes.imageNext.onclick();
+ assert.equal(nodes.imageDownload.href,'different.jpg');
+});
 test('switching language translates catalog errors and retry progress without starting a new request',()=>{
  const {context,nodes}=library('posters&group=L&type=cod');
  const {window,document}=context;
@@ -220,7 +317,7 @@ test('old promotions URL opens Shopping > Promotions and subtype links survive f
   assert.equal(nodes['local-price-label'].textContent,price);
   assert.equal(nodes['local-zh-label'].textContent,zh);
   assert.equal(nodes['local-zh']['aria-pressed'],'true');
-  assert.equal(nodes['local-zh-count'].textContent,'53');
+  assert.equal(nodes['local-zh-count'].textContent,'55');
   assert.equal(nodes.empty.hidden,true);
   while(!nodes.more.hidden)nodes.more.onclick();
   assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent.slice(0,3)),
@@ -247,7 +344,7 @@ test('old Chinese Shopping link opens Express Chinese without dropping other URL
  assert.equal(params.get('theme'),'dark');
  assert.equal(nodes['local-zh'].hidden,false);
  assert.equal(nodes['local-zh']['aria-pressed'],'true');
- assert.equal(nodes['local-zh-count'].textContent,'53');
+ assert.equal(nodes['local-zh-count'].textContent,'55');
  nodes.query.value='F98';nodes.query.oninput();
  assert.equal(nodes.results.children.length,1);
  assert.equal(nodes['local-zh-count'].textContent,'1');
@@ -262,7 +359,7 @@ test('JP/KR/VN combines all three routes under Express, with localised labels, c
   assert.equal(nodes['local-jkv']['aria-pressed'],'true');
   assert.equal(nodes['local-jkv'].hidden,false);
   assert.equal(nodes['local-jkv-count'].textContent,'81');
-  assert.equal(nodes['local-all-count'].textContent,'240');
+  assert.equal(nodes['local-all-count'].textContent,'242');
   assert.equal(params.get('type'),'jkv');
  }
  while(!nodes.more.hidden)nodes.more.onclick();

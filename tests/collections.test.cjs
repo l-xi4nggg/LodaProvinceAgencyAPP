@@ -108,10 +108,10 @@ test('international freight artwork is searchable in three languages and grouped
 
 test('Chinese artwork follows its service, including the F99 to G01 rollover',()=>{
   for(const code of ['F93','F94','F95','F96','F97','F98','F99',...Array.from({length:45},(_,n)=>'G'+String(n+1).padStart(2,'0'))]){
-    const group=['F93','F94'].includes(code)?'L':'E';
+    const group='E';
     const [item]=lib.select(media,'Content Poster',group,code);
     assert.equal(item.code,code);
-    assert.equal(lib.posterType(item),group==='L'?'other':'zh');
+    assert.equal(lib.posterType(item),'zh');
     for(const lang of ['km','en','zh']){
       const name=lib.translatedName(item,lang);
       assert.match(name,lang==='km'?/\p{Script=Khmer}/u:lang==='zh'?/\p{Script=Han}/u:/[A-Za-z]/);
@@ -121,6 +121,21 @@ test('Chinese artwork follows its service, including the F99 to G01 rollover',()
   for(const code of ['F95','F96'])assert.match(lib.select(media,'Content Poster','E',code)[0].zh,/\$0\.14\/件/);
 });
 
+test('Chinese branch and domestic rate cards belong to Express Chinese with Cambodian prices intact',()=>{
+  for(const code of ['F93','F94']){
+    assert.equal(lib.select(media,'Content Poster','L',code).length,0);
+    const [row]=lib.select(media,'Content Poster','E',code);
+    assert.equal(lib.posterType(row),'zh');
+    assert.equal(row.url,'media/content/'+code+'.jpg');
+    assert.equal(lib.select(media,'Content Poster','all',code).length,1);
+    if(code==='F94'){
+      assert.match(row.zh,/柬埔寨境内/);
+      assert.match(row.en,/Cambodia domestic/);
+      assert.match(row.km,/ក្នុងស្រុក/);
+      for(const title of [row.km,row.zh,row.en])assert.match(title,/5 .*\$0\.8.*10 .*\$1\.5/);
+    }
+  }
+});
 test('Chinese forwarding posters stay in Express even when the purchase was online',()=>{
   for(const code of ['F98','G15','G16','G25','G29','G34','G35']){
     const find=group=>lib.select(media,'Content Poster',group,code);

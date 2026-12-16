@@ -47,13 +47,19 @@ function actionButton(text,handler){const node=el('button',text);node.type='butt
 function mediaURL(item){return new URL(item.url,location.href).href;}
 const viewer=$('imageViewer'),pane=$('imagePane');
 const imageLabels={
- km:{open:'មើលរូបភាពធំ',zoom:'ពង្រីក',fit:'បង្រួម',error:'មិនអាចផ្ទុករូបភាពបានទេ។'},
- en:{open:'Preview image',zoom:'Zoom in',fit:'Fit to screen',error:'Could not load the image.'},
- zh:{open:'查看大图',zoom:'放大',fit:'适应屏幕',error:'图片加载失败'}
+ km:{open:'មើលរូបភាពធំ',zoom:'ពង្រីក',fit:'បង្រួម',error:'មិនអាចផ្ទុករូបភាពបានទេ។',prev:'រូបភាពមុន',next:'រូបភាពបន្ទាប់'},
+ en:{open:'Preview image',zoom:'Zoom in',fit:'Fit to screen',error:'Could not load the image.',prev:'Previous image',next:'Next image'},
+ zh:{open:'查看大图',zoom:'放大',fit:'适应屏幕',error:'图片加载失败',prev:'上一张',next:'下一张'}
 };
-let activeImage,preview;
+let activeImage,preview,swipeStart;
+let filteredImages=[],imageSequence=[],imageIndex=-1;
 function imageButton(item){
- const button=actionButton('',()=>openImage(item));
+ const button=actionButton('',()=>{
+  // Keep the current order even if the catalog refreshes behind the dialog.
+  imageSequence=filteredImages;
+  imageIndex=imageSequence.findIndex(row=>row.id===item.id);
+  openImage(item);
+ });
  button.className='image-preview';
  button.setAttribute('aria-haspopup','dialog');
  button.setAttribute('aria-label',imageLabels[UI.lang].open+' · '+item.name);
@@ -62,6 +68,14 @@ function imageButton(item){
 }
 function labelViewer(){
  const labels=imageLabels[UI.lang],zoomed=pane.dataset.zoomed==='true';
+ const prev=$('imagePrev'),next=$('imageNext'),position=$('imagePosition');
+ prev.hidden=next.hidden=position.hidden=imageSequence.length<2;
+ prev.disabled=imageIndex<=0;
+ next.disabled=imageIndex>=imageSequence.length-1;
+ prev.title=labels.prev;next.title=labels.next;
+ prev.setAttribute('aria-label',labels.prev);
+ next.setAttribute('aria-label',labels.next);
+ position.textContent=(imageIndex+1)+' / '+imageSequence.length;
  $('zoomLabel').textContent=zoomed?labels.fit:labels.zoom;
  $('zoomPlus').style.display=zoomed?'none':'';
  $('downloadLabel').textContent=t('download');
@@ -86,12 +100,14 @@ function toggleImageZoom(event){
 }
 function openImage(item){
  activeImage=item;
+ swipeStart=null;
  const image=el('img');
  preview=image;
  image.hidden=true;
  image.draggable=false;
  image.onclick=toggleImageZoom;
  pane.dataset.zoomed='false';
+ pane.scrollLeft=pane.scrollTop=0;
  pane.replaceChildren($('imageStatus'),$('imageRetry'),image);
  $('imageStatus').hidden=false;
  $('imageRetry').hidden=true;
@@ -113,6 +129,38 @@ function openImage(item){
  if(!viewer.open)viewer.showModal();
  image.src=item.url;
 }
+function stepImage(delta){
+ const index=imageIndex+delta;
+ if(!viewer.open||!imageSequence[index])return;
+ // Keep keyboard navigation inside the dialog when the last arrow loses focus.
+ if((index===0&&document.activeElement===$('imagePrev'))||
+    (index===imageSequence.length-1&&document.activeElement===$('imageNext')))pane.focus({preventScroll:true});
+ imageIndex=index;
+ openImage(imageSequence[index]);
+}
+$('imagePrev').onclick=()=>stepImage(-1);
+$('imageNext').onclick=()=>stepImage(1);
+viewer.onkeydown=event=>{
+ if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+ if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+ event.preventDefault();
+ stepImage(event.key==='ArrowLeft'?-1:1);
+};
+// In zoom mode let the browser pan the enlarged poster in both directions.
+pane.ontouchstart=event=>{
+ swipeStart=event.touches.length===1&&pane.dataset.zoomed==='false'?event.touches[0]:null;
+};
+pane.ontouchcancel=()=>{swipeStart=null;};
+pane.ontouchend=event=>{
+ const start=swipeStart;
+ swipeStart=null;
+ if(!start||event.touches.length||pane.dataset.zoomed==='true')return;
+ const end=event.changedTouches[0];
+ const dx=end.clientX-start.clientX,dy=end.clientY-start.clientY;
+ if(Math.abs(dx)<44||Math.abs(dx)<1.4*Math.abs(dy))return;
+ if(event.cancelable)event.preventDefault();
+ stepImage(dx<0?1:-1);
+};
 $('imageClose').onclick=()=>viewer.close();
 $('imageRetry').onclick=()=>openImage(activeImage);
 $('imageZoom').onclick=toggleImageZoom;
@@ -121,6 +169,7 @@ viewer.onclose=()=>{
  if(viewer.open)return;
  preview?.remove();
  preview=activeImage=null;
+ imageSequence=[];imageIndex=-1;swipeStart=null;
 };
 async function share(name,url){try{if(navigator.share)await navigator.share({title:name,url});else{await navigator.clipboard.writeText(url);$('status').textContent=t('copied');}}catch(error){if(error.name!=='AbortError')prompt(t('share'),url);}}
 function card(item){
@@ -327,6 +376,8 @@ function render(){
  else if(category===categories[0])items=BranchData.sortProfiles(BranchData.profileResults(visible,profileIndex,query),profileIndex,sort.value);
  else items=Collections.select(liveMedia,category,group,query);
  items=filterPosters(items);
+ // Navigate the complete filtered set, including cards not yet rendered.
+ filteredImages=captions?[]:items.filter(item=>!item.video);
  $('results').classList.toggle('caption-list',captions);
  renderResults(items,captions?captionCard:card);
  $('status').textContent=items.length+' '+t('results');$('empty').hidden=!!items.length;

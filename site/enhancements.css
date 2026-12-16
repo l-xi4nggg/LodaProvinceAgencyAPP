@@ -141,6 +141,8 @@ html:has(#captionReader[open],#imageViewer[open]){overflow:hidden}
 .viewer-heading{justify-content:space-between}
 .viewer-heading h2{font-size:16px;line-height:1.65;margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #imageClose{flex:none;width:42px;height:42px;font:26px/1 system-ui}
+#imagePosition{margin-left:auto;flex:none;white-space:nowrap;font:600 13px/1.5 system-ui;font-variant-numeric:tabular-nums;color:var(--muted)}
+#imagePane[data-zoomed=false]{touch-action:pan-y pinch-zoom}
 #imagePane{min-width:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;background:var(--surface2)}
 #imagePane img{flex:none;margin:auto;max-width:100%;max-height:100%;cursor:zoom-in}
 #imagePane[data-zoomed=true] img{max-width:none;max-height:none;cursor:zoom-out}
@@ -150,12 +152,23 @@ html:has(#captionReader[open],#imageViewer[open]){overflow:hidden}
 .viewer-actions{justify-content:center}
 .viewer-actions svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .viewer-actions :is(button,a){min-height:44px;min-width:144px}
+#imageViewer .viewer-step{
+ position:absolute;top:50%;transform:translateY(-50%);flex:none;min-width:0;width:46px;height:46px;
+ padding:0;border-radius:50%;box-shadow:0 3px 14px #102e2626;color:var(--accent);
+}
+#imagePrev{left:16px}
+#imageNext{right:16px}
+#imageViewer .viewer-step svg{width:23px;height:23px;stroke-width:2.2}
+#imageViewer .viewer-step:disabled{opacity:.4;cursor:default;box-shadow:none}
 @media(max-width:600px){
  #imageViewer{width:100%;height:100vh;height:100dvh;border-radius:0}
  .viewer-heading{padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
  .viewer-heading h2{font-size:14px}
  .viewer-actions{padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:8px}
  .viewer-actions :is(button,a){flex:1;min-width:0;padding-inline:5px;font-size:14px}
+ #imageViewer .viewer-step{position:static;transform:none;width:44px;height:44px;box-shadow:none}
+ #imageViewer .viewer-actions{padding-inline:8px;gap:6px}
+ #imagePosition{font-size:12px}
 }
 #captionReader{width:min(680px,calc(100% - 28px));max-height:88vh;max-height:88dvh;padding:0;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
 #captionReader[open]{display:flex;flex-direction:column}
