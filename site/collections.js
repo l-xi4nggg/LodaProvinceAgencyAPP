@@ -11,7 +11,6 @@ const Collections = (() => {
     zhVideos:['វីដេអូភាសាចិន','Chinese videos','中文视频']
   };
   const poster='Content Poster', products='មុខទំនិញដែលអាចផុស';
-  const tutorials='Video ការប្រើប្រាស់ APP LODA';
   function sections(category){
     if(category==='Video')return ['all','L','S','zh','P'];
     if(category===poster)return ['all','L','S','E','zh','P'];
@@ -113,9 +112,6 @@ const Collections = (() => {
       const isPoster=m.category===poster||m.category===products;
       if(category==='all'){
         if(!isPoster&&!m.video)return false;
-      }else if(category==='Video'&&m.category===tutorials){
-        // Share the original Chinese guide entries without duplicating files or changing tutorial order.
-        if(!m.video||languageOf(m)!=='zh')return false;
       }else if(category===poster?!isPoster:m.category!==category)return false;
       // Poster and video tabs reserve Chinese content for their own filter and All.
       if((category===poster||category==='Video')&&group!=='all'&&group!=='zh'&&languageOf(m)==='zh')return false;

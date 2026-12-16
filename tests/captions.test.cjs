@@ -594,6 +594,8 @@ test('the Chinese guide stays first in tutorials without bypassing search or hid
  const {nodes}=library('tutorials',[...others,guide]);
  const sources=()=>nodes.results.children.map(card=>card.children[0].src);
  assert.deepEqual(sources(),[guide.url,...others.map(m=>m.url)]);
+ nodes.query.value=guide.code;nodes.query.oninput();
+ assert.deepEqual(sources(),[guide.url]);
  nodes.query.value=others[0].code;nodes.query.oninput();
  assert.deepEqual(sources(),[others[0].url]);
  const hidden=library('tutorials',[{...guide,deleted:true},...others]);
@@ -602,8 +604,14 @@ test('the Chinese guide stays first in tutorials without bypassing search or hid
   const clips=library(view,media).nodes;
   while(!clips.more.hidden)clips.more.onclick();
   const urls=clips.results.children.map(card=>card.children[0].src);
-  assert.equal(urls.length,view==='videos'?88:1);
-  assert.equal(urls.filter(url=>url===guide.url).length,1);
+  const expected=Array.from(media).filter(m=>m.category==='Video'&&(view==='videos'||m.artworkLang==='zh'));
+  assert.deepEqual(new Set(urls),new Set(expected.map(m=>m.url)));
+  assert.equal(urls.length,expected.length);
+  assert.equal(urls.includes(guide.url),false);
+  for(const text of [guide.code,guide.zh]){
+   clips.query.value=text;clips.query.oninput();
+   assert.equal(clips.results.children.length,0);
+  }
   assert.equal(urls.some(url=>others.some(m=>m.url===url)),false);
   assert.equal(library(view,[{...guide,deleted:true}]).nodes.results.children.length,0);
  }
