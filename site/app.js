@@ -27,7 +27,13 @@ const noChinesePosters={
 const requestedGroup=initialParams.get('group');
 const legacyDeals=initialView==='posters'&&requestedGroup==='D';
 const legacyNotices=initialView==='posters'&&requestedGroup==='L'&&initialParams.get('type')==='notices';
-const initialGroup=legacyDeals?'S':requestedGroup;
+// The first Chinese shopping posters advertised international forwarding.
+// Keep the old link useful until Shopping has Chinese artwork of its own.
+function hasShoppingChinese(media){
+ return media.some(item=>!item.deleted&&item.category===mediaViews.posters&&item.group==='S'&&Collections.posterType(item)==='zh');
+}
+const legacyShoppingZh=initialView==='posters'&&requestedGroup==='S'&&initialParams.get('type')==='zh'&&!hasShoppingChinese(originalMedia);
+const initialGroup=legacyDeals?'S':legacyShoppingZh?'E':requestedGroup;
 let group=initialView==='posters'&&Collections.sections(mediaViews.posters).includes(initialGroup)?initialGroup:'all';
 const requestedType=legacyDeals?'deals':legacyNotices?'other':initialParams.get('type');
 let selectedType=Collections.posterTypes(group).includes(requestedType)?requestedType:'all';
@@ -39,13 +45,90 @@ function link(label,url){const node=el('a',label);node.href=url;node.className='
 function picture(url,name){const node=el('img');node.src=url;node.alt=name;node.loading='lazy';return node;}
 function actionButton(text,handler){const node=el('button',text);node.type='button';node.onclick=handler;return node;}
 function mediaURL(item){return new URL(item.url,location.href).href;}
+const viewer=$('imageViewer'),pane=$('imagePane');
+const imageLabels={
+ km:{open:'មើលរូបភាពធំ',zoom:'ពង្រីក',fit:'បង្រួម',error:'មិនអាចផ្ទុករូបភាពបានទេ។'},
+ en:{open:'Preview image',zoom:'Zoom in',fit:'Fit to screen',error:'Could not load the image.'},
+ zh:{open:'查看大图',zoom:'放大',fit:'适应屏幕',error:'图片加载失败'}
+};
+let activeImage,preview;
+function imageButton(item){
+ const button=actionButton('',()=>openImage(item));
+ button.className='image-preview';
+ button.setAttribute('aria-haspopup','dialog');
+ button.setAttribute('aria-label',imageLabels[UI.lang].open+' · '+item.name);
+ button.append(picture(item.thumbnail||item.url,item.name));
+ return button;
+}
+function labelViewer(){
+ const labels=imageLabels[UI.lang],zoomed=pane.dataset.zoomed==='true';
+ $('zoomLabel').textContent=zoomed?labels.fit:labels.zoom;
+ $('zoomPlus').style.display=zoomed?'none':'';
+ $('downloadLabel').textContent=t('download');
+ $('imageClose').setAttribute('aria-label',t('close'));
+ $('imageTitle').textContent=Collections.title(activeImage,UI.lang);
+ preview.alt=$('imageTitle').textContent;
+ $('imageRetry').textContent=t('retry');
+ $('imageStatus').textContent=!$('imageRetry').hidden?labels.error:t('loading');
+}
+function toggleImageZoom(event){
+ if(!preview||preview.hidden)return;
+ const zoom=pane.dataset.zoomed!=='true';
+ const width=preview.clientWidth,height=preview.clientHeight;
+ // Keep the part tapped on the poster in view. The toolbar zooms into the centre.
+ const x=event.target===preview?event.offsetX:width/2;
+ const y=event.target===preview?event.offsetY:height/2;
+ pane.dataset.zoomed=String(zoom);
+ preview.style.width=zoom?width*2+'px':'';
+ pane.scrollLeft=zoom?2*x-pane.clientWidth/2:0;
+ pane.scrollTop=zoom?2*y-pane.clientHeight/2:0;
+ labelViewer();
+}
+function openImage(item){
+ activeImage=item;
+ const image=el('img');
+ preview=image;
+ image.hidden=true;
+ image.draggable=false;
+ image.onclick=toggleImageZoom;
+ pane.dataset.zoomed='false';
+ pane.replaceChildren($('imageStatus'),$('imageRetry'),image);
+ $('imageStatus').hidden=false;
+ $('imageRetry').hidden=true;
+ $('imageZoom').disabled=true;
+ $('imageDownload').href=item.download||item.url;
+ $('imageDownload').download=item.file;
+ labelViewer();
+ image.onload=()=>{
+  if(preview!==image)return;
+  $('imageStatus').hidden=true;
+  image.hidden=false;
+  $('imageZoom').disabled=false;
+ };
+ image.onerror=()=>{
+  if(preview!==image)return;
+  $('imageRetry').hidden=false;
+  labelViewer();
+ };
+ if(!viewer.open)viewer.showModal();
+ image.src=item.url;
+}
+$('imageClose').onclick=()=>viewer.close();
+$('imageRetry').onclick=()=>openImage(activeImage);
+$('imageZoom').onclick=toggleImageZoom;
+viewer.onclick=event=>{if(event.target===viewer)viewer.close();};
+viewer.onclose=()=>{
+ if(viewer.open)return;
+ preview?.remove();
+ preview=activeImage=null;
+};
 async function share(name,url){try{if(navigator.share)await navigator.share({title:name,url});else{await navigator.clipboard.writeText(url);$('status').textContent=t('copied');}}catch(error){if(error.name!=='AbortError')prompt(t('share'),url);}}
 function card(item){
  const box=el('article');
  item={...item,name:Collections.title(item,UI.lang)};
  if(item.video)box.classList.add('video-card');
   if(item.video&&item.preview){const frame=el('iframe');frame.src=item.preview;frame.title=item.name;frame.loading='lazy';frame.allowFullscreen=true;box.append(frame);}
-  else if(item.video){const video=el('video');video.src=item.url;video.controls=true;video.preload='none';video.playsInline=true;if(item.poster)video.poster=item.poster;box.append(video);}else box.append(picture(item.thumbnail||item.url,item.name));
+  else if(item.video){const video=el('video');video.src=item.url;video.controls=true;video.preload='none';video.playsInline=true;if(item.poster)video.poster=item.poster;box.append(video);}else box.append(imageButton(item));
   box.append(el('h2',item.name));
   if(item.category===categories[0]){
     const branches=BranchData.warehouses(profileIndex,item);
@@ -197,7 +280,7 @@ function filterPosters(items){
  }
  for(const [key,labels] of Object.entries(posterTypeLabels)){
   const id='local-'+key;
-  $(id).hidden=!buckets.has(key);
+  $(id).hidden=!buckets.has(key)||(group==='S'&&key==='zh'&&!hasShoppingChinese(liveMedia));
   if($(id).hidden)continue;
   $(id+'-label').textContent=labels[UI.lang];
   $(id+'-count').textContent=String(buckets.get(key).length);
@@ -263,6 +346,7 @@ function syncEmbeddedPreferences(){if(!frameLoaded)return;const data={type:'loda
 $('sharedFrame').onload=syncEmbeddedPreferences;
 window.addEventListener('loda:preferences',()=>{
  render();renderSyncStatus();syncEmbeddedPreferences();
+ if(viewer.open&&activeImage)labelViewer();
  if(reader.open&&activeCaption){
   const offset=$('captionBody').scrollTop;
   readCaption(activeCaption);
@@ -308,5 +392,5 @@ window.lodaCatalogUpdates=snapshot=>{
  if(snapshot.next)requestUpdates(snapshot.next);
 };
 function trackVisit(page){try{let session=sessionStorage.getItem('loda:visit');if(!session){session=crypto.randomUUID();sessionStorage.setItem('loda:visit',session);}const url=new URL(sharedGalleryURL);url.searchParams.set('mode','visit');url.searchParams.set('session',session);url.searchParams.set('event',crypto.randomUUID());url.searchParams.set('page',page);const beacon=el('script');beacon.src=url.href;beacon.onload=beacon.onerror=()=>beacon.remove();document.body.append(beacon);}catch(_){} }
-if(legacyDeals||legacyNotices)updateLibraryURL();
+if(legacyDeals||legacyNotices||legacyShoppingZh)updateLibraryURL();
 render();requestUpdates();trackVisit(view==='shared'?'gallery':view);

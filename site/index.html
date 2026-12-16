@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="km"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LODA · Province Agency</title><link rel="icon" type="image/svg+xml" href="agency-pin.svg"><link rel="apple-touch-icon" href="agency-pin-180.png"><link rel="stylesheet" href="enhancements.css?v=20261216-jkv"><link rel="stylesheet" href="theme.css?v=20261216-zh">
+<html lang="km"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LODA · Province Agency</title><link rel="icon" type="image/svg+xml" href="agency-pin.svg"><link rel="apple-touch-icon" href="agency-pin-180.png"><link rel="stylesheet" href="enhancements.css?v=20261216-express-zh"><link rel="stylesheet" href="theme.css?v=20261216-zh">
 <link rel="stylesheet" href="language-flags.css?v=1"></head>
 <body>
 <header class="site-header"><a class="brand" href="./"><img src="Loda.png" alt="LODA"><span>LODA<small data-i18n="brand">ភ្នាក់ងារខេត្ត</small></span></a><nav aria-label="Navigation" data-i18n-label="navigation"><button id="library" data-i18n="library">បណ្ណាល័យមេឌៀ</button><a id="branchSearch" href="map/">ស្វែងរកសាខា</a><button id="community" data-i18n="shared">ចែករំលែកមេឌៀ</button><a id="freight" href="freight/">ប៉ាន់ស្មានថ្លៃដឹក</a></nav><div data-preferences></div></header>
@@ -48,6 +48,26 @@
 <section id="mediaLayout"><div><div id="results" class="grid"></div><p id="empty" data-i18n="noResults" hidden></p><button id="more" class="more" data-i18n="more">បង្ហាញបន្ថែម</button></div></section>
 <section id="shared" hidden><div class="shared-heading"><a id="openShared" class="action" target="_blank" rel="noopener" data-i18n="openShared"></a></div><iframe id="sharedFrame" credentialless title="LODA Community media" loading="lazy" allow="clipboard-write; web-share"></iframe></section>
 </main><button type="button" id="backTop" hidden aria-label="ត្រឡប់ទៅខាងលើ"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l7-7 7 7M12 4v16"/></svg></button><footer>© LODA · <span data-i18n="brand"></span><span class="copyright">© Copyright by Puloda</span></footer>
+<dialog id="imageViewer" aria-labelledby="imageTitle">
+  <div class="viewer-heading">
+    <h2 id="imageTitle"></h2>
+    <button type="button" id="imageClose" aria-label="បិទ" autofocus>×</button>
+  </div>
+  <div id="imagePane" tabindex="0">
+    <span id="imageStatus" role="status"></span>
+    <button type="button" id="imageRetry" hidden></button>
+  </div>
+  <div class="viewer-actions">
+    <button type="button" id="imageZoom" aria-controls="imagePane">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/><path id="zoomPlus" d="M10 7v6"/></svg>
+      <span id="zoomLabel"></span>
+    </button>
+    <a id="imageDownload" class="action primary">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+      <span id="downloadLabel"></span>
+    </a>
+  </div>
+</dialog>
 <dialog id="captionReader" aria-labelledby="captionTitle">
   <div class="caption-heading">
     <h2 id="captionTitle"></h2>

@@ -107,9 +107,8 @@ test('international freight artwork is searchable in three languages and grouped
 });
 
 test('Chinese artwork follows its service, including the F99 to G01 rollover',()=>{
-  const shopping=['F98','G15','G16','G25','G29','G34','G35'];
   for(const code of ['F93','F94','F95','F96','F97','F98','F99',...Array.from({length:45},(_,n)=>'G'+String(n+1).padStart(2,'0'))]){
-    const group=['F93','F94'].includes(code)?'L':shopping.includes(code)?'S':'E';
+    const group=['F93','F94'].includes(code)?'L':'E';
     const [item]=lib.select(media,'Content Poster',group,code);
     assert.equal(item.code,code);
     assert.equal(lib.posterType(item),group==='L'?'other':'zh');
@@ -122,6 +121,16 @@ test('Chinese artwork follows its service, including the F99 to G01 rollover',()
   for(const code of ['F95','F96'])assert.match(lib.select(media,'Content Poster','E',code)[0].zh,/\$0\.14\/件/);
 });
 
+test('Chinese forwarding posters stay in Express even when the purchase was online',()=>{
+  for(const code of ['F98','G15','G16','G25','G29','G34','G35']){
+    const find=group=>lib.select(media,'Content Poster',group,code);
+    assert.equal(find('S').length,0,code);
+    assert.equal(find('all').length,1,code);
+    const [item]=find('E');
+    assert.equal(lib.posterType(item),'zh');
+    assert.equal(item.url,'media/content/'+code+'.jpg');
+  }
+});
 test('V56 shipping payment guide belongs to App tutorials only',()=>{
   const [guide]=lib.select(media,'Video ការប្រើប្រាស់ APP LODA','all','V56');
   assert.equal(guide.url,'media/content/V56.mp4');

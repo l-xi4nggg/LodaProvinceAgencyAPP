@@ -7,9 +7,9 @@ const site=file=>fs.readFileSync(path.join(__dirname,'../site',file),'utf8');
 function library(view='captions',media=[],IntersectionObserver){
  const nodes={},clipboard=[];
  function element(tag){
-  return {tag,value:'',children:[],dataset:{},classList:{toggle(){},add(){}},isConnected:true,
+  return {tag,value:'',children:[],dataset:{},style:{},classList:{toggle(){},add(){}},isConnected:true,
    setAttribute(key,value){this[key]=value;},focus(){},showModal(){this.open=true;},close(){this.open=false;},
-   append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;}};
+   remove(){this.isConnected=false;},append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;}};
  }
  for(const [,tag,id] of site('index.html').matchAll(/<(\w+)\b[^>]*\bid="([^"]+)"/g))nodes[id]=element(tag);
  nodes.profileSort.options=[{},{},{}];
@@ -24,6 +24,65 @@ function library(view='captions',media=[],IntersectionObserver){
  vm.runInContext(site('app.js'),context);
  return {nodes,context,items,clipboard,buttons:i=>nodes.results.children[i].children.at(-1).children};
 }
+test('poster preview loads the original on demand and keeps the separate download and scroll context',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&group=E&type=zh&lang=km',media);
+ const tile=nodes.results.children[0],trigger=tile.children[0],download=tile.children.at(-1).children[0];
+ assert.equal(trigger.tag,'button');
+ assert.equal(trigger['aria-haspopup'],'dialog');
+ assert.equal(trigger.children[0].src,'media/content/thumbs/G13.webp');
+ assert.equal(nodes.imagePane.children.length,0);
+ trigger.onclick();
+ const image=nodes.imagePane.children.at(-1);
+ assert.equal(nodes.imageViewer.open,true);
+ assert.equal(image.src,'media/content/G13.jpg');
+ assert.equal(nodes.imageDownload.href,image.src);
+ assert.equal(nodes.imageDownload.download,download.download);
+ assert.equal(nodes.imageZoom.disabled,true);
+ image.onload();
+ assert.equal(nodes.imageZoom.disabled,false);
+ assert.equal(nodes.imageStatus.hidden,true);
+ Object.assign(image,{clientWidth:320,clientHeight:400});
+ Object.assign(nodes.imagePane,{clientWidth:320,clientHeight:400});
+ image.onclick({target:image,offsetX:200,offsetY:250});
+ assert.equal(image.style.width,'640px');
+ assert.equal(nodes.imagePane.scrollLeft,240);
+ assert.equal(nodes.imagePane.scrollTop,300);
+ assert.equal(nodes.zoomLabel.textContent,'Fit to screen');
+ nodes.imageZoom.onclick({target:nodes.imageZoom});
+ assert.equal(image.style.width,'');
+ assert.equal(nodes.zoomLabel.textContent,'Zoom in');
+ nodes.imageClose.onclick();nodes.imageViewer.onclose();
+ assert.equal(nodes.imageViewer.open,false);
+ assert.equal(image.isConnected,false);
+ assert.equal(nodes.results.children[0],tile);
+ assert.equal(context.location.searchParams.get('type'),'zh');
+});
+test('preview retries failed loads and does not show a stale image after switching posters',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&group=E&type=zh',media);
+ for(const [lang,label] of [['km','ពង្រីក'],['zh','放大'],['en','Zoom in']]){
+  context.window.LodaUI.lang=lang;context.window['loda:preferences']();
+  nodes.results.children[0].children[0].onclick();
+  assert.equal(nodes.zoomLabel.textContent,label);
+  const old=nodes.imagePane.children.at(-1);
+  old.onerror();
+  assert.equal(nodes.imageRetry.hidden,false);
+  nodes.imageRetry.onclick();
+  assert.equal(nodes.imageRetry.hidden,true);
+  const retry=nodes.imagePane.children.at(-1);
+  assert.notEqual(retry,old);
+  retry.onload();
+  nodes.imageViewer.onclick({target:nodes.imageViewer});
+  assert.equal(nodes.imageViewer.open,false);
+  nodes.results.children[1].children[0].onclick();
+  old.onerror();
+  assert.equal(nodes.imageRetry.hidden,true);
+  assert.equal(nodes.imageZoom.disabled,true);
+  assert.equal(nodes.imageDownload.href,'media/content/G14.jpg');
+  nodes.imageClose.onclick();nodes.imageViewer.onclose();
+ }
+});
 test('switching language translates catalog errors and retry progress without starting a new request',()=>{
  const {context,nodes}=library('posters&group=L&type=cod');
  const {window,document}=context;
@@ -161,17 +220,15 @@ test('old promotions URL opens Shopping > Promotions and subtype links survive f
   assert.equal(nodes['local-price-label'].textContent,price);
   assert.equal(nodes['local-zh-label'].textContent,zh);
   assert.equal(nodes['local-zh']['aria-pressed'],'true');
-  assert.equal(nodes['local-zh-count'].textContent,'46');
+  assert.equal(nodes['local-zh-count'].textContent,'53');
   assert.equal(nodes.empty.hidden,true);
   while(!nodes.more.hidden)nodes.more.onclick();
   assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent.slice(0,3)),
     Array.from(media.filter(m=>m.group==='E'&&m.posterType==='zh'),m=>m.code));
  }
  button('S').onclick();
- nodes['local-zh'].onclick();
- assert.equal(nodes['local-zh-count'].textContent,'7');
- assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent.slice(0,3)),
-   ['G15','G16','G25','G29','G34','G35','F98']);
+ assert.equal(nodes['local-zh'].hidden,true);
+ assert.equal(nodes['local-all-count'].textContent,'285');
  nodes.query.value='G01';nodes.query.oninput();
  assert.equal(nodes.empty.hidden,false);
  nodes.query.value='';nodes.query.oninput();
@@ -179,6 +236,21 @@ test('old promotions URL opens Shopping > Promotions and subtype links survive f
  assert.equal(params.has('group'),false);
  assert.equal(params.has('type'),false);
  assert.equal(nodes.localTypes.hidden,true);
+});
+test('old Chinese Shopping link opens Express Chinese without dropping other URL parameters',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&group=S&type=zh&lang=km&theme=dark',media);
+ const params=context.location.searchParams;
+ assert.equal(params.get('group'),'E');
+ assert.equal(params.get('type'),'zh');
+ assert.equal(params.get('lang'),'km');
+ assert.equal(params.get('theme'),'dark');
+ assert.equal(nodes['local-zh'].hidden,false);
+ assert.equal(nodes['local-zh']['aria-pressed'],'true');
+ assert.equal(nodes['local-zh-count'].textContent,'53');
+ nodes.query.value='F98';nodes.query.oninput();
+ assert.equal(nodes.results.children.length,1);
+ assert.equal(nodes['local-zh-count'].textContent,'1');
 });
 test('JP/KR/VN combines all three routes under Express, with localised labels, counts and deep links',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
@@ -190,7 +262,7 @@ test('JP/KR/VN combines all three routes under Express, with localised labels, c
   assert.equal(nodes['local-jkv']['aria-pressed'],'true');
   assert.equal(nodes['local-jkv'].hidden,false);
   assert.equal(nodes['local-jkv-count'].textContent,'81');
-  assert.equal(nodes['local-all-count'].textContent,'233');
+  assert.equal(nodes['local-all-count'].textContent,'240');
   assert.equal(params.get('type'),'jkv');
  }
  while(!nodes.more.hidden)nodes.more.onclick();
