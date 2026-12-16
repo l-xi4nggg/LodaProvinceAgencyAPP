@@ -17,14 +17,48 @@ const initialView=initialParams.get('view');
 if(initialView==='directory')location.replace(new URL('map/',location.href));
 let view=initialView==='shared'?'shared':'library';
 const mediaViews={all:'all',posters:'Content Poster',videos:'Video',tutorials:categories[3],captions:'Caption'};
-const posterSortLabels={
- km:['តម្រៀបផ្ទាំងផ្សព្វផ្សាយ','បង្ហាញខ្មែរមុន','តាមកូដ A–Z','កាលបរិច្ឆេទ · ថ្មីមុន','កាលបរិច្ឆេទ · ចាស់មុន'],
- zh:['海报排序','柬文版优先','编号 A–Z','上线日期 · 最新优先','上线日期 · 最早优先'],
- en:['Sort posters','Khmer first','Code A–Z','Date · Newest first','Date · Oldest first']
+const sortLabels={
+ km:{km:'បង្ហាញខ្មែរមុន',zh:'柬文版优先',en:'Khmer first'},
+ zh:{km:'បង្ហាញភាសាចិនមុន',zh:'中文版优先',en:'Chinese first'},
+ kmName:{km:'ឈ្មោះខ្មែរមុន',zh:'柬文名称优先',en:'Khmer names first'},
+ zhName:{km:'ឈ្មោះចិនមុន',zh:'中文名称优先',en:'Chinese names first'},
+ az:{km:'តាមកូដ A–Z',zh:'编号 A–Z',en:'Code A–Z'},
+ za:{km:'តាមកូដ Z–A',zh:'编号 Z–A',en:'Code Z–A'},
+ name:{km:'តាមឈ្មោះ A–Z',zh:'名称 A–Z',en:'Name A–Z'},
+ title:{km:'តាមចំណងជើង A–Z',zh:'标题 A–Z',en:'Title A–Z'},
+ newest:{km:'កាលបរិច្ឆេទ · ថ្មីមុន',zh:'上线日期 · 最新优先',en:'Date · Newest first'},
+ oldest:{km:'កាលបរិច្ឆេទ · ចាស់មុន',zh:'上线日期 · 最早优先',en:'Date · Oldest first'}
 };
-const posterSort=$('posterSort');
-const requestedSort=initialView==='posters'?initialParams.get('sort'):null;
-posterSort.value=['az','newest','oldest'].includes(requestedSort)?requestedSort:'km';
+const mediaOrders=['km','zh','az','za','newest','oldest'];
+const ordersByCategory=new Map([
+ [categories[0],['default','asc','desc','name','km','zh','newest','oldest']],
+ [mediaViews.posters,mediaOrders],
+ [mediaViews.videos,mediaOrders],
+ [mediaViews.tutorials,['default',...mediaOrders]],
+ [mediaViews.captions,['default','az','za','title','newest','oldest']],
+ [mediaViews.all,['default',...mediaOrders]]
+]);
+const chosenOrders=new Map();
+function currentOrder(){
+ return chosenOrders.get(category)||ordersByCategory.get(category)[0];
+}
+function renderSort(){
+ const profiles=category===categories[0];
+ const active=profiles?'profileSort':category===mediaViews.posters?'posterSort':'mediaSort';
+ for(const id of ['profileSort','posterSort','mediaSort'])$(id).hidden=id!==active;
+ const control=$(active),lang=UI.lang;
+ const common={default:t('sortDefault'),asc:t('sortAsc'),desc:t('sortDesc')};
+ const label={km:'តម្រៀប',zh:'排序',en:'Sort'}[lang];
+ control.setAttribute('aria-label',profiles?t('sortProfiles'):label+' · '+t(category));
+ const options=ordersByCategory.get(category).map(value=>{
+  const key=profiles&&(value==='km'||value==='zh')?value+'Name':value;
+  const option=el('option',common[key]||sortLabels[key][lang]);
+  option.value=value;
+  return option;
+ });
+ control.replaceChildren(...options);
+ control.value=currentOrder();
+}
 const posterTypeLabels={
  all:{km:'ទាំងអស់',en:'All',zh:'全部'},
  packages:{km:'កញ្ចប់សេវា',en:'Packages',zh:'套餐'},
@@ -51,11 +85,18 @@ function hasShoppingChinese(media){
 }
 const legacyShoppingZh=initialView==='posters'&&requestedGroup==='S'&&initialParams.get('type')==='zh'&&!hasShoppingChinese(originalMedia);
 const initialGroup=legacyDeals?'S':legacyShoppingZh?'E':requestedGroup;
-let group=initialView==='posters'&&Collections.sections(mediaViews.posters).includes(initialGroup)?initialGroup:'all';
+const groupedView=initialView==='posters'||initialView==='videos'||initialView==='all';
+let group=groupedView&&Collections.sections(mediaViews[initialView]).includes(initialGroup)?initialGroup:'all';
 const requestedType=legacyDeals?'deals':legacyNotices?'other':initialParams.get('type');
-let selectedType=Collections.posterTypes(group).includes(requestedType)?requestedType:'all';
+let selectedType=initialView==='posters'&&Collections.posterTypes(group).includes(requestedType)?requestedType:'all';
 const pageSize=24;
 let category=Object.hasOwn(mediaViews,initialView)?mediaViews[initialView]:'Agency Profile',limit=pageSize,liveMedia=originalMedia,overrides={},frameLoaded=false;
+// Preserve the other tabs on reload. For the active tab the URL is authoritative.
+for(const [tab,order] of Object.entries(history.state?.libraryOrders||{})){
+ if(tab!==category&&ordersByCategory.get(tab)?.includes(order))chosenOrders.set(tab,order);
+}
+const requestedOrder=initialParams.get('sort');
+if(ordersByCategory.get(category).includes(requestedOrder))chosenOrders.set(category,requestedOrder);
 const norm=value=>String(value||'').normalize('NFC').replace(/[\s\u200b]+/g,'').toLowerCase();
 function el(tag,text){const node=document.createElement(tag);if(text)node.textContent=text;return node;}
 function link(label,url){const node=el('a',label);node.href=url;node.className='action';return node;}
@@ -322,10 +363,10 @@ function updateLibraryURL(){
  const url=new URL(location.href);
  const param=Object.keys(mediaViews).find(k=>mediaViews[k]===category);
  if(param)url.searchParams.set('view',param);else url.searchParams.delete('view');
- if(category===mediaViews.posters&&group!=='all')url.searchParams.set('group',group);else url.searchParams.delete('group');
+ if(group!=='all'&&Collections.sections(category).includes(group))url.searchParams.set('group',group);else url.searchParams.delete('group');
  if(category===mediaViews.posters&&selectedType!=='all')url.searchParams.set('type',selectedType);else url.searchParams.delete('type');
- if(category===mediaViews.posters&&posterSort.value!=='km')url.searchParams.set('sort',posterSort.value);else url.searchParams.delete('sort');
- history.replaceState(null,'',url);
+ if(currentOrder()!==ordersByCategory.get(category)[0])url.searchParams.set('sort',currentOrder());else url.searchParams.delete('sort');
+ history.replaceState({...history.state,libraryOrders:Object.fromEntries(chosenOrders)},'',url);
 }
 for(const key of Object.keys(posterTypeLabels)){
  $('local-'+key).onclick=()=>{
@@ -369,15 +410,7 @@ function render(){
  $('syncStatus').hidden=captions;
  $('query').placeholder=captions?captionLabels[UI.lang].search:category===categories[0]?t('searchProfile'):t('searchMedia');
  $('query').setAttribute('aria-label',$('query').placeholder);
- const sort=$('profileSort');
- sort.hidden=category!==categories[0];
- posterSort.hidden=category!==mediaViews.posters;
- const [sortLabel,...options]=posterSortLabels[UI.lang];
- posterSort.setAttribute('aria-label',sortLabel);
- options.forEach((label,i)=>posterSort.options[i].textContent=label);
- sort.setAttribute('aria-label',t('sortProfiles'));
- const labels=['sortDefault','sortAsc','sortDesc'].map(t);
- labels.forEach((label,i)=>sort.options[i].textContent=label);
+ renderSort();
  $('filters').replaceChildren(...categories.map(key=>{const node=actionButton(t(key),()=>{
    category=key;group='all';selectedType='all';limit=pageSize;$('query').value='';
    updateLibraryURL();render();
@@ -395,16 +428,23 @@ function render(){
  const query=norm($('query').value),visible=category===categories[0]?liveMedia.filter(item=>!item.deleted&&item.category===category):[];
  let items;
  if(captions)items=findCaptions(query);
- else if(category===categories[0])items=BranchData.sortProfiles(BranchData.profileResults(visible,profileIndex,query),profileIndex,sort.value);
+ else if(category===categories[0])items=BranchData.sortProfiles(BranchData.profileResults(visible,profileIndex,query),profileIndex,currentOrder());
  else items=Collections.select(liveMedia,category,group,query);
- if(category===mediaViews.tutorials)items.sort((a,b)=>Number(b.pinnedTutorial===true)-Number(a.pinnedTutorial===true));
- items=filterPosters(items);
- if(category===mediaViews.posters)items=Collections.sortPosters(items,posterSort.value);
+ if(category===mediaViews.tutorials&&currentOrder()==='default')items.sort((a,b)=>Number(b.pinnedTutorial===true)-Number(a.pinnedTutorial===true));
+ items=Collections.sortMedia(filterPosters(items),currentOrder(),UI.lang);
  // Navigate the complete filtered set, including cards not yet rendered.
  filteredImages=captions?[]:items.filter(item=>!item.video);
  $('results').classList.toggle('caption-list',captions);
  renderResults(items,captions?captionCard:card);
  $('status').textContent=items.length+' '+t('results');$('empty').hidden=!!items.length;
+ if(items.length&&currentOrder()==='zh'&&category!==categories[0]&&!items.some(m=>Collections.languageOf(m)==='zh')){
+  const message={
+   km:'មិនមានកំណែភាសាចិនក្នុងលទ្ធផលនេះទេ។ លទ្ធផលទាំងអស់នៅតែបង្ហាញ។',
+   zh:'当前结果暂无中文版，仍显示全部匹配素材。',
+   en:'No Chinese versions here. All matching items are shown.'
+  };
+  $('status').textContent+=' · '+message[UI.lang];
+ }
  $('empty').textContent=selectedType==='zh'&&!query?noChinesePosters[UI.lang]:t('noResults');
  if(shared&&sharedGalleryURL){
   const url=new URL(sharedGalleryURL);
@@ -415,8 +455,14 @@ function render(){
  }
 }
 function changeView(value){view=value;limit=pageSize;$('query').value='';render();trackVisit(value==='shared'?'gallery':value);}
-posterSort.onchange=()=>{limit=pageSize;updateLibraryURL();render();};
-$('profileSort').onchange=()=>{limit=pageSize;render();};
+for(const id of ['profileSort','posterSort','mediaSort']){
+ const control=$(id);
+ control.onchange=()=>{
+  if(!ordersByCategory.get(category).includes(control.value))return;
+  chosenOrders.set(category,control.value);
+  limit=pageSize;updateLibraryURL();render();
+ };
+}
 $('library').onclick=()=>changeView('library');$('community').onclick=()=>changeView('shared');$('query').oninput=()=>{limit=pageSize;render();};
 function syncEmbeddedPreferences(){if(!frameLoaded)return;const data={type:'loda:preferences',lang:UI.lang,theme:UI.theme};function send(frame,depth){if(depth>3)return;try{frame.postMessage(data,'*');for(let i=0;i<frame.frames.length;i++)send(frame.frames[i],depth+1);}catch(_){}}send($('sharedFrame').contentWindow,0);}
 $('sharedFrame').onload=syncEmbeddedPreferences;

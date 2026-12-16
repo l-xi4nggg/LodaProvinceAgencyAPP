@@ -104,22 +104,38 @@ const Collections = (() => {
     });
   }
   const codes=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
-  function sortPosters(items,order){
-    const byCode=(a,b)=>codes.compare(a.code||a.name,b.code||b.name);
+  function languageOf(item){
+    if(item.category==='Agency Profile'){
+      if(/\p{Script=Han}/u.test(item.name))return 'zh';
+      return /\p{Script=Khmer}/u.test(item.name)?'km':'und';
+    }
+    if(item.artworkLang)return item.artworkLang;
+    if(item.posterType==='zh')return 'zh';
+    return item.category===poster?'km':'und';
+  }
+  function sortMedia(items,order,lang){
+    if(order==='default'||order==='asc'||order==='desc')return items;
     const rows=items.slice();
+    const byCode=(a,b)=>codes.compare(a.code||a.name,b.code||b.name);
     if(order==='az')return rows.sort(byCode);
+    if(order==='za')return rows.sort((a,b)=>byCode(b,a));
+    if(order==='title'||order==='name'){
+      const collator=new Intl.Collator(lang,{numeric:true,sensitivity:'base'});
+      const text=item=>order==='name'?item.name:translatedName(item,lang);
+      return rows.sort((a,b)=>collator.compare(text(a),text(b))||byCode(a,b));
+    }
     if(order==='newest'||order==='oldest'){
       const direction=order==='newest'?-1:1;
       return rows.sort((a,b)=>{
         const x=Date.parse(a.publishedAt),y=Date.parse(b.publishedAt);
         if(!Number.isFinite(x)||!Number.isFinite(y))return Number.isFinite(y)-Number.isFinite(x);
-        return (x-y)*direction||byCode(a,b);
+        // Captions uploaded in a single batch share a timestamp.
+        return (x-y)*direction||byCode(a,b)*(a.text&&b.text?direction:1);
       });
     }
-    // Keep the catalog order within each language group, independent of UI language.
-    const khmer=item=>item.artworkLang?item.artworkLang==='km':item.posterType!=='zh';
-    return rows.sort((a,b)=>Number(khmer(b))-Number(khmer(a)));
+    // Keep the original order within each group, independent of the UI language.
+    return rows.sort((a,b)=>Number(languageOf(b)===order)-Number(languageOf(a)===order));
   }
-  return {sections,label,title,translatedName,select,posterTypes,posterType,sortPosters};
+  return {sections,label,title,translatedName,select,posterTypes,posterType,sortMedia,languageOf};
 })();
 if(typeof module!=='undefined')module.exports=Collections;

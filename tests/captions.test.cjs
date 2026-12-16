@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const site=file=>fs.readFileSync(path.join(__dirname,'../site',file),'utf8');
 
 // Exercise the public library, independently of the Apps Script gallery.
-function library(view='captions',media=[],IntersectionObserver){
+function library(view='captions',media=[],IntersectionObserver,state=null){
  const nodes={},clipboard=[];
  function element(tag){
   return {tag,value:'',children:[],dataset:{},style:{},classList:{toggle(){},add(){}},isConnected:true,
@@ -12,12 +12,11 @@ function library(view='captions',media=[],IntersectionObserver){
    remove(){this.isConnected=false;},append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;}};
  }
  for(const [,tag,id] of site('index.html').matchAll(/<(\w+)\b[^>]*\bid="([^"]+)"/g))nodes[id]=element(tag);
- nodes.profileSort.options=[{},{},{}];
- nodes.posterSort.options=[{},{},{},{}];
+ for(const id of ['profileSort','posterSort','mediaSort'])Object.defineProperty(nodes[id],'options',{get(){return this.children;}});
  const window={IntersectionObserver,LodaUI:{lang:'en',t:key=>window.LodaUI.labels?.[key]||key},addEventListener(event,fn){this[event]=fn;},
   getSelection:()=>({selectAllChildren:node=>{window.selected=node.textContent;}})};
  const context=vm.createContext({window,URL,URLSearchParams,location:new URL('https://example.org/?view='+view),
-  history:{replaceState(state,title,url){context.location.href=url.href;}},document:{createElement:element,getElementById:id=>nodes[id]},
+  history:{state,replaceState(next,title,url){this.state=next;context.location.href=url.href;}},document:{createElement:element,getElementById:id=>nodes[id]},
   catalog:{media,branches:[]},sharedGalleryURL:'',BranchData:require('../site/branch-data.js'),
   Collections:require('../site/collections.js'),setTimeout(){},clearTimeout(){},
   navigator:{clipboard:{writeText:async text=>clipboard.push(text)}}});
@@ -637,4 +636,105 @@ test('revised Khmer small-parcel rates refresh thumbnails and downloads without 
  assert.match(nodes.imageDownload.download,/0_17/);
  context.applySnapshot({overrides:{['static:'+sample.url]:{deleted:true}}});
  assert.equal(nodes.results.children.length,0);
+});
+
+test('Chinese-first uses the artwork language, keeps every poster, and survives switching tabs and language',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&sort=zh&lang=km',media);
+ const rows=Array.from(context.Collections.select(media,'Content Poster','all',''));
+ const ordered=[...rows.filter(m=>m.artworkLang==='zh'),...rows.filter(m=>m.artworkLang!=='zh')];
+ assert.equal(nodes.posterSort.value,'zh');
+ for(const [lang,label] of [['km','បង្ហាញភាសាចិនមុន'],['zh','中文版优先'],['en','Chinese first']]){
+  context.window.LodaUI.lang=lang;context.render();
+  assert.equal(nodes.posterSort.options.find(o=>o.value==='zh').textContent,label);
+  while(!nodes.more.hidden)nodes.more.onclick();
+  assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent),ordered.map(m=>context.Collections.title(m,lang)));
+ }
+ nodes.topics.children.find(b=>b.dataset.group==='E').onclick();
+ nodes.query.value='F12';nodes.query.oninput();
+ assert.equal(nodes.results.children.length,1);
+ nodes.filters.children[2].onclick();
+ assert.equal(nodes.mediaSort.value,'km');
+ nodes.filters.children[1].onclick();
+ assert.equal(nodes.posterSort.value,'zh');
+ assert.equal(context.location.searchParams.get('sort'),'zh');
+});
+test('video orders use the clip language and first publication, keeping groups, playback links and the search intact',()=>{
+ const media=[['V02','km','2026-12-16'],['V10','zh','2026-12-12'],['V03','und','2026-12-13']].map(([code,artworkLang,publishedAt])=>({
+  name:code,video:true,group:'S',code,url:code+'.mp4',category:'Video',artworkLang,publishedAt,zh:'中文译名'
+ }));
+ media.push({...media[0],code:'V09',group:'L',name:'Local'});
+ const {nodes,context}=library('videos&group=S&sort=zh&lang=en',media);
+ const sources=()=>nodes.results.children.map(c=>c.children[0].src);
+ const sort=nodes.mediaSort;
+ assert.equal(sort.hidden,false);
+ assert.deepEqual(sources(),['V10.mp4','V02.mp4','V03.mp4']);
+ for(const [value,first] of [['km','V02'],['az','V02'],['za','V10'],['newest','V02'],['oldest','V10']]){
+  sort.value=value;sort.onchange();
+  assert.equal(sources()[0],first+'.mp4');
+  assert.equal(context.location.searchParams.get('group'),'S');
+  assert.equal(context.location.searchParams.get('lang'),'en');
+ }
+ nodes.query.value='V03';nodes.query.oninput();
+ assert.deepEqual(sources(),['V03.mp4']);
+});
+test('tutorial pin is the default and explicit sorts can be reversed without affecting captions or profile orders',async()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context,items,buttons,clipboard}=library('tutorials',media);
+ const pick=(node,value)=>{node.value=value;node.onchange();};
+ const card=()=>nodes.results.children[0];
+ assert.match(card().children[0].src,/V85\.mp4$/);
+ pick(nodes.mediaSort,'km');assert.doesNotMatch(card().children[0].src,/V85\.mp4$/);
+ pick(nodes.mediaSort,'zh');assert.match(card().children[0].src,/V85\.mp4$/);
+ nodes.filters.children[4].onclick();
+ assert.equal(nodes.mediaSort.value,'default');
+ assert.equal(nodes.mediaSort.options.some(o=>o.value==='zh'),false);
+ for(const [order,index] of [['za',items.length-1],['oldest',0],['newest',items.length-1],['az',0]]){
+  pick(nodes.mediaSort,order);
+  await buttons(0)[1].onclick();
+  assert.equal(clipboard.pop(),items[index].text);
+ }
+ nodes.filters.children[0].onclick();
+ assert.equal(nodes.mediaSort.hidden,true);
+ assert.equal(nodes.profileSort.hidden,false);
+ for(const value of ['asc','desc','name','zh','km','oldest','newest']){
+  pick(nodes.profileSort,value);assert.equal(context.location.searchParams.get('sort'),value);
+  if(value==='zh')assert.match(card().children[1].textContent,/\p{Script=Han}/u);
+ }
+ nodes.filters.children[3].onclick();
+ assert.equal(nodes.mediaSort.value,'zh');
+ pick(nodes.mediaSort,'default');
+ assert.match(card().children[0].src,/V85\.mp4$/);
+ assert.equal(context.location.searchParams.has('sort'),false);
+});
+test('every static library item has a publication date, and video language tags refer to the video itself',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const captions=vm.runInNewContext(site('captions.js')+';captionLibrary');
+ for(const item of [...media,...captions]){
+  assert.ok(Number.isFinite(Date.parse(item.publishedAt)),item.url||item.code);
+  if(item.video)assert.ok(['km','zh','en','und'].includes(item.artworkLang),item.code);
+ }
+ assert.equal(media.find(x=>x.code==='V85').artworkLang,'zh');
+});
+test('Chinese first never hides Khmer videos when a selection has no Chinese version',()=>{
+ const media=[{name:'Demo',video:true,artworkLang:'km',category:'Video',url:'demo.mp4'}];
+ const {context,nodes}=library('videos&sort=zh',media);
+ assert.match(nodes.status.textContent,/No Chinese versions/);
+ context.window.LodaUI.lang='zh';context.render();
+ assert.match(nodes.status.textContent,/暂无中文版/);
+ assert.equal(nodes.results.children[0].children[0].src,'demo.mp4');
+ nodes.mediaSort.value='km';nodes.mediaSort.onchange();
+ assert.doesNotMatch(nodes.status.textContent,/暂无中文版/);
+});
+test('reload keeps other library tab orders while explicit and fresh URLs keep their own defaults',()=>{
+ const {nodes,context}=library('posters&sort=zh');
+ nodes.filters.children[2].onclick();
+ nodes.mediaSort.value='az';nodes.mediaSort.onchange();
+ const state=context.history.state;
+ const reload=library('videos&sort=az',[],undefined,state);
+ assert.equal(reload.nodes.mediaSort.value,'az');
+ reload.nodes.filters.children[1].onclick();
+ assert.equal(reload.nodes.posterSort.value,'zh');
+ assert.equal(library('posters',[],undefined,state).nodes.posterSort.value,'km');
+ assert.equal(library('posters&sort=newest',[],undefined,state).nodes.posterSort.value,'newest');
 });
