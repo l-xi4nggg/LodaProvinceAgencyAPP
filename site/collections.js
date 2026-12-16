@@ -103,6 +103,23 @@ const Collections = (() => {
       return !q||[m.code,m.alias,m.name,m.km,m.en,zhTitle(m)].some(s=>clean(s).includes(q));
     });
   }
-  return {sections,label,title,translatedName,select,posterTypes,posterType};
+  const codes=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
+  function sortPosters(items,order){
+    const byCode=(a,b)=>codes.compare(a.code||a.name,b.code||b.name);
+    const rows=items.slice();
+    if(order==='az')return rows.sort(byCode);
+    if(order==='newest'||order==='oldest'){
+      const direction=order==='newest'?-1:1;
+      return rows.sort((a,b)=>{
+        const x=Date.parse(a.publishedAt),y=Date.parse(b.publishedAt);
+        if(!Number.isFinite(x)||!Number.isFinite(y))return Number.isFinite(y)-Number.isFinite(x);
+        return (x-y)*direction||byCode(a,b);
+      });
+    }
+    // Keep the catalog order within each language group, independent of UI language.
+    const khmer=item=>item.artworkLang?item.artworkLang==='km':item.posterType!=='zh';
+    return rows.sort((a,b)=>Number(khmer(b))-Number(khmer(a)));
+  }
+  return {sections,label,title,translatedName,select,posterTypes,posterType,sortPosters};
 })();
 if(typeof module!=='undefined')module.exports=Collections;

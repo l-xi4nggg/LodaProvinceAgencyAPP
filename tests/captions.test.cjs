@@ -13,6 +13,7 @@ function library(view='captions',media=[],IntersectionObserver){
  }
  for(const [,tag,id] of site('index.html').matchAll(/<(\w+)\b[^>]*\bid="([^"]+)"/g))nodes[id]=element(tag);
  nodes.profileSort.options=[{},{},{}];
+ nodes.posterSort.options=[{},{},{},{}];
  const window={IntersectionObserver,LodaUI:{lang:'en',t:key=>window.LodaUI.labels?.[key]||key},addEventListener(event,fn){this[event]=fn;},
   getSelection:()=>({selectAllChildren:node=>{window.selected=node.textContent;}})};
  const context=vm.createContext({window,URL,URLSearchParams,location:new URL('https://example.org/?view='+view),
@@ -568,4 +569,72 @@ test('the Chinese guide stays first in tutorials without bypassing search or hid
  const hidden=library('tutorials',[{...guide,deleted:true},...others]);
  assert.deepEqual(hidden.nodes.results.children.map(card=>card.children[0].src),others.map(m=>m.url));
  assert.equal(library('videos',[guide]).nodes.results.children.length,0);
+});
+
+test('posters prioritise Khmer artwork in every UI language without hiding other versions',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&sort=bad',media);
+ const rows=context.Collections.select(media,'Content Poster','all','');
+ const km=rows.filter(m=>m.artworkLang==='km'),others=rows.filter(m=>m.artworkLang!=='km');
+ assert.ok(km.length&&others.length);
+ assert.ok(rows.every(m=>m.artworkLang&&Number.isFinite(Date.parse(m.publishedAt))));
+ assert.equal(nodes.posterSort.hidden,false);
+ assert.equal(nodes.posterSort.value,'km');
+ assert.equal(nodes.profileSort.hidden,true);
+ for(const [lang,option] of [['km','បង្ហាញខ្មែរមុន'],['en','Khmer first'],['zh','柬文版优先']]){
+  context.window.LodaUI.lang=lang;context.render();
+  assert.equal(nodes.posterSort.options[0].textContent,option);
+  while(!nodes.more.hidden)nodes.more.onclick();
+  assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent),[...km,...others].map(m=>context.Collections.title(m,lang)));
+ }
+ nodes.filters.children[0].onclick();
+ assert.equal(nodes.posterSort.hidden,true);
+ assert.equal(nodes.profileSort.hidden,false);
+});
+test('poster code and first publication sorts apply before pagination, filtering, and preview navigation',()=>{
+ const media=[['B10','2026-12-16'],['B2','2026-12-14'],['A01','2026-12-15'],['A02',null]].map(([code,publishedAt])=>({
+  category:'Content Poster',group:'E',code,name:code,url:code+'.jpg',posterType:'other',publishedAt
+ }));
+ const {nodes,context}=library('posters&group=E&type=other&lang=en&sort=az',media);
+ const titles=()=>nodes.results.children.map(c=>c.children[1].textContent);
+ const choose=key=>{nodes.posterSort.value=key;nodes.posterSort.onchange();};
+ const params=context.location.searchParams;
+ assert.deepEqual(titles(),['A01','A02','B2','B10']);
+ choose('newest');
+ assert.deepEqual(titles(),['B10','A01','B2','A02']);
+ assert.equal(params.get('sort'),'newest');
+ assert.equal(params.get('type'),'other');
+ assert.equal(params.get('group'),'E');
+ assert.equal(params.get('lang'),'en');
+ nodes.results.children[0].children[0].onclick();nodes.imageNext.onclick();
+ assert.equal(nodes.imageDownload.href,'A01.jpg');
+ nodes.imageClose.onclick();nodes.imageViewer.onclose();
+ choose('oldest');
+ assert.deepEqual(titles(),['B2','A01','B10','A02']);
+ nodes.query.value='B';nodes.query.oninput();
+ assert.deepEqual(titles(),['B2','B10']);
+ nodes.filters.children[2].onclick();
+ assert.equal(params.has('sort'),false);
+ assert.equal(nodes.posterSort.hidden,true);
+ nodes.filters.children[1].onclick();
+ assert.equal(params.get('sort'),'oldest');
+ choose('km');assert.equal(params.has('sort'),false);
+});
+test('revised Khmer small-parcel rates refresh thumbnails and downloads without changing override keys',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters',media);
+ for(const m of media.filter(m=>m.artworkLang==='km')){
+  for(const lang of ['km','zh','en'])assert.doesNotMatch(context.Collections.title(m,lang),/\$0\.14\b/);
+ }
+ const sample=media.find(m=>m.code==='D85');
+ for(const lang of ['km','zh','en'])assert.match(context.Collections.title(sample,lang),/\$0\.17\b/);
+ nodes.query.value=sample.code;nodes.query.oninput();
+ const trigger=nodes.results.children[0].children[0];
+ assert.ok(sample.assetVersion);
+ assert.equal(trigger.children[0].src,sample.thumbnail+'?v='+sample.assetVersion);
+ trigger.onclick();
+ assert.equal(nodes.imageDownload.href,sample.url+'?v='+sample.assetVersion);
+ assert.match(nodes.imageDownload.download,/0_17/);
+ context.applySnapshot({overrides:{['static:'+sample.url]:{deleted:true}}});
+ assert.equal(nodes.results.children.length,0);
 });

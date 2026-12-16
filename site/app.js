@@ -1,6 +1,15 @@
 'use strict';
 const $=id=>document.getElementById(id), UI=window.LodaUI, t=UI.t;
-const originalMedia=catalog.media.map(item=>({...item,id:'static:'+item.url}));
+const originalMedia=catalog.media.map(item=>{
+ // Keep the unversioned key for gallery overrides and refresh both image sizes.
+ const entry={...item,id:'static:'+item.url};
+ if(item.assetVersion){
+  const version='?v='+encodeURIComponent(item.assetVersion);
+  entry.url+=version;
+  if(entry.thumbnail)entry.thumbnail+=version;
+ }
+ return entry;
+});
 const categories=['Agency Profile','Content Poster','Video','Video ការប្រើប្រាស់ APP LODA','Caption'];
 let profileIndex=BranchData.profileIndex(catalog.branches);
 const initialParams=new URLSearchParams(location.search);
@@ -8,6 +17,14 @@ const initialView=initialParams.get('view');
 if(initialView==='directory')location.replace(new URL('map/',location.href));
 let view=initialView==='shared'?'shared':'library';
 const mediaViews={all:'all',posters:'Content Poster',videos:'Video',tutorials:categories[3],captions:'Caption'};
+const posterSortLabels={
+ km:['តម្រៀបផ្ទាំងផ្សព្វផ្សាយ','បង្ហាញខ្មែរមុន','តាមកូដ A–Z','កាលបរិច្ឆេទ · ថ្មីមុន','កាលបរិច្ឆេទ · ចាស់មុន'],
+ zh:['海报排序','柬文版优先','编号 A–Z','上线日期 · 最新优先','上线日期 · 最早优先'],
+ en:['Sort posters','Khmer first','Code A–Z','Date · Newest first','Date · Oldest first']
+};
+const posterSort=$('posterSort');
+const requestedSort=initialView==='posters'?initialParams.get('sort'):null;
+posterSort.value=['az','newest','oldest'].includes(requestedSort)?requestedSort:'km';
 const posterTypeLabels={
  all:{km:'ទាំងអស់',en:'All',zh:'全部'},
  packages:{km:'កញ្ចប់សេវា',en:'Packages',zh:'套餐'},
@@ -307,6 +324,7 @@ function updateLibraryURL(){
  if(param)url.searchParams.set('view',param);else url.searchParams.delete('view');
  if(category===mediaViews.posters&&group!=='all')url.searchParams.set('group',group);else url.searchParams.delete('group');
  if(category===mediaViews.posters&&selectedType!=='all')url.searchParams.set('type',selectedType);else url.searchParams.delete('type');
+ if(category===mediaViews.posters&&posterSort.value!=='km')url.searchParams.set('sort',posterSort.value);else url.searchParams.delete('sort');
  history.replaceState(null,'',url);
 }
 for(const key of Object.keys(posterTypeLabels)){
@@ -353,6 +371,10 @@ function render(){
  $('query').setAttribute('aria-label',$('query').placeholder);
  const sort=$('profileSort');
  sort.hidden=category!==categories[0];
+ posterSort.hidden=category!==mediaViews.posters;
+ const [sortLabel,...options]=posterSortLabels[UI.lang];
+ posterSort.setAttribute('aria-label',sortLabel);
+ options.forEach((label,i)=>posterSort.options[i].textContent=label);
  sort.setAttribute('aria-label',t('sortProfiles'));
  const labels=['sortDefault','sortAsc','sortDesc'].map(t);
  labels.forEach((label,i)=>sort.options[i].textContent=label);
@@ -377,6 +399,7 @@ function render(){
  else items=Collections.select(liveMedia,category,group,query);
  if(category===mediaViews.tutorials)items.sort((a,b)=>Number(b.pinnedTutorial===true)-Number(a.pinnedTutorial===true));
  items=filterPosters(items);
+ if(category===mediaViews.posters)items=Collections.sortPosters(items,posterSort.value);
  // Navigate the complete filtered set, including cards not yet rendered.
  filteredImages=captions?[]:items.filter(item=>!item.video);
  $('results').classList.toggle('caption-list',captions);
@@ -392,6 +415,7 @@ function render(){
  }
 }
 function changeView(value){view=value;limit=pageSize;$('query').value='';render();trackVisit(value==='shared'?'gallery':value);}
+posterSort.onchange=()=>{limit=pageSize;updateLibraryURL();render();};
 $('profileSort').onchange=()=>{limit=pageSize;render();};
 $('library').onclick=()=>changeView('library');$('community').onclick=()=>changeView('shared');$('query').oninput=()=>{limit=pageSize;render();};
 function syncEmbeddedPreferences(){if(!frameLoaded)return;const data={type:'loda:preferences',lang:UI.lang,theme:UI.theme};function send(frame,depth){if(depth>3)return;try{frame.postMessage(data,'*');for(let i=0;i<frame.frames.length;i++)send(frame.frames[i],depth+1);}catch(_){}}send($('sharedFrame').contentWindow,0);}
