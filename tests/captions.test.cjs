@@ -31,6 +31,7 @@ test('switching language translates catalog errors and retry progress without st
  document.body={append(script){script.remove=()=>{};requests.push(script);}};
  context.sharedGalleryURL='https://example.org/gallery';
  context.requestUpdates();
+ assert.equal(requests[0].crossOrigin,'anonymous');
  requests[0].onerror();
  assert.equal(nodes.syncStatus.children[1].textContent,'retry');
  window.LodaUI.lang='zh';

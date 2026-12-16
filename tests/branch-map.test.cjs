@@ -81,9 +81,16 @@ test('map follows the shared language without losing the current branch search',
  const document=Object.assign(new EventTarget(),{getElementById:id=>nodes[id],querySelector:()=>null});
  const window=new EventTarget(),LodaUI={lang:'zh',t:key=>key};
  const data=all.filter(b=>b.code==='769'||b.code==='770');
+ let directoryScript;
+ document.createElement=tag=>({tag,remove(){}});
+ document.body={append(script){directoryScript=script;}};
  vm.runInNewContext(read('app.js'),{window,LodaUI,document,BranchData:api,catalog:{branches:[]},
-  sharedGalleryURL:'',fetch:async()=>({ok:true,json:async()=>data})});
+  URL,setTimeout(){},clearTimeout(){},sharedGalleryURL:'https://example.org/gallery',fetch:async()=>({ok:true,json:async()=>data})});
  await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(directoryScript.crossOrigin,'anonymous');
+ const params=new URL(directoryScript.src).searchParams;
+ assert.equal(params.get('mode'),'catalog');
+ window.lodaCatalogUpdates({request:params.get('request'),branchOverrides:{}});
  const [branch]=data.filter(b=>b.code==='769');
  assert.equal(nodes.brandTitle.textContent,'LODA 网点查询');
  nodes.searchInput.value='769';

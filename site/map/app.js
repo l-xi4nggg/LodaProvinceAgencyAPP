@@ -1045,6 +1045,7 @@
     url.searchParams.set('mode','catalog');
     url.searchParams.set('request',request);
     const script=document.createElement('script');
+    script.crossOrigin='anonymous';
     const timer=setTimeout(cleanup,30000);
     function cleanup(){clearTimeout(timer);script.remove();}
     script.onerror=cleanup;

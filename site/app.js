@@ -278,7 +278,8 @@ function applySnapshot(snapshot){
 }
 function requestUpdates(page=''){
  if(!sharedGalleryURL)return;request=Date.now()+'-'+(++generation);const url=new URL(sharedGalleryURL);url.searchParams.set('mode','catalog');url.searchParams.set('request',request);if(page)url.searchParams.set('page',page);
- script?.remove();script=el('script');script.src=url.href;
+ // The public catalog redirects to Google content storage and needs no account cookies.
+ script?.remove();script=el('script');script.crossOrigin='anonymous';script.src=url.href;
  const fail=()=>{clearTimeout(timer);script?.remove();syncState='error';renderSyncStatus();};
  script.onerror=fail;timer=setTimeout(fail,30000);document.body.append(script);
 }
