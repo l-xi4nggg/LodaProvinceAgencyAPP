@@ -37,12 +37,14 @@ function doGet(e) {
   }
   const template = HtmlService.createTemplateFromFile('Gallery');
   template.adminView = p.view === 'admin';
-  template.initialLang = ['en','km'].indexOf(p.lang) >= 0 ? p.lang : '';
+  template.initialLang = ['en','km','zh'].indexOf(p.lang) >= 0 ? p.lang : '';
   template.initialTheme = ['dark','light'].indexOf(p.theme) >= 0 ? p.theme : '';
   template.embedded = p.embed === '1';
   template.parentOrigin = (settings_().getProperty('SITE_URL') || LODA.siteURL).match(/^https:\/\/[^/]+/)[0];
   template.homeURL = settings_().getProperty('SITE_URL') || LODA.siteURL;
-  return template.evaluate().setTitle(p.view === 'admin' ? 'LODA · Admin' : 'LODA · ចែករំលែកមេឌៀ')
+  const title = template.initialLang === 'zh' ? (template.adminView ? '管理后台' : '共享素材')
+    : template.adminView ? 'Admin' : template.initialLang === 'en' ? 'Community media' : 'ចែករំលែកមេឌៀ';
+  return template.evaluate().setTitle('LODA · ' + title)
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 function include_(name) { return HtmlService.createHtmlOutputFromFile(name).getContent(); }

@@ -2,7 +2,14 @@
 let adminSection='media',branches=[],branchEditing=null,branchLimit=30,analyticsSnapshot=null;
 const branchFields={name:'branchName',code:'branchCode',province:'branchProvince',district:'branchDistrict',sale:'branchSale',phone:'branchPhone',map:'branchMap',profile:'branchProfile',lat:'branchLat',lng:'branchLng'};
 function branchFormData(){return Object.fromEntries(Object.entries(branchFields).map(([key,id])=>[key,$(id).value]));}
-function editBranch(item=null){branchEditing=item;for(const[key,id]of Object.entries(branchFields))$(id).value=item?.[key]??'';$('branchDialog').showModal();}
+function editBranch(item=null){
+ branchEditing=item;
+ const heading=$('branchTitle');
+ heading.dataset.i18n=item?'editBranch':'newBranch';
+ heading.textContent=t(heading.dataset.i18n);
+ for(const[key,id]of Object.entries(branchFields))$(id).value=item?.[key]??'';
+ $('branchDialog').showModal();
+}
 function renderBranches(){const query=$('branchSearch').value.normalize('NFC').toLowerCase(),visible=branches.filter(item=>(!item.deleted||$('showHiddenBranches').checked)&&[item.name,item.code,item.province,item.district,item.sale].join(' ').normalize('NFC').toLowerCase().includes(query));$('branchCount').textContent=visible.length+' '+t('results');$('branchList').replaceChildren(...visible.slice(0,branchLimit).map(item=>{const card=el('article');card.className='card branch-admin-card';if(item.profile){const image=el('img');image.src=item.profilePreview||item.profile;image.alt=item.name;image.loading='lazy';card.append(image);}card.append(el('h3',item.name+' · '+item.code),el('p',[item.province,item.district].filter(Boolean).join(' · ')),el('p',item.phone||'—'));if(item.deleted)card.append(el('span',t('hidden')));const actions=el('div');actions.className='actions';actions.append(button(t('edit'),()=>editBranch(item)),button(t(item.deleted?'showBranch':'hideBranch'),async()=>{try{await rpc('setBranchVisibility',adminToken,item.id,!item.deleted);item.deleted=!item.deleted;renderBranches();}catch(error){message(error.message,true);}}));card.append(actions);return card;}));$('moreBranches').hidden=visible.length<=branchLimit;}
 async function loadBranches(){try{branches=(await rpc('getAdminBranches',adminToken)).items;renderBranches();}catch(error){message(error.message,true);}}
 window.lodaRefreshBranches=loadBranches;

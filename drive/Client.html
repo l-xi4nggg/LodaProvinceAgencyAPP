@@ -6,31 +6,100 @@ const rpc=(name,...args)=>new Promise((resolve,reject)=>google.script.run.withSu
  if(isAdmin&&error.message.includes('សូមចូល Admin ម្ដងទៀត')){for(const id of ['editDialog','deleteDialog','branchDialog','uploadDialog'])$(id).close();$('loginPanel').hidden=false;$('workspace').hidden=true;$('logout').hidden=true;}
  reject(error);
 })[name](...args));
-function message(text,error=false){const value=UI.translateText(text);$('message').textContent=value;$('message').dataset.error=error;for(const[prefix,dialog]of[['upload','uploadDialog'],['edit','editDialog'],['branch','branchDialog']]){$(prefix+'Message').textContent=$(dialog).open?value:'';$(prefix+'Message').dataset.error=error;}}
+// The deployed Apps Script returns both Khmer and English errors. Translate only
+// complete, known messages here so the RPC contract and user content stay intact.
+const galleryErrors=[
+ ['Admin មិនទាន់បានកំណត់។ សូមកំណត់ ADMIN_SECRET យ៉ាងតិច 32 តួអក្សរ ក្នុង Script Properties។','Admin access is not configured. Contact your administrator.','管理后台尚未配置，请联系管理员。'],
+ ['សូមរង់ចាំ 10 នាទី មុនសាកល្បងម្ដងទៀត','Please wait 10 minutes before trying again.','请等待 10 分钟后再试。'],
+ ['ពាក្យសម្ងាត់មិនត្រឹមត្រូវ','Incorrect password.','密码错误。'],
+ ['សូមចូល Admin ម្ដងទៀត','Please sign in to Admin again.','请重新登录管理后台。'],
+ ['CATALOG_URL ត្រូវជា HTTPS','CATALOG_URL must use HTTPS.','素材目录地址必须使用 HTTPS。'],
+ ['SITE_URL ត្រូវជា HTTPS','SITE_URL must use HTTPS.','网站地址必须使用 HTTPS。'],
+ ['មិនអាចអានបណ្ណាល័យដើមបាន។ សូមពិនិត្យ CATALOG_URL។','Cannot load the media library. Check CATALOG_URL.','无法读取素材库，请检查素材目录地址。'],
+ ['ទិន្នន័យមេឌៀមិនត្រឹមត្រូវ','Invalid media data.','素材数据无效。'],
+ ['មេឌៀមិនត្រឹមត្រូវ','Invalid media item.','素材无效。'],
+ ['សូមដាក់ឈ្មោះពី 1 ដល់ 120 តួអក្សរ','Enter a name with 1 to 120 characters.','请填写 1 至 120 个字符的名称。'],
+ ['ប្រភេទមិនត្រឹមត្រូវ','Invalid category.','分类无效。'],
+ ['ឈ្មោះថតរងមិនត្រឹមត្រូវ','Invalid subcategory','子分类名称无效，请填写 1 至 60 个字符，避免使用尖括号。'],
+ ['Google Drive មិនអាចបំពេញសំណើបាន។ សូមព្យាយាមម្ដងទៀត ឬពិនិត្យទំហំផ្ទុក។','Google Drive could not complete the request. Try again or check the available space.','Google Drive 无法完成请求，请重试或检查剩余存储空间。'],
+ ['ឯកសារមិនត្រឹមត្រូវ','Invalid file.','文件无效。'],
+ ['រកមិនឃើញឯកសារ','File not found.','找不到文件。'],
+ ['ទំព័រមិនត្រឹមត្រូវ','Invalid page.','页面无效。'],
+ ['កូដសម្គាល់ភ្នាក់ងារមិនត្រឹមត្រូវ','Invalid branch ID','网点标识无效。'],
+ ['សូមប្រើតំណ HTTPS ត្រឹមត្រូវ','Please use a valid HTTPS URL','请使用有效的 HTTPS 链接。'],
+ ['ព័ត៌មានភ្នាក់ងារវែងពេក ឬមិនត្រឹមត្រូវ','Branch field is too long or invalid','网点信息过长或格式有误。'],
+ ['សូមបំពេញឈ្មោះ កូដ និងខេត្ត','Name, code and province are required','请填写网点名称、编码和省份。'],
+ ['កូអរដោនេផែនទីមិនត្រឹមត្រូវ','Invalid map coordinates','地图坐标无效，请检查经纬度。'],
+ ['រកមិនឃើញភ្នាក់ងារ','Branch not found','找不到网点。'],
+ ['រូបភាពភ្នាក់ងារត្រូវតែជាឯកសាររូបភាព','Branch profile must be an image','网点头像必须使用图片。'],
+ ['សូមជ្រើស PNG, JPEG, WebP, MP4, MOV ឬ WebM','Choose a PNG, JPEG, WebP, MP4, MOV or WebM file.','请选择 PNG、JPEG、WebP、MP4、MOV 或 WebM 文件。'],
+ ['Upload មិនត្រឹមត្រូវ','Invalid upload.','上传任务无效。'],
+ ['Upload ផុតកំណត់។ សូមចាប់ផ្ដើមម្ដងទៀត','Upload expired. Start again.','上传已过期，请重新上传。'],
+ ['រកមិនឃើញឯកសារ Upload','Uploaded file not found.','找不到已上传的文件。'],
+ ['ត្រូវការសិទ្ធិ Admin','Admin access is required.','需要管理员权限。'],
+ ['មាន Upload ច្រើនកំពុងដំណើរការ។ សូមព្យាយាមម្ដងទៀតបន្តិចទៀត','Too many uploads in progress. Try again shortly.','当前上传任务较多，请稍后再试。'],
+ ['មិនអាចចាប់ផ្ដើម Upload បាន','Could not start the upload.','无法开始上传。'],
+ ['បំណែក Upload ធំពេក','The upload chunk is too large.','上传分片过大。'],
+ ['ទំហំបំណែក Upload មិនត្រឹមត្រូវ','Invalid upload chunk size.','上传分片大小无效。'],
+ ['ប្រភេទឯកសារមិនត្រូវនឹងមាតិកា','File type does not match its contents.','文件类型与内容不符。'],
+ ['ចម្លើយ Upload មិនត្រឹមត្រូវ','Invalid upload response.','上传响应无效。'],
+ ['Upload មិនបានជោគជ័យ','Upload failed.','上传失败。'],
+ ['សូមរក្សា staging folder ជាឯកជន','The upload staging folder must stay private.','上传暂存文件夹必须设为私密。'],
+ ['ទំហំឯកសារមិនត្រូវគ្នា','File size does not match.','文件大小不一致。'],
+ ['វីដេអូត្រូវក្រោម 60 វិនាទី មិនអាចចែករំលែកបាន','Videos must be under 60 seconds to be shared.','视频时长必须少于 60 秒，无法分享此视频。']
+];
+function galleryMessage(text){
+ const value=String(text||'').replace(/^(?:(?:ScriptError|Error|Exception):\s*)+/,'');
+ const row=galleryErrors.find(labels=>labels.includes(value));
+ if(row)return row[{km:0,en:1,zh:2}[UI.lang]];
+ const translated=UI.translateText(value);
+ return translated===value?text:translated;
+}
+function message(text,error=false){const value=galleryMessage(text);$('message').textContent=value;$('message').dataset.error=error;for(const[prefix,dialog]of[['upload','uploadDialog'],['edit','editDialog'],['branch','branchDialog']]){$(prefix+'Message').textContent=$(dialog).open?value:'';$(prefix+'Message').dataset.error=error;}}
 function el(tag,text){const node=document.createElement(tag);if(text)node.textContent=text;return node;}
 function button(text,action){const node=el('button',text);node.type='button';node.onclick=action;return node;}
 function action(text,url){const node=el('a',text);node.className='action';node.href=url;node.target='_blank';node.rel='noopener';return node;}
 function setBusy(value){busy=value;$('uploadButton').disabled=value||!!upload;$('mediaFile').disabled=value||!!upload;$('mediaName').disabled=value||!!upload;$('uploadCategory').disabled=value||!!upload;$('uploadSubcategory').disabled=value||!!upload;$('clearReplacement').disabled=value;$('cancelButton').disabled=!!upload?.cancelRequested;$('resumeButton').hidden=!upload||value;$('cancelButton').hidden=!upload;}
 function clearPreview(){if(previewURL)URL.revokeObjectURL(previewURL);previewURL='';$('imagePreview').hidden=true;$('videoPreview').hidden=true;$('imagePreview').removeAttribute('src');$('videoPreview').removeAttribute('src');$('videoPreview').load();}
-function clearUpload(){upload=null;replacement='';branchUploadID='';$('uploadForm').reset();$('uploadSubcategory').value='activities';$('uploadCategory').value='shared';$('clearReplacement').hidden=true;$('uploadTitle').textContent=t('newUpload');$('fileInfo').textContent='';clearPreview();setBusy(false);}
+let uploadTargetName='';
+function showUploadTitle(){
+ const key=branchUploadID?'changePhoto':replacement?'replace':'newUpload';
+ $('uploadTitle').textContent=t(key)+(uploadTargetName?' · '+uploadTargetName:'');
+}
+function showProgress(key,suffix=''){
+ const label=$('progressText');
+ label.dataset.key=key;label.dataset.suffix=suffix;
+ label.textContent=t(key)+suffix;
+}
+function clearUpload(){upload=null;replacement='';branchUploadID='';uploadTargetName='';$('uploadForm').reset();$('uploadSubcategory').value='activities';$('uploadCategory').value='shared';$('clearReplacement').hidden=true;showUploadTitle();$('fileInfo').textContent='';clearPreview();setBusy(false);}
 function closeUpload(){if(upload||busy){message(t('uploadFirst'),true);return;}$('uploadDialog').close();clearUpload();}
 function openUpload(kind='image',item=null,branchID=''){
  if(upload||busy){$('uploadDialog').showModal();message(t('uploadFirst'),true);return;}
  clearUpload();uploadKind=kind;replacement=item&&!branchID?item.id:'';branchUploadID=branchID;
  $('mediaFile').accept=kind==='video'?'video/mp4,video/quicktime,video/webm':'image/png,image/jpeg,image/webp';$('fileLimits').textContent=t(kind==='video'?'videoLimit':'imageLimit');
- if(item){$('mediaName').value=item.name;$('uploadCategory').value=branchID?'Agency Profile':item.category;$('uploadSubcategory').value=item.subcategory||'activities';$('uploadTitle').textContent=t(branchID?'changePhoto':'replace')+' · '+item.name;$('clearReplacement').hidden=false;}
+ if(item){$('mediaName').value=item.name;$('uploadCategory').value=branchID?'Agency Profile':item.category;$('uploadSubcategory').value=item.subcategory||'activities';uploadTargetName=item.name;showUploadTitle();$('clearReplacement').hidden=false;}
  $('progressPanel').hidden=true;$('typeDialog').close();$('uploadDialog').showModal();
 }
 function startReplacement(item){$('editDialog').close();openUpload(item.video?'video':'image',item);}
 function startTypeChoice(){if(upload||busy){$('uploadDialog').showModal();return;}$('typeDialog').showModal();}
-function populate(id,keys,includeAll=false){const previous=$(id).value;$(id).replaceChildren();if(includeAll)$(id).add(new Option(t('all'),''));for(const key of keys)$(id).add(new Option(t(key),key));$(id).value=previous;}
+// Only built-in collection IDs are translation keys. A custom name can coincide
+// with another UI key, such as "download", and must be kept as entered.
+const builtInCollections=new Set(['activities','promotions','products','training','other','Agent Logo']);
+function collectionLabel(key){return builtInCollections.has(key)?t(key):key;}
+function populate(id,keys,includeAll=false){
+ const previous=$(id).value,label=id.endsWith('Subcategory')?collectionLabel:t;
+ $(id).replaceChildren();
+ if(includeAll)$(id).add(new Option(t('all'),''));
+ for(const key of keys)$(id).add(new Option(label(key),key));
+ $(id).value=previous;
+}
 function refreshFilters(){if(!config)return;for(const id of ['uploadCategory','editCategory'])populate(id,config.categories);populate('filterCategory',config.categories,true);const subcategories=[...new Set([...(config.subcategories||[]),...items.map(item=>item.subcategory||'other')])];populate('filterSubcategory',subcategories,true);for(const id of ['uploadSubcategory','editSubcategory'])populate(id,subcategories);}
 async function share(item){const url=new URL(item.url,location.href).href;try{if(navigator.share)await navigator.share({title:item.name,url});else{await navigator.clipboard.writeText(url);message(t('copied'));}}catch(error){if(error.name!=='AbortError')message(t('share')+': '+url);}}
 function card(item){
  const box=el('article');box.className='card';box.dataset.deleted=!!item.deleted;
  if(item.video&&item.preview){const frame=el('iframe');frame.src=item.preview;frame.title=item.name;frame.loading='lazy';frame.allowFullscreen=true;box.append(frame);}
  else if(item.video){const video=el('video');video.src=item.url;video.controls=true;video.preload='none';box.append(video);}else{const image=el('img');image.src=item.thumbnail||item.url;image.alt=item.name;image.loading='lazy';box.append(image);}
- const body=el('div');body.className='body';body.append(el('h3',item.name),el('small',t(item.category==='shared'?'shared':item.category)+' · '+t(item.subcategory||'other')+(item.deleted?' · '+t('hidden'):'')));
+ const body=el('div');body.className='body';body.append(el('h3',item.name),el('small',t(item.category)+' · '+collectionLabel(item.subcategory||'other')+(item.deleted?' · '+t('hidden'):'')));
  const actions=el('div');actions.className='actions';const download=action('↓ '+t('download'),item.download||item.url);download.download=item.file||item.name;actions.append(download,button(t('share'),()=>share(item)));
  if(isAdmin){
   if(item.deleted)actions.append(button(t('restore'),async()=>{try{await rpc('restoreStaticMedia',adminToken,item.id);item.deleted=false;render();message(t('restored'));}catch(error){message(error.message,true);}}));
@@ -54,19 +123,19 @@ async function transfer(){setBusy(true);$('progressPanel').hidden=false;
  try{let result=upload.result||{offset:upload.offset};while(!result.done&&!result.processing&&upload.offset<upload.file.size){
   if(upload.cancelRequested)return await cancelCurrent();const start=upload.offset,end=Math.min(start+config.chunkBytes,upload.file.size),encoded=await base64(upload.file.slice(start,end));
   try{result=await rpc('uploadChunk',upload.token,start,encoded,adminToken);}catch(error){try{result=await rpc('getUploadStatus',upload.token,adminToken);}catch(_){throw error;}if(!result.done&&!result.processing&&result.offset===start)throw error;}
-  upload.offset=result.offset;upload.result=result;const percent=Math.floor(upload.offset/upload.file.size*100);$('progress').value=percent;$('progressText').textContent=t('uploading')+' '+percent+'%';
+  upload.offset=result.offset;upload.result=result;const percent=Math.floor(upload.offset/upload.file.size*100);$('progress').value=percent;showProgress('uploading',' '+percent+'%');
  }
  if(upload.cancelRequested)return await cancelCurrent();
- if(!result.done&&(result.processing||upload.offset===upload.file.size)){$('progressText').textContent=t('processing');for(let tries=0;tries<12&&!result.done;tries++){await new Promise(resolve=>setTimeout(resolve,5000));if(upload.cancelRequested)return await cancelCurrent();result=await rpc('getUploadStatus',upload.token,adminToken);upload.result=result;}}
+ if(!result.done&&(result.processing||upload.offset===upload.file.size)){showProgress('processing');for(let tries=0;tries<12&&!result.done;tries++){await new Promise(resolve=>setTimeout(resolve,5000));if(upload.cancelRequested)return await cancelCurrent();result=await rpc('getUploadStatus',upload.token,adminToken);upload.result=result;}}
  if(!result.done){message(t('processingLater'));return;}
  const changedBranch=branchUploadID;clearUpload();$('uploadDialog').close();message(t('uploadDone'));await load(true);if(changedBranch&&window.lodaRefreshBranches)await window.lodaRefreshBranches();
- }catch(error){message(error.message,true);$('progressText').textContent=t('resume');}finally{setBusy(false);}}
+ }catch(error){message(error.message,true);showProgress('resume');}finally{setBusy(false);}}
 $('uploadForm').onsubmit=async event=>{event.preventDefault();if(busy||upload||!config)return;const file=$('mediaFile').files[0];if(!file)return;setBusy(true);message(t('checking'));
  try{const video=file.type.startsWith('video/');if(video!==(uploadKind==='video'))throw Error(t(video?'selectImage':'selectVideo'));if(!['image/png','image/jpeg','image/webp','video/mp4','video/quicktime','video/webm'].includes(file.type))throw Error(t('unsupported'));if(!file.size||(video?file.size>=config.maxVideoBytes:file.size>config.maxImageBytes))throw Error(t(video?'videoTooBig':'imageTooBig'));const duration=video?await videoDuration(file):0;if(duration>=config.maxVideoSeconds)throw Error(t('videoTooLong'));
  const result=await rpc('beginUpload',{name:$('mediaName').value,mime:file.type,size:file.size,duration,category:isAdmin?$('uploadCategory').value:'shared',subcategory:$('uploadSubcategory').value,replaceID:replacement,branchID:branchUploadID},adminToken);upload={file,token:result.token,offset:result.offset};message('');await transfer();
  }catch(error){message(error.message,true);}finally{setBusy(false);}};
 $('resumeButton').onclick=async()=>{if(upload&&!busy){setBusy(true);upload.result=null;try{upload.result=await rpc('getUploadStatus',upload.token,adminToken);upload.offset=upload.result.offset;await transfer();}catch(error){message(error.message,true);}finally{setBusy(false);}}};
-$('cancelButton').onclick=async()=>{if(!upload)return;if(busy){upload.cancelRequested=true;$('cancelButton').disabled=true;$('progressText').textContent=t('cancelling');return;}setBusy(true);try{await cancelCurrent();}catch(error){message(error.message,true);}finally{setBusy(false);}};
+$('cancelButton').onclick=async()=>{if(!upload)return;if(busy){upload.cancelRequested=true;$('cancelButton').disabled=true;showProgress('cancelling');return;}setBusy(true);try{await cancelCurrent();}catch(error){message(error.message,true);}finally{setBusy(false);}};
 $('clearReplacement').onclick=()=>{clearUpload();$('uploadDialog').close();};
 $('mediaFile').onchange=()=>{const file=$('mediaFile').files[0];clearPreview();$('fileInfo').textContent=file?file.name+' · '+(file.size/1000000).toFixed(1)+' MB':'';if(!file)return;if(!$('mediaName').value)$('mediaName').value=file.name.replace(/\.[^.]+$/,'').slice(0,120);previewURL=URL.createObjectURL(file);const preview=$(file.type.startsWith('video/')?'videoPreview':'imagePreview');preview.src=previewURL;preview.hidden=false;};
 for(const name of ['dragenter','dragover'])$('dropZone').addEventListener(name,event=>{event.preventDefault();if(!busy&&!upload)$('dropZone').classList.add('drop-active');});
@@ -81,10 +150,35 @@ $('editForm').onsubmit=async event=>{event.preventDefault();const submit=$('edit
 $('replaceFromEdit').onclick=()=>startReplacement(editing);
 $('confirmDelete').onclick=async()=>{$('confirmDelete').disabled=true;try{await rpc('deleteMedia',adminToken,deleting.id);if(deleting.id.startsWith('static:'))deleting.deleted=true;else items=items.filter(item=>item.id!==deleting.id);$('deleteDialog').close();render();message(t('deleted'));}catch(error){message(error.message,true);}finally{$('confirmDelete').disabled=false;}};
 $('closeEdit').onclick=()=>$('editDialog').close();$('closeDelete').onclick=()=>$('deleteDialog').close();const resetPage=()=>{clientLimit=30;render();};$('search').oninput=resetPage;$('filterCategory').onchange=resetPage;$('filterSubcategory').onchange=resetPage;$('showDeleted').onchange=resetPage;$('more').onclick=()=>{clientLimit+=30;if(next)load();else render();};$('refresh').onclick=()=>load(true);
-function addCollection(target){if(!config)return;const name=prompt(t('newCollection'));if(!name)return;const trimmed=name.normalize('NFC').trim();if(trimmed.length>60||/[\x00-\x1f<>]/.test(trimmed)){message(t('unsupported'),true);return;}config.subcategories=[...new Set([...(config.subcategories||[]),trimmed])];refreshFilters();$(target).value=trimmed;}
+function addCollection(target){if(!config)return;const name=prompt(t('newCollection'));if(!name)return;const trimmed=name.normalize('NFC').trim();if(!trimmed||trimmed.length>60||/[\x00-\x1f<>]/.test(trimmed)){message('Invalid subcategory',true);return;}config.subcategories=[...new Set([...(config.subcategories||[]),trimmed])];refreshFilters();$(target).value=trimmed;}
 $('addCollection').onclick=()=>addCollection('uploadSubcategory');$('addEditCollection').onclick=()=>addCollection('editSubcategory');
 for(const[id,value]of[['typeAll',''],['typeImage','image'],['typeVideo','video']])$(id).onclick=()=>{mediaType=value;clientLimit=30;render();};
-function localize(){UI.apply();if(isAdmin){$('title').textContent=t('adminTitle');$('eyebrow').textContent='LODA ADMIN';$('subtitle').textContent=t('adminIntro');$('collectionTitle').textContent=t('allMedia');}refreshFilters();render();$('fileLimits').textContent=t(uploadKind==='video'?'videoLimit':'imageLimit');$('uploadFab').setAttribute('aria-label',t('newUpload'));}
+function localize(){
+ document.title='LODA · '+t(isAdmin?'admin':'shared');
+ const home=$('homeLink');
+ if(home.href){
+  const destination=new URL(home.href);
+  destination.searchParams.set('lang',UI.lang);
+  destination.searchParams.set('theme',UI.theme);
+  home.href=destination.href;
+ }
+ document.querySelectorAll('button[data-i18n-label]').forEach(node=>node.title=t(node.dataset.i18nLabel));
+ if(isAdmin){
+  $('title').textContent=t('adminTitle');
+  $('eyebrow').textContent='LODA · '+t('admin');
+  $('subtitle').textContent=t('adminIntro');
+  $('collectionTitle').textContent=t('allMedia');
+ }
+ refreshFilters();render();showUploadTitle();
+ $('fileLimits').textContent=t(uploadKind==='video'?'videoLimit':'imageLimit');
+ if(deleting)$('deleteDescription').textContent=t(deleting.id.startsWith('static:')?'staticDelete':'driveDelete');
+ const progress=$('progressText').dataset;
+ if(progress.key)showProgress(progress.key,progress.suffix);
+ for(const id of ['message','editMessage','uploadMessage','branchMessage']){
+  const node=$(id);
+  if(node.textContent)node.textContent=galleryMessage(node.textContent);
+ }
+}
 window.addEventListener('loda:preferences',localize);window.addEventListener('beforeunload',event=>{if(upload){event.preventDefault();event.returnValue='';}});
 (async()=>{$('uploadButton').disabled=true;if(isAdmin){$('loginPanel').hidden=false;$('workspace').hidden=true;$('categoryField').hidden=false;$('deletedLabel').hidden=false;$('sectionTabs').hidden=false;}else $('uploadFab').hidden=false;localize();try{config=await rpc('getPublicConfig');refreshFilters();$('uploadCategory').value='shared';$('uploadButton').disabled=false;if(!isAdmin){await load(true);if(config.analyticsEnabled&&document.body.dataset.embedded!=='true')try{let session=sessionStorage.getItem('loda:visit');if(!session){session=crypto.randomUUID();sessionStorage.setItem('loda:visit',session);}await rpc('recordGalleryVisit',session,crypto.randomUUID());}catch(_){}}}catch(error){message(error.message,true);}})();
 </script>

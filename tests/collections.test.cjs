@@ -30,6 +30,16 @@ test('localized material titles, files and video covers',()=>{
     }
   }
 });
+test('Chinese search and titles preserve original codes and aliases',()=>{
+  const item=lib.select(media,'Content Poster','L','C55')[0];
+  const name=lib.translatedName(item,'zh');
+  assert.match(name,/\p{Script=Han}/u);
+  assert.equal(lib.title(item,'zh'),'C55 · '+name);
+  assert.ok(lib.select(media,'Content Poster','L',name).includes(item));
+  assert.match(lib.title(lib.select(media,'all','all','A86')[0],'zh'),/^A40 \/ A86 · /);
+  assert.equal(lib.label('S','Video','zh'),'网购');
+  assert.equal(lib.label('S','Content Poster','zh'),'网购 / 快递');
+});
 test('poster and video groups are disjoint and complete',()=>{
   for(const category of ['Content Poster','Video','all']){
     const all=lib.select(media,category,'all','');

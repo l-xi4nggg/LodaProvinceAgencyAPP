@@ -25,6 +25,7 @@ function render(){
     'តម្លៃដឹកជញ្ជូនទាំងអស់គ្រាន់តែជាការប៉ាន់ស្មាន។ តម្លៃជាក់ស្តែងអាចខុសគ្នា។ តម្លៃចុងក្រោយអាស្រ័យលើការបញ្ជាក់ពី LODA។');
   put('theme',LodaUI.theme==='dark'?'☾':'☀');
   el('theme').title=t('切换主题','Switch theme','ប្ដូរពណ៌');
+  el('lang').setAttribute('aria-label',LodaUI.t('language'));
   function group(n,title,rows){
     return '<h2><span class="num">'+n+'</span>'+title+'</h2><div class="grid">'+rows.map(([id,label,options])=>{
       const control = typeof options==='string'
@@ -143,24 +144,10 @@ el('form').onsubmit=e=>{
   if(matchMedia('(max-width:840px)').matches) document.querySelector('aside').scrollIntoView({behavior:'smooth'});
 };
 function sync(){
-  const query=new URLSearchParams(location.search).get('lang');
-  let lang=LodaUI.lang;
-  try { if(localStorage.getItem('freight:zh')===lang) lang='zh'; } catch {}
-  el('lang').value=languages.indexOf(languages.includes(query)?query:lang);
+  el('lang').value=languages.indexOf(LodaUI.lang);
   render();
 }
-el('lang').onchange=()=>{
-  const lang=languages[el('lang').value];
-  try {
-    if(lang==='zh') localStorage.setItem('freight:zh',LodaUI.lang);
-    else localStorage.removeItem('freight:zh');
-  } catch {}
-  if(lang!=='zh') LodaUI.set({lang});
-  render();
-};
-el('theme').onclick=()=>{
-  LodaUI.set({theme:LodaUI.theme==='dark'?'light':'dark'});
-  render();
-};
-window.addEventListener('storage',sync);
+el('lang').onchange=()=>LodaUI.set({lang:languages[el('lang').value]});
+el('theme').onclick=()=>LodaUI.set({theme:LodaUI.theme==='dark'?'light':'dark'});
+window.addEventListener('loda:preferences',sync);
 sync();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>LODA 网点查询 | Branch Map</title>
+  <title>ស្វែងរកសាខា LODA</title>
   <link rel="icon" type="image/svg+xml" href="../agency-pin.svg"><link rel="apple-touch-icon" href="../agency-pin-180.png">
   <meta name="theme-color" content="#0f4c81" />
 
@@ -12,8 +12,9 @@
   <link rel="stylesheet" href="./vendor/leaflet.markercluster/dist/MarkerCluster.css" crossorigin="" />
   <link rel="stylesheet" href="./vendor/leaflet.markercluster/dist/MarkerCluster.Default.css" crossorigin="" />
 
-  <link rel="stylesheet" href="../theme.css?v=bayon1" />
-  <link rel="stylesheet" href="./styles.css?v=bayon1" />
+  <link rel="stylesheet" href="../theme.css?v=20261216-zh" />
+  <link rel="stylesheet" href="./styles.css?v=20261216-zh" />
+  <link rel="stylesheet" href="../language-flags.css?v=1" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -22,38 +23,33 @@
       <div class="brand">
         <a href="../" id="home" class="brand-badge">← <img src="./assets/loda-logo.png" alt="LODA" /></a>
         <div class="brand-text">
-          <h1 id="brandTitle">LODA 门店地图</h1>
-          <span id="brandSub" class="brand-sub">正在加载网点数据…</span>
+          <h1 id="brandTitle">ស្វែងរកសាខា LODA</h1>
+          <span id="brandSub" class="brand-sub">កំពុងផ្ទុកទិន្នន័យសាខា…</span>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <button id="btnLocate" class="action-btn" type="button" title="Locate me">
-          <span class="btn-icon">📍</span>
-          <span id="lblLocate">离我最近</span>
+        <button id="btnLocate" class="action-btn" type="button">
+          <span class="btn-icon" aria-hidden="true">📍</span>
+          <span id="lblLocate">ជិតខ្ញុំបំផុត</span>
         </button>
-        <button id="btnPickPoint" class="action-btn" type="button" title="Pick point on map">
-          <span class="btn-icon">🎯</span>
-          <span id="lblPickPoint">地图选点</span>
+        <button id="btnPickPoint" class="action-btn" type="button">
+          <span class="btn-icon" aria-hidden="true">🎯</span>
+          <span id="lblPickPoint">ជ្រើសលើផែនទី</span>
         </button>
-
-        <button id="mode" class="action-btn" type="button">☾</button><div class="lang-switch" role="group" aria-label="Language switcher">
-          <button type="button" class="lang-btn active" data-lang="km">ខ្មែរ</button>
-          <button type="button" class="lang-btn" data-lang="zh">中文</button>
-          <button type="button" class="lang-btn" data-lang="en">EN</button>
-        </div>
+        <div data-preferences></div>
       </div>
     </header>
 
     <!-- Province Category Filter Bar -->
-    <section class="province-bar" aria-label="Province filter">
+    <section id="provinceBar" class="province-bar">
       <div id="provinceChips" class="province-chips"></div>
     </section>
 
     <!-- Mobile View Toggle -->
     <div class="mobile-tabs">
-      <button id="tabMap" type="button" class="mobile-tab active">🗺️ <span id="lblTabMap">地图</span></button>
-      <button id="tabList" type="button" class="mobile-tab">📋 <span id="lblTabList">门店列表</span></button>
+      <button id="tabMap" type="button" class="mobile-tab active">🗺️ <span id="lblTabMap">ផែនទី</span></button>
+      <button id="tabList" type="button" class="mobile-tab">📋 <span id="lblTabList">បញ្ជីសាខា</span></button>
     </div>
 
     <!-- Main Workspace -->
@@ -67,7 +63,7 @@
             <button id="btnClearSearch" class="clear-btn hidden" type="button" aria-label="Clear search">✕</button>
           </div>
           <div class="list-meta">
-            <span id="resultCount">0 个站点</span>
+            <span id="resultCount"></span>
             <span id="refStatus" class="ref-status hidden"></span>
           </div>
         </div>
@@ -141,7 +137,8 @@
 
   <script src="./vendor/leaflet/dist/leaflet.js" crossorigin=""></script>
   <script src="./vendor/leaflet.markercluster/dist/leaflet.markercluster.js" crossorigin=""></script>
+  <script src="../preferences.js?v=20261216-zh"></script>
   <script src="../config.js"></script><script src="../data.js"></script><script src="../branch-data.js"></script>
-  <script src="./app.js?v=20261212"></script>
+  <script src="./app.js?v=20261216-zh"></script>
 </body>
 </html>

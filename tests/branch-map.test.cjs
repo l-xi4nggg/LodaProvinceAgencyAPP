@@ -66,6 +66,38 @@ test('map photos are present, no prohibited contact or delivery fields',()=>{
  }
 });
 
+test('map follows the shared language without losing the current branch search',async()=>{
+ const read=file=>fs.readFileSync(path.join(__dirname,'../site/map',file),'utf8');
+ const html=read('index.html');
+ assert.match(html,/data-preferences/);
+ assert.match(html,/src="\.\.\/preferences\.js/);
+ const nodes={};
+ for(const [,id] of html.matchAll(/\bid="([^"]+)"/g)){
+  nodes[id]=Object.assign(new EventTarget(),{
+   classList:{toggle(){},add(){},remove(){}},
+   setAttribute(key,value){this[key]=value;},querySelectorAll(){return [];}
+  });
+ }
+ const document=Object.assign(new EventTarget(),{getElementById:id=>nodes[id],querySelector:()=>null});
+ const window=new EventTarget(),LodaUI={lang:'zh',t:key=>key};
+ const data=all.filter(b=>b.code==='769'||b.code==='770');
+ vm.runInNewContext(read('app.js'),{window,LodaUI,document,BranchData:api,catalog:{branches:[]},
+  sharedGalleryURL:'',fetch:async()=>({ok:true,json:async()=>data})});
+ await new Promise(resolve=>setImmediate(resolve));
+ const [branch]=data.filter(b=>b.code==='769');
+ assert.equal(nodes.brandTitle.textContent,'LODA 网点查询');
+ nodes.searchInput.value='769';
+ nodes.searchInput.dispatchEvent(new Event('input'));
+ for(const [lang,title,count] of [['zh','地图','显示 1 / 2 个站点'],['en','Map','1 of 2 branches'],['km','ផែនទី','បង្ហាញ 1 / 2 សាខា']]){
+  LodaUI.lang=lang;
+  window.dispatchEvent(new Event('loda:preferences'));
+  assert.equal(nodes.lblTabMap.textContent,title);
+  assert.equal(nodes.resultCount.textContent,count);
+  assert.ok(nodes.branchList.innerHTML.includes((lang==='zh'?branch.name_zh:branch.name_km)+'-769'));
+  assert.equal(nodes.searchInput.value,'769');
+ }
+});
+
 test('profile search matches warehouse codes and supports Khmer digits, name and salesperson',()=>{
  const index=api.profileIndex(rows);
  const items=[{name:'Other-111',url:'other'}, {name:'បាត់ដំបង-03',url:'media/170.webp'}];

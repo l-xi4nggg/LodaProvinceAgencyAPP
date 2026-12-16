@@ -4,9 +4,13 @@
   const I18N = {
     zh: {
       appTitle: 'LODA 网点查询',
-      pageTitle: 'LODA 网点查询 | Branch Map',
+      home: '返回首页',
+      clearSearch: '清空搜索',
+      selectedBranch: '已选网点',
+      zoomIn: '放大',
+      zoomOut: '缩小',
       loading: '正在加载网点数据…',
-      waitData: '门店数据正在清洗同步中（data/branches.json 尚未就绪），就绪后刷新即可查看。',
+      waitData: '暂时无法加载网点，请稍后刷新重试。',
       locate: '离我最近',
       pickPoint: '地图选点',
       pickHint: '请在地图上点击任意位置，按该点计算最近门店',
@@ -29,22 +33,26 @@
       copied: '已复制经纬度',
       copyFail: '复制失败，请手动复制',
       zoomTip: '点击查看大图',
-      noPhotoText: '门头图片暂未展示（待补图）',
+      noPhotoText: '暂无门店照片',
       locateFail: '无法获取当前位置，可使用「地图选点」计算距离',
       labels: {
         contact: '联系方式',
         salesman: '业务员代码',
         mapLink: '地图链接',
         coords: '经纬度',
-        postal: 'Postal Code',
+        postal: '邮政编码',
         openLink: '点击打开地图'
       }
     },
     km: {
       appTitle: 'ស្វែងរកសាខា LODA',
-      pageTitle: 'ផែនទីសាខា LODA | Branch Map',
+      home: 'ត្រឡប់ទៅទំព័រដើម',
+      clearSearch: 'សម្អាតការស្វែងរក',
+      selectedBranch: 'សាខាដែលបានជ្រើសរើស',
+      zoomIn: 'ពង្រីក',
+      zoomOut: 'បង្រួម',
       loading: 'កំពុងផ្ទុកទិន្នន័យសាខា…',
-      waitData: 'ទិន្នន័យសាខាកំពុងរៀបចំ (data/branches.json មិនទាន់រួចរាល់)។',
+      waitData: 'មិនអាចផ្ទុកទិន្នន័យសាខាបានទេ។ សូមផ្ទុកទំព័រឡើងវិញនៅពេលក្រោយ។',
       locate: 'ជិតខ្ញុំបំផុត',
       pickPoint: 'ជ្រើសលើផែនទី',
       pickHint: 'សូមចុចលើទីតាំងណាមួយលើផែនទី ដើម្បីគណនាសាខាជិតបំផុត',
@@ -74,15 +82,19 @@
         salesman: 'ផ្នែកអ្នកលក់',
         mapLink: 'តំណភ្ជាប់ផែនទី',
         coords: 'រយៈទទឹង / រយៈបណ្តោយ',
-        postal: 'Postal Code',
+        postal: 'លេខកូដប្រៃសណីយ៍',
         openLink: 'បើកតំណភ្ជាប់ផែនទី'
       }
     },
     en: {
       appTitle: 'LODA Branch finder',
-      pageTitle: 'LODA Branch finder',
+      home: 'Back to home',
+      clearSearch: 'Clear search',
+      selectedBranch: 'Selected branch',
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
       loading: 'Loading branches…',
-      waitData: 'Branch dataset is still being prepared (data/branches.json not ready yet).',
+      waitData: 'Could not load branches. Please refresh the page later.',
       locate: 'Nearest',
       pickPoint: 'Pick Point',
       pickHint: 'Click anywhere on the map to find the nearest branches',
@@ -109,7 +121,7 @@
       locateFail: 'Location unavailable. Try "Pick Point" on map.',
       labels: {
         contact: 'Contact',
-        salesman: 'Saleman',
+        salesman: 'Salesperson',
         mapLink: 'Map Link',
         coords: 'Coordinates',
         postal: 'Postal Code',
@@ -119,12 +131,14 @@
   };
 
   const state = {
-    lang: 'km',
+    lang: LodaUI.lang,
+    loading: true,
     branches: [],
     filtered: [],
     selectedProvinces: new Set(), // empty = all
     search: '',
     selectedId: null,
+    detailId: null,
     refPoint: null, // { lat, lon }
     pickMode: false,
     mobileView: 'map',
@@ -368,10 +382,12 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       state.branches = normalizeBranches(BranchData.join(data,catalog.branches));
+      state.loading = false;
       refreshDirectory(data);
       renderAll();
       fitInitialBounds();
     } catch (err) {
+      state.loading = false;
       el.brandSub.textContent = I18N[state.lang].waitData;
       el.branchList.innerHTML = `<div class="empty-state">${escapeHtml(I18N[state.lang].waitData)}</div>`;
     }
@@ -499,6 +515,8 @@
     const provCount = getProvinceGroups().length;
     if (state.branches.length > 0) {
       el.brandSub.textContent = t.subSummary(state.branches.length, provCount);
+    } else {
+      el.brandSub.textContent = state.loading ? t.loading : t.waitData;
     }
     if (state.refPoint) {
       el.refStatus.classList.remove('hidden');
@@ -519,7 +537,7 @@
   function renderBranchList() {
     const t = I18N[state.lang];
     if (state.branches.length === 0) {
-      el.branchList.innerHTML = `<div class="empty-state">${escapeHtml(t.waitData)}</div>`;
+      el.branchList.innerHTML = `<div class="empty-state">${escapeHtml(state.loading ? t.loading : t.waitData)}</div>`;
       return;
     }
     if (state.filtered.length === 0) {
@@ -580,6 +598,7 @@
       const isActive = state.selectedId === b._uid;
       const marker = L.marker([b.lat, b.lon], {
         icon: createPinIcon(b, isActive),
+        title: getBranchTitle(b),
         zIndexOffset: isActive ? 1000 : 0
       });
 
@@ -671,7 +690,7 @@
       .slice(0, NEAR_COUNT);
   }
 
-  function showNearby(branch) {
+  function showNearby(branch, refit = true) {
     if (!state.map || !state.nearLayer) return;
     state.nearLayer.clearLayers();
     state.nearList = computeNearby(branch);
@@ -682,6 +701,7 @@
     if (state.map.hasLayer(state.clusterGroup)) state.map.removeLayer(state.clusterGroup);
     state.nearList.forEach((x, i) => {
       const m = L.marker([x.b.lat, x.b.lon], {
+        title: getBranchTitle(x.b),
         icon: L.divIcon({
           className: 'custom-pin',
           html: `<div class="near-pin">${i + 1}</div>`,
@@ -694,9 +714,10 @@
       m.on('click', () => selectBranchStep1(x.b, false));
       state.nearLayer.addLayer(m);
     });
-    const sel = L.marker([branch.lat, branch.lon], { icon: createPinIcon(branch, true), zIndexOffset: 1000 });
+    const sel = L.marker([branch.lat, branch.lon], { title: getBranchTitle(branch), icon: createPinIcon(branch, true), zIndexOffset: 1000 });
     sel.on('click', () => openDetailModal(branch));
     state.nearLayer.addLayer(sel);
+    if (!refit) return;
     const pts = [[branch.lat, branch.lon]].concat(state.nearList.map((x) => [x.b.lat, x.b.lon]));
     const mobile = window.innerWidth <= 820;
     state.map.fitBounds(L.latLngBounds(pts), {
@@ -749,6 +770,7 @@
 
   // Step 2: Open full detail modal
   function openDetailModal(branch) {
+    state.detailId = branch._uid;
     const t = I18N[state.lang];
     const title = getBranchTitle(branch);
     el.detailProvinceBadge.textContent = getProvinceLabel(branch);
@@ -823,6 +845,7 @@
   }
 
   function closeDetailModal() {
+    state.detailId = null;
     el.detailModal.classList.add('hidden');
   }
 
@@ -890,21 +913,25 @@
     }
   }
 
-  function setLanguage(lang) {
-    state.lang = lang;
-    try { localStorage.setItem('loda:mapLang',lang); if(lang!=='zh')localStorage.setItem('loda:lang',lang); } catch {}
-    document.documentElement.lang = lang;
-    document.querySelectorAll('.lang-btn').forEach((b) => {
-      b.classList.toggle('active', b.getAttribute('data-lang') === lang);
-    });
-    renderAll();
-  }
-
   function renderAll() {
     const t = I18N[state.lang];
-    document.title = t.pageTitle;
-    document.getElementById("home").title={km:"ត្រឡប់",zh:"返回首页",en:"Home"}[state.lang];
-    document.getElementById("mode").title={km:"ប្ដូរពន្លឺ",zh:"切换明暗主题",en:"Toggle theme"}[state.lang];
+    document.title = t.appTitle;
+    const home = document.getElementById('home');
+    home.title = t.home;
+    home.setAttribute('aria-label', t.home);
+    document.getElementById('provinceBar').setAttribute('aria-label', LodaUI.t('province'));
+    el.btnClearSearch.setAttribute('aria-label', t.clearSearch);
+    el.miniBar.setAttribute('aria-label', t.selectedBranch);
+    for (const close of [el.btnCloseMini, el.btnCloseModal, el.btnCloseLightbox]) {
+      close.setAttribute('aria-label', LodaUI.t('close'));
+    }
+    for (const [direction, label] of [['in', t.zoomIn], ['out', t.zoomOut]]) {
+      const control = document.querySelector('.leaflet-control-zoom-' + direction);
+      if (control) {
+        control.title = label;
+        control.setAttribute('aria-label', label);
+      }
+    }
     el.brandTitle.textContent = t.appTitle;
     el.lblLocate.textContent = t.locate;
     el.lblPickPoint.textContent = t.pickPoint;
@@ -921,17 +948,26 @@
     if (state.selectedId) {
       const sel = state.branches.find((b) => b._uid === state.selectedId);
       if (sel) {
+        showNearby(sel, false);
         renderMiniBar(sel);
-        if (!el.detailModal.classList.contains('hidden')) {
-          openDetailModal(sel);
-        }
+      }
+    }
+    if (state.detailId) {
+      const branch = state.branches.find((b) => b._uid === state.detailId);
+      if (!branch) return closeDetailModal();
+      openDetailModal(branch);
+      if (!el.lightbox.classList.contains('hidden')) {
+        el.lightboxImg.alt = el.lightboxCaption.textContent = getBranchTitle(branch);
       }
     }
   }
 
   function bindEvents() {
-    document.querySelectorAll('.lang-btn').forEach((btn) => {
-      btn.addEventListener('click', () => setLanguage(btn.getAttribute('data-lang')));
+    window.addEventListener('loda:preferences', () => {
+      if (state.lang === LodaUI.lang) return;
+      state.lang = LodaUI.lang;
+      renderAll();
+      state.map?.invalidateSize({ pan: false });
     });
 
     el.searchInput.addEventListener('input', () => {
@@ -1024,32 +1060,8 @@
     document.body.append(script);
   }
 
-  function startPreferences(){
-    const mode=document.getElementById('mode');
-    function theme(value){
-      const dark=value==='dark';
-      document.documentElement.dataset.theme=dark?'dark':'light';
-      mode.textContent=dark?'☀':'☾';
-      mode.setAttribute('aria-pressed',String(dark));
-    }
-    mode.onclick=()=>{
-      const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
-      theme(next);
-      try{localStorage.setItem('loda:theme',next);}catch{}
-    };
-    let lang='km';
-    try{
-      lang=localStorage.getItem('loda:mapLang')==='zh'?'zh':localStorage.getItem('loda:lang')||'km';
-      theme(localStorage.getItem('loda:theme'));
-    }catch{}
-    setLanguage(['km','en','zh'].includes(lang)?lang:'km');
-    window.addEventListener('storage',e=>{
-      if(e.key==='loda:theme')theme(e.newValue);
-      if(e.key==='loda:lang'&&['km','en'].includes(e.newValue))setLanguage(e.newValue);
-    });
-  }
   initMap();
   bindEvents();
-  startPreferences();
+  renderAll();
   loadData();
 })();

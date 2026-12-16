@@ -1,6 +1,6 @@
 # LODA Province Agency App
 
-Khmer/English media library and agency directory. Production uses GitHub Pages for `site/` and Google Apps Script/Drive for `drive/`. Public users do not need an app account.
+The media library and agency directory support Khmer, English and Simplified Chinese. Production uses GitHub Pages for `site/` and Google Apps Script/Drive for `drive/`. Public users do not need an app account.
 
 ## Current status
 
@@ -8,7 +8,9 @@ The [public website](https://l-xi4nggg.github.io/LodaProvinceAgencyAPP/) uses th
 
 The deployment runs as the owner with access set to Anyone. Keep galleryFolder and stagingFolder in Script Properties. Admin access requires the two private settings below. Never store their values in this repository.
 
-- User page: Khmer by default, English toggle with SVG national flags, saved light/dark mode, media search/download/share, and a desktop directory with list + map.
+- The language selector defaults to Khmer. Language and light/dark preferences follow users between the library, map, freight estimate and gallery. Profile cards retain the Khmer warehouse name and captions preserve their original copyable text.
+- Local posters use one subcategory per item. Set `localType` to `packages` for bundle offers (even when COD is also mentioned) or `cod` for cash-on-delivery posters. Other local posters automatically appear under ផ្សេងៗ / Other / 其它. The former `type=notices` link opens Other.
+- For new translated titles, supply an item-level `zh` value or add its English title to `site/content-zh.js`. Untranslated titles fall back to the original language. The shared interface and the Apps Script templates must both be deployed for all three languages to appear online.
 - Admin: server-side password verification and signed two-hour sessions; rename, categorize, replace, hide/restore original media and trash uploaded media.
 - Agencies: add/edit name, warehouse code, province, district, salesperson, phone, map link, optional coordinates, profile image and visibility. Save & change photo opens the image uploader.
 - Uploads: image/video choice popup, local file preview, drag/drop, required name, collections/subcategories with custom collection creation, progress, retry and cancellation.
@@ -76,8 +78,12 @@ node scripts/check.cjs
 node --test tests/*.test.cjs
 ```
 
-No package installation is required. `site/preferences.js` and `site/theme.css` are shared sources; run `node scripts/sync-shared.cjs` after changing them to regenerate their Apps Script HTML includes.
+No package installation is required. After changing `site/preferences.js`, `site/theme.css` or `site/language-flags.css`, run `node scripts/sync-shared.cjs` to regenerate the shared Apps Script HTML includes.
 
 24 automated tests cover permissions, password hashing, upload boundaries/reconciliation, private production video validation, collections, agency CRUD/profile updates, analytics opt-in and calendar range, preference trust, popup behavior and local persistence. Browser checks verified Admin login, both languages/themes, desktop map, mobile width without horizontal overflow, popup/file selection, local upload → rename → public visibility → deletion. The test upload was trashed afterward. Screenshots are in `reports/screenshots/`.
 
 Live Google Drive operations, deployment authorization and near-1-GB transfer performance still need production verification. Analytics counts start when enabled and estimate sessions, not individual humans. No AI provider has been activated.
+
+## Daily local automation
+
+Codex runs the branch profile check at 10:00 and the Content sync at 17:00 every day in Cambodia (UTC+7). See AGENTS.md for the release checks and failure handling. Keep source fingerprints and successful branch snapshots under .local/automation outside Git.

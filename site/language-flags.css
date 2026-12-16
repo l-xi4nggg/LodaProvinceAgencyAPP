@@ -1,0 +1,51 @@
+/* Embedded artwork also works inside the Apps Script gallery and on PCs
+   without flag emoji fonts. Keep the native select and its accessible labels. */
+html[lang="km"] select.language-switch,select.language-switch option[lang="km"]{
+  --language-flag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Crect width='60' height='40' rx='5' fill='%23032ea1'/%3E%3Cpath fill='%23e00025' d='M0 10h60v20H0z'/%3E%3Cpath fill='white' d='M13 27h34v1H13zM15 25h30v1H15zM17 24v-2h2v-2h1v-2h1v-2l1-2 1 2v2h1v2h1v1h2v-4h1v-2h1v-2l1-2 1 2v2h1v2h1v4h2v-1h1v-2h1v-2l1-2 1 2v2h1v2h1v2h2v2H17z'/%3E%3Cpath stroke='%23e00025' stroke-width='1.2' d='M22 24v-3m8 3v-5m8 5v-3'/%3E%3C/svg%3E");
+}
+html[lang="en"] select.language-switch,select.language-switch option[lang="en"]{
+  --language-flag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3CclipPath id='edge'%3E%3Crect width='60' height='40' rx='5'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23edge)'%3E%3Cpath fill='%23012169' d='M0 0h60v40H0z'/%3E%3Cpath stroke='white' stroke-width='8' d='M0 0l60 40M0 40L60 0'/%3E%3Cpath stroke='%23c8102e' stroke-width='3' d='M-1 1l30 20M31 19l30 20M1 41l30-20M29 19L59-1'/%3E%3Cpath stroke='white' stroke-width='13' d='M30 0v40M0 20h60'/%3E%3Cpath stroke='%23c8102e' stroke-width='8' d='M30 0v40M0 20h60'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[lang="zh"] select.language-switch,select.language-switch option[lang="zh"]{
+  --language-flag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Crect width='60' height='40' rx='5' fill='%23de2910'/%3E%3Cg fill='%23ffde00'%3E%3Cdefs%3E%3Cpath id='star' d='M0-2 1.176 1.618-1.902-.618H1.902L-1.176 1.618Z'/%3E%3C/defs%3E%3Cuse href='%23star' transform='translate(10 10) scale(3)'/%3E%3Cuse href='%23star' transform='translate(20 4) rotate(239)'/%3E%3Cuse href='%23star' transform='translate(24 8) rotate(262)'/%3E%3Cuse href='%23star' transform='translate(24 14) rotate(286)'/%3E%3Cuse href='%23star' transform='translate(20 18) rotate(309)'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[lang] header select.language-switch{
+  --flag-width:24px;
+  --flag-inset:10px;
+  background-image:var(--language-flag);
+  background-repeat:no-repeat;
+  background-position:left var(--flag-inset) center;
+  background-size:var(--flag-width) auto;
+  padding-inline-start:calc(var(--flag-inset) + var(--flag-width) + 7px);
+}
+@media(max-width:490px){
+  html[lang] header select.language-switch{--flag-width:21px;--flag-inset:7px}
+  html[lang] header .topbar-actions select.language-switch{--flag-width:18px;--flag-inset:5px}
+}
+/* System pickers keep their native list where custom option styling is unavailable. */
+@supports (appearance:base-select){
+  select.language-switch,select.language-switch::picker(select){appearance:base-select}
+  select.language-switch{display:inline-flex;align-items:center;justify-content:space-between;gap:9px}
+  select.language-switch::picker-icon{font-size:10px;opacity:.8}
+  select.language-switch::picker(select){
+    min-width:145px;padding:4px;margin-block:5px;color:inherit;
+    background:var(--surface,#fff);border:1px solid var(--line,#d9e3dd);
+    border-radius:12px;box-shadow:0 8px 24px #102e2626;
+  }
+  select.language-switch option{
+    display:flex;align-items:center;gap:9px;min-height:42px;
+    padding:6px 10px;border-radius:8px;font-size:14px;cursor:pointer;
+  }
+  select.language-switch option::before{
+    content:"";width:24px;height:16px;flex:none;
+    background:var(--language-flag) center/contain no-repeat;
+  }
+  select.language-switch option::checkmark{order:1;margin-inline-start:auto}
+  select.language-switch option:is(:hover,:focus-visible,:checked){
+    color:var(--accent,#17664b);background:var(--surface2,#eaf1ed);
+  }
+  html[data-theme=dark] select.language-switch::picker(select){
+    --surface:#192620;--line:#35493d;--accent:#83d8ac;--surface2:#23352c;
+    color:#edf5ef;
+  }
+}

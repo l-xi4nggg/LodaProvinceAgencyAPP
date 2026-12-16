@@ -24,12 +24,133 @@ function library(view='captions',media=[],IntersectionObserver){
  vm.runInContext(site('app.js'),context);
  return {nodes,context,items,clipboard,buttons:i=>nodes.results.children[i].children.at(-1).children};
 }
+test('each local poster appears once across Packages, COD and Other',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const local=media.filter(m=>m.category==='Content Poster'&&m.group==='L');
+ const {nodes,context}=library('posters',media);
+ const titles=()=>nodes.results.children.map(c=>c.children[1].textContent);
+ const pick=key=>nodes.topics.children.find(b=>b.dataset.group===key).onclick();
+ assert.equal(nodes.localTypes.hidden,true);
+ pick('L');
+ assert.equal(nodes.localTypes.hidden,false);
+ assert.equal(nodes['local-all-count'].textContent,String(local.length));
+ assert.equal(nodes['local-other-label'].textContent,'Other');
+ assert.equal(nodes.results.children.length,24);
+ const seen=[];
+ for(const key of ['packages','cod','other']){
+  nodes['local-'+key].onclick();
+  const list=local.filter(m=>(m.localType||'other')===key);
+  assert.equal(nodes['local-'+key+'-count'].textContent,String(list.length));
+  assert.equal(nodes.results.children.length,24);
+  for(let i=24;i<list.length;i+=24)nodes.more.onclick();
+  assert.equal(nodes.more.hidden,true);
+  assert.deepEqual(titles(),Array.from(list,m=>context.Collections.title(m,'en')));
+  seen.push(...titles());
+  assert.equal(titles().filter(t=>t.startsWith('A74 ')).length,key==='packages'?1:0);
+  for(const code of ['A12','A14','C55'])assert.equal(titles().some(t=>t.startsWith(code+' ')),key==='cod');
+ }
+ nodes['local-all'].onclick();
+ for(let i=24;i<local.length;i+=24)nodes.more.onclick();
+ assert.equal(nodes.more.hidden,true);
+ assert.deepEqual(titles(),Array.from(local,m=>context.Collections.title(m,'en')));
+ assert.equal(new Set(titles()).size,local.length);
+ assert.deepEqual(seen.sort(),titles().sort());
+ nodes['local-cod'].onclick();
+ pick('S');assert.equal(nodes.localTypes.hidden,true);
+ pick('L');assert.equal(nodes.status.textContent,local.length+' results');
+ nodes.filters.children[2].onclick();pick('L');
+ assert.equal(nodes.localTypes.hidden,true);
+});
+test('local package offers stay out of COD even when their artwork mentions COD',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const local=media.filter(m=>m.category==='Content Poster'&&m.group==='L');
+ for(const m of local)assert.ok(['packages','cod',undefined].includes(m.localType),m.code);
+ const {nodes}=library('posters&group=L&type=cod',media);
+ for(const code of ['C06','C44','A99','B01','B07','A74']){
+  nodes.query.value=code;nodes.query.oninput();
+  assert.equal(nodes.results.children.length,0,code);
+  assert.equal(nodes['local-packages-count'].textContent,'1',code);
+  assert.equal(nodes['local-other-count'].textContent,'0',code);
+  assert.equal(nodes['local-all-count'].textContent,'1',code);
+ }
+ nodes.query.value='F03';nodes.query.oninput();
+ assert.equal(nodes.results.children.length,1);
+});
+test('international shopping posters appear in Shopping / Shipping and never in Local or Other',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const shopping=library('posters&group=S',media).nodes;
+ const local=library('posters&group=L&type=other',media).nodes;
+ assert.equal(shopping.localTypes.hidden,true);
+ for(const code of ['B29','B56','B57','B81','B82']){
+  shopping.query.value=local.query.value=code;
+  shopping.query.oninput();local.query.oninput();
+  assert.equal(shopping.results.children.length,1,code);
+  assert.equal(local['local-all-count'].textContent,'0',code);
+  assert.equal(local['local-other-count'].textContent,'0',code);
+  const [item]=media.filter(m=>m.code===code);
+  assert.equal(item.group,'S');
+  assert.equal(item.url,'media/content/'+code+'.jpg');
+  assert.doesNotMatch(item.file,/Local_delivery|Parcel_pickup|Send_parcels/);
+  const lib=require('../site/collections.js');
+  for(const lang of ['km','en','zh']){
+   const name=lib.translatedName(item,lang);
+   assert.ok(lib.select(media,'Content Poster','S',name).includes(item));
+   if(code==='B29')assert.match(name,/\$0\.17/);
+  }
+ }
+});
+test('Other includes untagged local posters, accepts old notice links and respects search',()=>{
+ const media=[{code:'X01',name:'New poster',category:'Content Poster',group:'L',url:'x.jpg'},
+  {code:'X02',name:'Package',category:'Content Poster',group:'L',url:'y.jpg',localType:'packages'}];
+ const {nodes,context}=library('posters&group=L&type=notices',media);
+ assert.equal(nodes.results.children.length,1);
+ assert.equal(nodes.results.children[0].children[1].textContent,'New poster');
+ for(const [lang,label] of [['km','ផ្សេងៗ'],['zh','其它'],['en','Other']]){
+  context.window.LodaUI.lang=lang;context.render();
+  assert.equal(nodes['local-other-label'].textContent,label);
+  assert.equal(nodes.results.children.length,1);
+ }
+ nodes.query.value='X02';nodes.query.oninput();
+ assert.equal(nodes.empty.hidden,false);
+ assert.equal(nodes['local-other-count'].textContent,'0');
+});
+test('Chinese captions are searchable by translated title and copy the original post',async()=>{
+ const {nodes,context,buttons,items,clipboard}=library();
+ context.window.LodaUI.lang='zh';context.render();
+ const item=items.find(x=>x.code==='CAP03');
+ const title=context.Collections.translatedName(item,'zh');
+ assert.match(title,/\p{Script=Han}/u);
+ nodes.query.value=title;nodes.query.oninput();
+ assert.equal(nodes.results.children.length,1);
+ const [read,copy]=buttons(0);
+ assert.equal(copy.textContent,'复制文案');
+ read.onclick();
+ assert.equal(nodes.captionTitle.textContent,item.code+' · '+title);
+ await nodes.captionCopy.onclick();
+ assert.equal(clipboard.pop(),item.text);
+});
+test('poster type counts follow search and visibility changes, including empty results',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&group=L&type=cod',media);
+ assert.equal(nodes.status.textContent,nodes['local-cod-count'].textContent+' results');
+ nodes.query.value='E97';nodes.query.oninput();
+ assert.equal(nodes.empty.hidden,false);
+ assert.equal(nodes['local-all-count'].textContent,'1');
+ assert.equal(nodes['local-packages-count'].textContent,'1');
+ assert.equal(nodes['local-cod-count'].textContent,'0');
+ nodes['local-packages'].onclick();
+ assert.equal(nodes.results.children.length,1);
+ assert.equal(nodes.more.hidden,true);
+ context.applySnapshot({overrides:{'static:media/content/E97.jpg':{deleted:true}}});
+ assert.equal(nodes['local-all-count'].textContent,'0');
+ assert.equal(nodes.empty.hidden,false);
+});
 test('scrolling near the end appends one batch without replacing players and stops at the last item',()=>{
  const media=Array.from({length:53},(_,i)=>({name:'Video '+i,category:'Video',video:true,url:i+'.mp4'}));
- let observer;
+ let observer,observations=0;
  class Observer{
   constructor(notify){this.notify=notify;observer=this;}
-  observe(target){this.target=target;}
+  observe(target){this.target=target;observations++;}
   disconnect(){this.target=null;}
  }
  const {nodes}=library('videos',media,Observer);
@@ -39,6 +160,7 @@ test('scrolling near the end appends one batch without replacing players and sto
  assert.equal(results.children.length,24);
  observer.notify([{isIntersecting:true}]);
  assert.equal(results.children.length,48);
+ assert.equal(observations,2,'recheck the end marker even if it stayed in view');
  assert.equal(results.children[0].children[0],player);
  observer.notify([{isIntersecting:true}]);
  assert.deepEqual(results.children.map(c=>c.children[0].src),media.map(m=>m.url));

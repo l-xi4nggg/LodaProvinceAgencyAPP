@@ -157,30 +157,22 @@ html[lang="en"] textarea {
   color: #fff;
 }
 
-.lang-switch {
-  display: inline-flex;
-  background: var(--surface2);
-  padding: 3px;
-  border-radius: 9px;
+.topbar-actions [data-preferences] :is(select, button) {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 8px;
   border: 1px solid var(--border);
-}
-
-.lang-btn {
-  border: none;
-  background: transparent;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
+  border-radius: 8px;
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
-.lang-btn.active {
-  background: var(--surface);
-  color: var(--accent);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+.topbar-actions .theme-switch {
+  width: 36px;
+  justify-content: center;
+}
+
+.topbar-actions .theme-label {
+  display: none;
 }
 
 /* Province Bar */
@@ -1054,7 +1046,6 @@ html[lang="en"] textarea {
 .brand-badge{color:#17664b;text-decoration:none;gap:6px;background:white}
 .topbar-actions{flex-wrap:wrap;max-width:100%}
 .topbar{flex-wrap:wrap}
-#mode{font-size:18px}
 .tag-pill,.detail-row dd{overflow-wrap:anywhere;min-width:0;max-width:100%}
 .search-box input{min-width:0}
 button:focus-visible,a:focus-visible,.branch-card:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
@@ -1070,7 +1061,7 @@ button:focus-visible,a:focus-visible,.branch-card:focus-visible{outline:3px soli
   .topbar{gap:6px}
   .topbar-actions{gap:4px;width:100%;justify-content:space-between}
   .action-btn{padding:0 6px;min-height:34px}
-  .lang-btn{padding:5px 7px}
+  .topbar-actions [data-preferences]{gap:4px}
   .mini-bar{flex-wrap:wrap;gap:6px}
   .mini-bar-main{flex:1 1 135px;min-width:0}
   .mini-actions{margin-left:auto}
@@ -1079,7 +1070,7 @@ button:focus-visible,a:focus-visible,.branch-card:focus-visible{outline:3px soli
 @media(max-width:490px){
   .btn-icon{display:none}
   .action-btn{font-size:11px;padding:0 4px}
-  .lang-btn{padding:4px}
+  .topbar-actions [data-preferences] select{font-size:12px;padding:0 4px}
 }
 
-[data-theme=dark] .action-btn:not(.active),[data-theme=dark] .mobile-tab:not(.active),[data-theme=dark] .lang-btn:not(.active){color:var(--text)}
+[data-theme=dark] .action-btn:not(.active),[data-theme=dark] .mobile-tab:not(.active){color:var(--text)}

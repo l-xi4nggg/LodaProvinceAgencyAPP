@@ -3,11 +3,21 @@ const $=id=>document.getElementById(id), UI=window.LodaUI, t=UI.t;
 const originalMedia=catalog.media.map(item=>({...item,id:'static:'+item.url}));
 const categories=['Agency Profile','Content Poster','Video','Video ការប្រើប្រាស់ APP LODA','Caption'];
 let profileIndex=BranchData.profileIndex(catalog.branches);
-const initialView=new URLSearchParams(location.search).get('view');
+const initialParams=new URLSearchParams(location.search);
+const initialView=initialParams.get('view');
 if(initialView==='directory')location.replace(new URL('map/',location.href));
 let view=initialView==='shared'?'shared':'library';
 const mediaViews={all:'all',posters:'Content Poster',videos:'Video',tutorials:categories[3],captions:'Caption'};
-let group='all';
+const localTypes={
+ all:{km:'ទាំងអស់',en:'All local',zh:'全部'},
+ packages:{km:'កញ្ចប់សេវា',en:'Packages',zh:'套餐'},
+ cod:{km:'COD',en:'COD',zh:'COD'},
+ other:{km:'ផ្សេងៗ',en:'Other',zh:'其它'}
+};
+const requestedGroup=initialParams.get('group');
+let group=initialView==='posters'&&Collections.sections(mediaViews.posters).includes(requestedGroup)?requestedGroup:'all';
+const requestedType=initialParams.get('type')==='notices'?'other':initialParams.get('type');
+let localType=group==='L'&&Object.hasOwn(localTypes,requestedType)?requestedType:'all';
 const pageSize=24;
 let category=Object.hasOwn(mediaViews,initialView)?mediaViews[initialView]:'Agency Profile',limit=pageSize,liveMedia=originalMedia,overrides={},frameLoaded=false;
 const norm=value=>String(value||'').normalize('NFC').replace(/[\s\u200b]+/g,'').toLowerCase();
@@ -46,13 +56,20 @@ const captionLabels={
   heading:'Post captions',intro:'Read a caption or copy the full text to use in your post.',
   search:'Search by code or caption text…',read:'Read more',close:'Close',
   copy:'Copy caption',copied:'Copied',manual:'Copy the selected text manually.'
+ },
+ zh:{
+  heading:'发布文案',intro:'查看完整文案，或一键复制原文用于发布。',
+  search:'搜索文案编号、标题或正文…',read:'阅读全文',close:'关闭',
+  copy:'复制文案',copied:'已复制',manual:'请手动复制已选中的文案。'
  }
 };
 const reader=$('captionReader');
+let activeCaption;
 $('captionClose').onclick=()=>reader.close();
 function readCaption(item){
+ activeCaption=item;
  const labels=captionLabels[UI.lang];
- $('captionTitle').textContent=item.code+' · '+item[UI.lang];
+ $('captionTitle').textContent=item.code+' · '+Collections.translatedName(item,UI.lang);
  $('captionClose').setAttribute('aria-label',labels.close);
  $('captionBody').textContent=item.text;
  $('captionHelp').textContent='';
@@ -87,7 +104,7 @@ async function copyCaption(item,button){
 function captionCard(item){
  const labels=captionLabels[UI.lang],box=el('article');
  const heading=el('h2');
- heading.append(el('span',item.code),el('span',item[UI.lang]));
+ heading.append(el('span',item.code),el('span',Collections.translatedName(item,UI.lang)));
  const preview=el('p',item.text);
  preview.lang='km';
  const actions=el('div');
@@ -102,7 +119,7 @@ function captionCard(item){
  return box;
 }
 function findCaptions(query){
- return captionLibrary.filter(item=>[item.code,item.km,item.en,item.text].some(s=>norm(s).includes(query)));
+ return captionLibrary.filter(item=>[item.code,item.km,item.en,Collections.translatedName(item,'zh'),item.text].some(s=>norm(s).includes(query)));
 }
 const backTop=$('backTop');
 function toggleBackTop(){backTop.hidden=window.scrollY<Math.min(400,window.innerHeight/2);}
@@ -125,7 +142,10 @@ function renderResults(items,makeCard){
   results.append(...items.slice(limit,limit+pageSize).map(makeCard));
   limit+=pageSize;
   more.hidden=limit>=items.length;
-  if(more.hidden)moreObserver?.disconnect();
+  // A fast scroll can keep the end marker in view across consecutive frames.
+  // Observe its new position even when it never crossed the threshold.
+  moreObserver?.disconnect();
+  if(!more.hidden)moreObserver?.observe(more);
  }
  more.onclick=loadMore;
  if(more.hidden||view!=='library'||!window.IntersectionObserver)return;
@@ -136,35 +156,68 @@ function renderResults(items,makeCard){
  moreObserver=observer;
  observer.observe(more);
 }
+function updateLibraryURL(){
+ const url=new URL(location.href);
+ const param=Object.keys(mediaViews).find(k=>mediaViews[k]===category);
+ if(param)url.searchParams.set('view',param);else url.searchParams.delete('view');
+ const local=category===mediaViews.posters&&group==='L';
+ if(category===mediaViews.posters&&group!=='all')url.searchParams.set('group',group);else url.searchParams.delete('group');
+ if(local&&localType!=='all')url.searchParams.set('type',localType);else url.searchParams.delete('type');
+ history.replaceState(null,'',url);
+}
+for(const key of Object.keys(localTypes)){
+ $('local-'+key).onclick=()=>{
+  localType=key;limit=pageSize;updateLibraryURL();render();
+ };
+}
+function filterLocalPosters(items){
+ const panel=$('localTypes');
+ panel.hidden=view!=='library'||category!==mediaViews.posters||group!=='L';
+ if(panel.hidden)return items;
+ panel.setAttribute('aria-label',t('posterTypes'));
+ // A poster belongs to one topic only. Untagged local deliveries are still discoverable.
+ const buckets={all:items,packages:[],cod:[],other:[]};
+ for(const item of items){
+  const type=item.localType;
+  buckets[type==='packages'||type==='cod'?type:'other'].push(item);
+ }
+ for(const [key,labels] of Object.entries(localTypes)){
+  const id='local-'+key;
+  $(id+'-label').textContent=labels[UI.lang];
+  $(id+'-count').textContent=String(buckets[key].length);
+  $(id).setAttribute('aria-pressed',String(key===localType));
+ }
+ return buckets[localType];
+}
 function render(){
- backTop.title=UI.lang==='en'?'Back to top':'ត្រឡប់ទៅខាងលើ';
+ backTop.title=t('backTop');
  backTop.setAttribute('aria-label',backTop.title);
- if ($('freight')) $('freight').textContent=UI.lang==='en'?'Freight estimate':'ប៉ាន់ស្មានថ្លៃដឹក';
- $('branchSearch').textContent=UI.lang==='en'?'Branch finder':'ស្វែងរកសាខា';
+ $('freight').textContent=t('freight');
+ $('branchSearch').textContent=t('branchSearch');
  const shared=view==='shared',captions=category==='Caption';
+ document.title=UI.lang==='zh'?'LODA · 外省代理':'LODA · Province Agency';
  for(const key of ['library','community'])$(key).setAttribute('aria-pressed',String(view===(key==='community'?'shared':key)));
  $('heading').textContent=shared?t('communityTitle'):captions?captionLabels[UI.lang].heading:t('libraryTitle');
  $('intro').textContent=shared?t('communityIntro'):captions?captionLabels[UI.lang].intro:t('libraryIntro');
  $('browseControls').hidden=shared;$('shared').hidden=!shared;$('mediaLayout').hidden=shared;
  $('syncStatus').hidden=captions;
- $('query').placeholder=captions?captionLabels[UI.lang].search:category===categories[0]?(UI.lang==='en'?'Search warehouse code, name or salesperson…':'ស្វែងរកកូដឃ្លាំង ឈ្មោះឃ្លាំង ឬភ្នាក់ងារ…'):t('searchMedia');
+ $('query').placeholder=captions?captionLabels[UI.lang].search:category===categories[0]?t('searchProfile'):t('searchMedia');
  $('query').setAttribute('aria-label',$('query').placeholder);
  const sort=$('profileSort');
  sort.hidden=category!==categories[0];
- sort.setAttribute('aria-label',UI.lang==='en'?'Sort profiles':'តម្រៀបរូបភាព');
- const labels=UI.lang==='en'?['Default order','Warehouse code ↑','Warehouse code ↓']:['លំដាប់ដើម','កូដឃ្លាំង ពីតូចទៅធំ ↑','កូដឃ្លាំង ពីធំទៅតូច ↓'];
+ sort.setAttribute('aria-label',t('sortProfiles'));
+ const labels=['sortDefault','sortAsc','sortDesc'].map(t);
  labels.forEach((label,i)=>sort.options[i].textContent=label);
  $('filters').replaceChildren(...categories.map(key=>{const node=actionButton(t(key),()=>{
-   category=key;group='all';limit=pageSize;$('query').value='';
-   const url=new URL(location.href);
-   const param=Object.keys(mediaViews).find(k=>mediaViews[k]===key);
-   if(param)url.searchParams.set('view',param);else url.searchParams.delete('view');
-   history.replaceState(null,'',url);render();
+   category=key;group='all';localType='all';limit=pageSize;$('query').value='';
+   updateLibraryURL();render();
  });node.setAttribute('aria-pressed',String(category===key));return node;}));
  const topics=Collections.sections(category);
  $('topics').hidden=!topics.length;
  $('topics').replaceChildren(...topics.map(key=>{
-   const button=actionButton(Collections.label(key,category,UI.lang),()=>{group=key;limit=pageSize;render();});
+   const button=actionButton(Collections.label(key,category,UI.lang),()=>{
+    group=key;localType='all';limit=pageSize;updateLibraryURL();render();
+   });
    button.setAttribute('aria-pressed',String(group===key));
    button.dataset.group=key;
    return button;
@@ -174,18 +227,31 @@ function render(){
  if(captions)items=findCaptions(query);
  else if(category===categories[0])items=BranchData.sortProfiles(BranchData.profileResults(visible,profileIndex,query),profileIndex,sort.value);
  else items=Collections.select(liveMedia,category,group,query);
+ items=filterLocalPosters(items);
  $('results').classList.toggle('caption-list',captions);
  renderResults(items,captions?captionCard:card);
  $('status').textContent=items.length+' '+t('results');$('empty').hidden=!!items.length;
- if(shared&&!frameLoaded){const url=new URL(sharedGalleryURL);url.searchParams.set('lang',UI.lang);url.searchParams.set('theme',UI.theme);url.searchParams.set('embed','1');$('sharedFrame').src=url.href;frameLoaded=true;}
+ if(shared&&sharedGalleryURL){
+  const url=new URL(sharedGalleryURL);
+  url.searchParams.set('lang',UI.lang);url.searchParams.set('theme',UI.theme);
+  $('openShared').href=url.href;
+  $('sharedFrame').title=t('shared');
+  if(!frameLoaded){url.searchParams.set('embed','1');$('sharedFrame').src=url.href;frameLoaded=true;}
+ }
 }
 function changeView(value){view=value;limit=pageSize;$('query').value='';render();trackVisit(value==='shared'?'gallery':value);}
 $('profileSort').onchange=()=>{limit=pageSize;render();};
 $('library').onclick=()=>changeView('library');$('community').onclick=()=>changeView('shared');$('query').oninput=()=>{limit=pageSize;render();};
-if(sharedGalleryURL)$('openShared').href=sharedGalleryURL;
 function syncEmbeddedPreferences(){if(!frameLoaded)return;const data={type:'loda:preferences',lang:UI.lang,theme:UI.theme};function send(frame,depth){if(depth>3)return;try{frame.postMessage(data,'*');for(let i=0;i<frame.frames.length;i++)send(frame.frames[i],depth+1);}catch(_){}}send($('sharedFrame').contentWindow,0);}
 $('sharedFrame').onload=syncEmbeddedPreferences;
-window.addEventListener('loda:preferences',()=>{render();syncEmbeddedPreferences();});
+window.addEventListener('loda:preferences',()=>{
+ render();syncEmbeddedPreferences();
+ if(reader.open&&activeCaption){
+  const offset=$('captionBody').scrollTop;
+  readCaption(activeCaption);
+  $('captionBody').scrollTop=offset;
+ }
+});
 let request='',timer,remoteMedia=[],script,generation=0;
 function videoResults(){
  return JSON.stringify(Collections.select(liveMedia,category,group,$('query').value));
@@ -206,4 +272,5 @@ function requestUpdates(page=''){
 }
 window.lodaCatalogUpdates=snapshot=>{if(snapshot.request!==request)return;clearTimeout(timer);script?.remove();applySnapshot(snapshot);$('syncStatus').textContent=snapshot.next?t('loading'):'';if(snapshot.next)requestUpdates(snapshot.next);};
 function trackVisit(page){try{let session=sessionStorage.getItem('loda:visit');if(!session){session=crypto.randomUUID();sessionStorage.setItem('loda:visit',session);}const url=new URL(sharedGalleryURL);url.searchParams.set('mode','visit');url.searchParams.set('session',session);url.searchParams.set('event',crypto.randomUUID());url.searchParams.set('page',page);const beacon=el('script');beacon.src=url.href;beacon.onload=beacon.onerror=()=>beacon.remove();document.body.append(beacon);}catch(_){} }
+if(group==='L'&&initialParams.get('type')==='notices')updateLibraryURL();
 render();requestUpdates();trackVisit(view==='shared'?'gallery':view);

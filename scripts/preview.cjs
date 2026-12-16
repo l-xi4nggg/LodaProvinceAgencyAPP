@@ -28,7 +28,7 @@ const server=http.createServer(async(req,res)=>{
    if(url.searchParams.get('mode')==='visit'){runtime.visit(url.searchParams.get('session'),url.searchParams.get('page'),url.searchParams.get('event'));res.setHeader('Content-Type',mime['.js']);res.end('void 0;');return;}
    let html=fs.readFileSync(path.join(root,'drive/Gallery.html'),'utf8');
    html=html.replace(/<\?!= include_\('([^']+)'\); \?>/g,(_,name)=>fs.readFileSync(path.join(root,'drive',name+'.html'),'utf8'))
-    .replace("<?= adminView ? 'true' : 'false' ?>",url.searchParams.get('view')==='admin'?'true':'false').replace("<?= embedded ? 'true' : 'false' ?>",url.searchParams.get('embed')==='1'?'true':'false').replace('<?= initialLang ?>',['en','km'].includes(url.searchParams.get('lang'))?url.searchParams.get('lang'):'').replace('<?= initialTheme ?>',['dark','light'].includes(url.searchParams.get('theme'))?url.searchParams.get('theme'):'')
+    .replace("<?= adminView ? 'true' : 'false' ?>",url.searchParams.get('view')==='admin'?'true':'false').replace("<?= embedded ? 'true' : 'false' ?>",url.searchParams.get('embed')==='1'?'true':'false').replace('<?= initialLang ?>',['en','km','zh'].includes(url.searchParams.get('lang'))?url.searchParams.get('lang'):'').replace('<?= initialTheme ?>',['dark','light'].includes(url.searchParams.get('theme'))?url.searchParams.get('theme'):'')
     .replace('<?= parentOrigin ?>','http://'+req.headers.host).replace('<?= homeURL ?>','/').replace('</head>',bridge+'</head>').replace('<main>','<main><p class="preview-banner" data-i18n="previewLabel"></p>');
    res.setHeader('Content-Type',mime['.html']);res.end(html);return;
   }
