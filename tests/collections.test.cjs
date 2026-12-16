@@ -5,9 +5,9 @@ const lib=require('../site/collections.js');
 const root=path.join(__dirname,'../site');
 const media=vm.runInNewContext(fs.readFileSync(path.join(root,'data.js'),'utf8')+';catalog.media');
 const additions=media.filter(x=>x.url.startsWith('media/content/'));
-test('all 715 source codes find their file including exact duplicates',()=>{
-  assert.equal(additions.length,712);
-  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',99],['G',45],['V',76]]){
+test('all 723 source codes find their file including exact duplicates',()=>{
+  assert.equal(additions.length,720);
+  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',99],['G',45],['V',84]]){
     for(let i=1;i<=count;i++){
       const code=prefix+String(i).padStart(2,'0');
       const items=lib.select(media,'all','all',code);
@@ -151,4 +151,16 @@ test('V56 shipping payment guide belongs to App tutorials only',()=>{
   assert.equal(guide.url,'media/content/V56.mp4');
   assert.equal(guide.poster,'media/content/V56.jpg');
   assert.equal(lib.select(media,'Video','all','V56').length,0);
+});
+test('V77–V84 appear once in App tutorials and stay out of regular videos',()=>{
+  for(let n=77;n<=84;n++){
+    const code='V'+n;
+    const matches=lib.select(media,'Video ការប្រើប្រាស់ APP LODA','all',code);
+    assert.equal(matches.length,1,code);
+    const [guide]=matches;
+    assert.equal(guide.url,'media/content/'+code+'.mp4');
+    assert.equal(guide.poster,'media/content/'+code+'.jpg');
+    assert.equal(lib.select(media,'Video','all',code).length,0);
+    for(const lang of ['km','en','zh'])assert.equal(lib.title(guide,lang),code+' · '+guide[lang]);
+  }
 });
