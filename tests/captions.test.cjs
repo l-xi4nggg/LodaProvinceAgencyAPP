@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const site=file=>fs.readFileSync(path.join(__dirname,'../site',file),'utf8');
 
 // Exercise the public library, independently of the Apps Script gallery.
-function library(view='captions',media=[]){
+function library(view='captions',media=[],IntersectionObserver){
  const nodes={},clipboard=[];
  function element(tag){
   return {tag,value:'',children:[],dataset:{},classList:{toggle(){},add(){}},isConnected:true,
@@ -13,7 +13,7 @@ function library(view='captions',media=[]){
  }
  for(const [,tag,id] of site('index.html').matchAll(/<(\w+)\b[^>]*\bid="([^"]+)"/g))nodes[id]=element(tag);
  nodes.profileSort.options=[{},{},{}];
- const window={LodaUI:{lang:'en',t:key=>key},addEventListener(){},
+ const window={IntersectionObserver,LodaUI:{lang:'en',t:key=>key},addEventListener(){},
   getSelection:()=>({selectAllChildren:node=>{window.selected=node.textContent;}})};
  const context=vm.createContext({window,URL,URLSearchParams,location:new URL('https://example.org/?view='+view),
   history:{replaceState(){}},document:{createElement:element,getElementById:id=>nodes[id]},
@@ -24,6 +24,64 @@ function library(view='captions',media=[]){
  vm.runInContext(site('app.js'),context);
  return {nodes,context,items,clipboard,buttons:i=>nodes.results.children[i].children.at(-1).children};
 }
+test('scrolling near the end appends one batch without replacing players and stops at the last item',()=>{
+ const media=Array.from({length:53},(_,i)=>({name:'Video '+i,category:'Video',video:true,url:i+'.mp4'}));
+ let observer;
+ class Observer{
+  constructor(notify){this.notify=notify;observer=this;}
+  observe(target){this.target=target;}
+  disconnect(){this.target=null;}
+ }
+ const {nodes}=library('videos',media,Observer);
+ const {results,more}=nodes,player=results.children[0].children[0];
+ assert.equal(observer.target,more);
+ observer.notify([{isIntersecting:false}]);
+ assert.equal(results.children.length,24);
+ observer.notify([{isIntersecting:true}]);
+ assert.equal(results.children.length,48);
+ assert.equal(results.children[0].children[0],player);
+ observer.notify([{isIntersecting:true}]);
+ assert.deepEqual(results.children.map(c=>c.children[0].src),media.map(m=>m.url));
+ assert.equal(more.hidden,true);
+ assert.equal(observer.target,null);
+});
+test('stale scroll notifications cannot extend a new search, sort or hidden library',()=>{
+ const media=Array.from({length:60},(_,i)=>({name:'Branch '+i,category:'Agency Profile',url:i+'.webp'}));
+ let observer;
+ class Observer{
+  constructor(notify){observer=()=>notify([{isIntersecting:true}]);}
+  observe(){}
+  disconnect(){}
+ }
+ const {nodes,context}=library('',media,Observer);
+ const stale=observer;
+ stale();
+ assert.equal(nodes.results.children.length,48);
+ nodes.query.value='Branch';nodes.query.oninput();
+ stale();
+ assert.equal(nodes.results.children.length,24);
+ observer();
+ assert.equal(nodes.results.children.length,48);
+ const beforeSort=observer;
+ nodes.profileSort.onchange();
+ beforeSort();
+ assert.equal(nodes.results.children.length,24);
+ context.sharedGalleryURL='https://example.org/gallery';
+ nodes.community.onclick();
+ observer();
+ assert.equal(nodes.results.children.length,24);
+});
+test('the manual button works without IntersectionObserver and resets with a filter',()=>{
+ const media=Array.from({length:49},(_,i)=>({name:'Poster '+i,category:'Content Poster',group:i<30?'L':'S',url:i+'.jpg'}));
+ const {nodes}=library('posters',media);
+ nodes.more.onclick();
+ assert.equal(nodes.results.children.length,48);
+ nodes.topics.children[1].onclick();
+ assert.equal(nodes.results.children.length,24);
+ nodes.more.onclick();
+ assert.equal(nodes.results.children.length,30);
+ assert.equal(nodes.more.hidden,true);
+});
 test('unrelated sync preserves video and tutorial players while moderation still applies',()=>{
  for(const [view,category] of [['videos','Video'],['tutorials','Video ការប្រើប្រាស់ APP LODA']]){
   const item={name:'Example',video:true,category,url:'media/test.mp4',file:'test.mp4'};
