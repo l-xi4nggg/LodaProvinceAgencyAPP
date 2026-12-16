@@ -7,12 +7,12 @@ const Collections = (() => {
     E:['បញ្ញើរហ័ស','Express','快递'],
     D:['ប្រូម៉ូសិន','Shopping deals','活动'],
     P:['ផលិតផល','Products','产品'],
-    zh:['ភាសាចិន','Chinese','中文版']
+    zh:['ផ្ទាំងផ្សាយភាសាចិន','Chinese posters','中文海报']
   };
   const poster='Content Poster', products='មុខទំនិញដែលអាចផុស';
   function sections(category){
     if(category==='Video')return ['all','L','S','P'];
-    if(category===poster)return ['all','L','S','E','P','zh'];
+    if(category===poster)return ['all','L','S','E','zh','P'];
     if(category==='all')return ['all','L','S','E','P'];
     return [];
   }
@@ -21,8 +21,9 @@ const Collections = (() => {
   }
   function posterTypes(group){
     if(group==='L')return ['all','packages','cod','other'];
-    if(group==='S')return ['all','price','deals','highlights','zh','other'];
-    if(group==='E')return ['all','price','zh','jkv','other'];
+    if(group==='S')return ['all','price','deals','highlights','other'];
+    if(group==='E')return ['all','price','jkv','other'];
+    if(group==='zh')return ['all','local','shopping','express','jkv'];
     return [];
   }
   // The old S collection mixed two services. Classify the artwork by stable code,
@@ -60,7 +61,17 @@ const Collections = (() => {
   function sharedPrice(item){
     return item.sharedPrice===true || (item.group==='S'&&sharedRates.has(item.code));
   }
-  function posterType(item){
+  function isExpress(item){
+    return item.group==='E'||expressRates.has(item.code)||expressOther.has(item.code);
+  }
+  function posterType(item,group){
+    // Chinese posters use one primary service even when a price is shared.
+    if(group==='zh'){
+      if(item.posterType==='jkv')return 'jkv';
+      if(item.group==='L')return 'local';
+      if(isExpress(item))return 'express';
+      return 'shopping';
+    }
     if(item.group==='L')return item.localType||'other';
     if(item.group==='D')return 'deals';
     if(sharedPrice(item))return 'price';
@@ -73,14 +84,12 @@ const Collections = (() => {
   }
   function matchesGroup(item,group,isPoster){
     if(group==='all')return true;
-    // The Chinese collection spans services and does not change their classifications.
     if(group==='zh')return isPoster&&languageOf(item)==='zh';
     if(!isPoster)return item.group===group;
     if(item.group==='D')return group==='S'||group==='D';
     if(item.group==='S'||item.group==='E'){
       if(sharedPrice(item))return group==='S'||group==='E';
-      const express=item.group==='E'||expressRates.has(item.code)||expressOther.has(item.code);
-      return group===(express?'E':'S');
+      return group===(isExpress(item)?'E':'S');
     }
     return group===(item.group||(item.category===products?'P':''));
   }
@@ -102,6 +111,8 @@ const Collections = (() => {
       if(category==='all'){
         if(!isPoster&&!m.video)return false;
       }else if(category===poster?!isPoster:m.category!==category)return false;
+      // Only the poster page separates Chinese art. Preserve the combined media view.
+      if(category===poster&&group!=='all'&&group!=='zh'&&languageOf(m)==='zh')return false;
       if(!matchesGroup(m,group,isPoster))return false;
       if(byCode)return clean(m.code)===q||clean(m.alias)===q;
       return !q||[m.code,m.alias,m.name,m.km,m.en,zhTitle(m)].some(s=>clean(s).includes(q));

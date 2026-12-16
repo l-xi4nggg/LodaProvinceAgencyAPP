@@ -50,13 +50,13 @@ function renderSort(){
  const common={default:t('sortDefault'),asc:t('sortAsc'),desc:t('sortDesc')};
  const label={km:'តម្រៀប',zh:'排序',en:'Sort'}[lang];
  control.setAttribute('aria-label',profiles?t('sortProfiles'):label+' · '+t(category));
- const chineseOnly=category===mediaViews.posters&&group==='zh';
+ const groupedPosters=category===mediaViews.posters&&group!=='all';
  const preferred=currentOrder()==='zh'?'zh':'km';
  const options=ordersByCategory.get(category).filter(value=>
-  !chineseOnly||!['km','zh'].includes(value)||value===preferred
+  !groupedPosters||!['km','zh'].includes(value)||value===preferred
  ).map(value=>{
   const key=profiles&&(value==='km'||value==='zh')?value+'Name':value;
-  const label=chineseOnly&&value===preferred?common.default:common[key]||sortLabels[key][lang];
+  const label=groupedPosters&&value===preferred?common.default:common[key]||sortLabels[key][lang];
   const option=el('option',label);
   option.value=value;
   return option;
@@ -71,28 +71,23 @@ const posterTypeLabels={
  price:{km:'តម្លៃ',en:'Prices',zh:'价格'},
  deals:{km:'ប្រូម៉ូសិន',en:'Promotions',zh:'活动'},
  highlights:{km:'ចំណុចពិសេស',en:'Highlights',zh:'突出点'},
- zh:{km:'ភាសាចិន',en:'Chinese',zh:'中文版'},
+ local:{km:'ក្នុងស្រុក',en:'Local',zh:'本土'},
+ shopping:{km:'ទិញអនឡាញ',en:'Shopping',zh:'网购'},
+ express:{km:'បញ្ញើរហ័ស',en:'Express',zh:'快递'},
  jkv:{km:'ជប៉ុន/កូរ៉េ/វៀតណាម',en:'JP/KR/VN',zh:'日韩越'},
  other:{km:'ផ្សេងៗ',en:'Other',zh:'其它'}
-};
-const noChinesePosters={
- km:'មិនទាន់មានផ្ទាំងផ្សព្វផ្សាយជាភាសាចិនក្នុងប្រភេទនេះទេ។',
- en:'No Chinese-language posters in this category yet.',
- zh:'这个分类暂时没有中文版海报。'
 };
 const requestedGroup=initialParams.get('group');
 const legacyDeals=initialView==='posters'&&requestedGroup==='D';
 const legacyNotices=initialView==='posters'&&requestedGroup==='L'&&initialParams.get('type')==='notices';
-// The first Chinese shopping posters advertised international forwarding.
-// Keep the old link useful until Shopping has Chinese artwork of its own.
-function hasShoppingChinese(media){
- return media.some(item=>!item.deleted&&item.category===mediaViews.posters&&item.group==='S'&&Collections.posterType(item)==='zh');
-}
-const legacyShoppingZh=initialView==='posters'&&requestedGroup==='S'&&initialParams.get('type')==='zh'&&!hasShoppingChinese(originalMedia);
-const initialGroup=legacyDeals?'S':legacyShoppingZh?'E':requestedGroup;
+// Old Shopping / Express > Chinese links lead to the matching Chinese service.
+const legacyChinese=initialView==='posters'&&initialParams.get('type')==='zh'&&
+ ['S','E'].includes(requestedGroup);
+const initialGroup=legacyDeals?'S':legacyChinese?'zh':requestedGroup;
 const groupedView=initialView==='posters'||initialView==='videos'||initialView==='all';
 let group=groupedView&&Collections.sections(mediaViews[initialView]).includes(initialGroup)?initialGroup:'all';
-const requestedType=legacyDeals?'deals':legacyNotices?'other':initialParams.get('type');
+const requestedType=legacyDeals?'deals':legacyNotices?'other':
+ legacyChinese?(requestedGroup==='S'?'shopping':'express'):initialParams.get('type');
 let selectedType=initialView==='posters'&&Collections.posterTypes(group).includes(requestedType)?requestedType:'all';
 const pageSize=24;
 let category=Object.hasOwn(mediaViews,initialView)?mediaViews[initialView]:'Agency Profile',limit=pageSize,liveMedia=originalMedia,overrides={},frameLoaded=false;
@@ -384,16 +379,17 @@ function filterPosters(items){
  panel.hidden=view!=='library'||category!==mediaViews.posters||!types.length;
  if(panel.hidden)return items;
  panel.dataset.group=group;
- panel.setAttribute('aria-label',group==='L'?t('posterTypes'):Collections.label(group,category,UI.lang)+' · '+t(category));
+ const name=Collections.label(group,category,UI.lang);
+ panel.setAttribute('aria-label',group==='L'?t('posterTypes'):group==='zh'?name:name+' · '+t(category));
  const buckets=new Map(types.map(key=>[key,key==='all'?items:[]]));
  for(const item of items){
-  const type=Collections.posterType(item);
+  const type=Collections.posterType(item,group);
   const bucket=type!=='all'&&buckets.has(type)?type:'other';
   buckets.get(bucket).push(item);
  }
  for(const [key,labels] of Object.entries(posterTypeLabels)){
   const id='local-'+key;
-  $(id).hidden=!buckets.has(key)||(group==='S'&&key==='zh'&&!hasShoppingChinese(liveMedia));
+  $(id).hidden=!buckets.has(key);
   if($(id).hidden)continue;
   $(id+'-label').textContent=labels[UI.lang];
   $(id+'-count').textContent=String(buckets.get(key).length);
@@ -442,7 +438,8 @@ function render(){
  $('results').classList.toggle('caption-list',captions);
  renderResults(items,captions?captionCard:card);
  $('status').textContent=items.length+' '+t('results');$('empty').hidden=!!items.length;
- if(items.length&&currentOrder()==='zh'&&category!==categories[0]&&!items.some(m=>Collections.languageOf(m)==='zh')){
+ if(items.length&&currentOrder()==='zh'&&category!==categories[0]&&
+    (category!==mediaViews.posters||group==='all')&&!items.some(m=>Collections.languageOf(m)==='zh')){
   const message={
    km:'មិនមានកំណែភាសាចិនក្នុងលទ្ធផលនេះទេ។ លទ្ធផលទាំងអស់នៅតែបង្ហាញ។',
    zh:'当前结果暂无中文版，仍显示全部匹配素材。',
@@ -450,7 +447,7 @@ function render(){
   };
   $('status').textContent+=' · '+message[UI.lang];
  }
- $('empty').textContent=selectedType==='zh'&&!query?noChinesePosters[UI.lang]:t('noResults');
+ $('empty').textContent=t('noResults');
  if(shared&&sharedGalleryURL){
   const url=new URL(sharedGalleryURL);
   url.searchParams.set('lang',UI.lang);url.searchParams.set('theme',UI.theme);
@@ -519,5 +516,5 @@ window.lodaCatalogUpdates=snapshot=>{
  if(snapshot.next)requestUpdates(snapshot.next);
 };
 function trackVisit(page){try{let session=sessionStorage.getItem('loda:visit');if(!session){session=crypto.randomUUID();sessionStorage.setItem('loda:visit',session);}const url=new URL(sharedGalleryURL);url.searchParams.set('mode','visit');url.searchParams.set('session',session);url.searchParams.set('event',crypto.randomUUID());url.searchParams.set('page',page);const beacon=el('script');beacon.src=url.href;beacon.onload=beacon.onerror=()=>beacon.remove();document.body.append(beacon);}catch(_){} }
-if(legacyDeals||legacyNotices||legacyShoppingZh)updateLibraryURL();
+if(legacyDeals||legacyNotices||legacyChinese)updateLibraryURL();
 render();requestUpdates();trackVisit(view==='shared'?'gallery':view);
