@@ -556,3 +556,16 @@ test('clipboard denial selects the full caption and a delayed response cannot re
  assert.equal(nodes.captionBody.textContent,items[1].text);
  assert.equal(nodes.captionHelp.textContent,'');
 });
+test('the Chinese guide stays first in tutorials without bypassing search or hidden items',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const guide=media.find(m=>m.code==='V85');
+ const others=Array.from(media).filter(m=>m.category===guide.category&&m!==guide);
+ const {nodes}=library('tutorials',[...others,guide]);
+ const sources=()=>nodes.results.children.map(card=>card.children[0].src);
+ assert.deepEqual(sources(),[guide.url,...others.map(m=>m.url)]);
+ nodes.query.value=others[0].code;nodes.query.oninput();
+ assert.deepEqual(sources(),[others[0].url]);
+ const hidden=library('tutorials',[{...guide,deleted:true},...others]);
+ assert.deepEqual(hidden.nodes.results.children.map(card=>card.children[0].src),others.map(m=>m.url));
+ assert.equal(library('videos',[guide]).nodes.results.children.length,0);
+});

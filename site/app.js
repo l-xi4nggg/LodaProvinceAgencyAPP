@@ -375,6 +375,7 @@ function render(){
  if(captions)items=findCaptions(query);
  else if(category===categories[0])items=BranchData.sortProfiles(BranchData.profileResults(visible,profileIndex,query),profileIndex,sort.value);
  else items=Collections.select(liveMedia,category,group,query);
+ if(category===mediaViews.tutorials)items.sort((a,b)=>Number(b.pinnedTutorial===true)-Number(a.pinnedTutorial===true));
  items=filterPosters(items);
  // Navigate the complete filtered set, including cards not yet rendered.
  filteredImages=captions?[]:items.filter(item=>!item.video);
