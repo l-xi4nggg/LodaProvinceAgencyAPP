@@ -3,19 +3,82 @@ const Collections = (() => {
   const labels = {
     all:['ALL','ALL','全部'],
     L:['ក្នុងស្រុក','Local delivery','本土'],
-    S:['ទិញអនឡាញ / ដឹកជញ្ជូន','Shopping / Shipping','网购 / 快递'],
-    shopping:['ទិញអនឡាញ','Online shopping','网购'],
+    S:['ទិញអនឡាញ','Online shopping','网购'],
+    E:['បញ្ញើរហ័ស','Express','快递'],
     D:['ប្រូម៉ូសិន','Shopping deals','活动'],
     P:['ផលិតផល','Products','产品']
   };
   const poster='Content Poster', products='មុខទំនិញដែលអាចផុស';
   function sections(category){
     if(category==='Video')return ['all','L','S','P'];
-    if(category===poster||category==='all')return ['all','L','S','D','P'];
+    if(category===poster||category==='all')return ['all','L','S','E','P'];
     return [];
   }
   function label(key,category,lang){
-    return labels[category==='Video'&&key==='S'?'shopping':key][lang==='zh'?2:lang==='en'?1:0];
+    return labels[key][lang==='zh'?2:lang==='en'?1:0];
+  }
+  function posterTypes(group){
+    if(group==='L')return ['all','packages','cod','other'];
+    if(group==='S')return ['all','price','deals','highlights','zh','other'];
+    if(group==='E')return ['all','price','zh','other'];
+    return [];
+  }
+  // The old S collection mixed two services. Classify the artwork by stable code,
+  // independently of translated titles, aliases and the order of catalog updates.
+  const sharedRates=new Set([
+    'B29','D17','D80','D81','D82','D83','D84','D85','D86','D87','D88','D89',
+    'D90','D91','D92','D93','D94','D95','D96','D97','D98',
+    'E49','E51','E57'
+  ]);
+  // On E92–E96 the shipping fee is secondary to the online purchase offer.
+  const shoppingRates=new Set(['C08','C23','C24','C25','C26','E92','E93','E94','E95','E96']);
+  const expressRates=new Set([
+    'A24','A25','A26','A27','A29','A35','A36','A37','A38','A39','A49','A50','A51','A52','A53','A69','A70',
+    'B03','B23','B25','B26','B51','C11','C63','E86','Poster 72','Poster 74'
+  ]);
+  const expressOther=new Set([
+    'A28','A30','A41','A43','A44','A45','A46','A47','A48','A67',
+    'B24','B67','B68','B69','B71','B83','B84','B92','B93','B98','B99',
+    'C01','C29','C34','C64','C65','C66','C67','C68','C69','C70','C71','C72','C73','C74','C75',
+    'C76','C77','C78','C79','C80','C81','C82','C83','C84','C85','C86','C87',
+    'D10','D11','E76','E80','E85','E98','Poster 71'
+  ]);
+  const highlights=new Set([
+    'A85','A96','A97','A98','B06','B19','B20','B21','B22','B30','B31','B56','B81','B82','B89','B91','B95','B97',
+    'Poster 34','Poster 36','Poster 37','Poster 38','Poster 39','Poster 40','Poster 68','Poster 70',
+    'C09','C19','C20','C21','C22','C27','C88','C89','C90','C91','C92','C93','C94',
+    'D13','D14','D15','D18','D19','D21','D22','D23','D24','D25','D26','D27','D28','D29',
+    'D30','D31','D32','D33','D34','D35','D36','D37','D38','D39','D40','D41','D42','D43','D44',
+    'D45','D46','D47','D48','D49','D50','D51','D52','D53','D54','D55','D56','D57','D58','D59','D60','D99',
+    'E01','E02','E03','E04','E05','E06','E07','E08','E09','E10','E11','E12','E13','E14','E15',
+    'E16','E17','E18','E19','E20','E21','E22','E23','E24','E25','E26','E27','E28','E29','E30',
+    'E31','E32','E33','E34','E35','E36','E39','E46','E47','E48','E52','E53','E55','E56','E58','E59'
+  ]);
+  // New records can set group S/E, posterType and sharedPrice directly.
+  function sharedPrice(item){
+    return item.sharedPrice===true || (item.group==='S'&&sharedRates.has(item.code));
+  }
+  function posterType(item){
+    if(item.group==='L')return item.localType||'other';
+    if(item.group==='D')return 'deals';
+    if(sharedPrice(item))return 'price';
+    if(item.posterType)return item.posterType;
+    if(item.group==='S'){
+      if(expressRates.has(item.code)||shoppingRates.has(item.code))return 'price';
+      if(highlights.has(item.code))return 'highlights';
+    }
+    return 'other';
+  }
+  function matchesGroup(item,group,isPoster){
+    if(group==='all')return true;
+    if(!isPoster)return item.group===group;
+    if(item.group==='D')return group==='S'||group==='D';
+    if(item.group==='S'||item.group==='E'){
+      if(sharedPrice(item))return group==='S'||group==='E';
+      const express=item.group==='E'||expressRates.has(item.code)||expressOther.has(item.code);
+      return group===(express?'E':'S');
+    }
+    return group===(item.group||(item.category===products?'P':''));
   }
   function translatedName(item,lang){
     return lang==='zh'?zhTitle(item):lang==='en'?item.en:item.km;
@@ -35,11 +98,11 @@ const Collections = (() => {
       if(category==='all'){
         if(!isPoster&&!m.video)return false;
       }else if(category===poster?!isPoster:m.category!==category)return false;
-      if(group!=='all'&&group!==(m.group||(m.category===products?'P':'')))return false;
+      if(!matchesGroup(m,group,isPoster))return false;
       if(byCode)return clean(m.code)===q||clean(m.alias)===q;
       return !q||[m.code,m.alias,m.name,m.km,m.en,zhTitle(m)].some(s=>clean(s).includes(q));
     });
   }
-  return {sections,label,title,translatedName,select};
+  return {sections,label,title,translatedName,select,posterTypes,posterType};
 })();
 if(typeof module!=='undefined')module.exports=Collections;

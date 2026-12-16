@@ -75,27 +75,31 @@
 #localTypes button[aria-pressed=true] .type-count{background:var(--accent);color:var(--accentText)}
 /* Counts are visible in the filters. Keep the live status for screen readers. */
 #localTypes:not([hidden]) ~ #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
-@media(max-width:680px){
+@media(max-width:960px){
  #localTypes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:2px;margin-bottom:14px}
+ #localTypes[data-group="S"]{grid-template-columns:repeat(6,minmax(0,1fr))}
  #localTypes button{display:grid;grid-template-columns:auto auto;justify-content:center;gap:3px 5px;min-width:0;padding:7px 1px;font-size:13px}
  #localTypes button span:first-of-type{grid-row:2;grid-column:1/-1;overflow-wrap:anywhere}
  #localTypes svg{width:16px;height:16px}
  #localTypes .type-count{font-size:11px;line-height:18px;padding:0 4px;min-width:21px}
 }
+@media(max-width:600px){
+ #localTypes[data-group="S"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 .video-card>video{height:310px;background:#131916}
 @media(max-width:600px){.topics button{padding:6px 10px}.video-card>video{height:360px}}
 @media(max-width:500px){
- #topics:has([data-group="D"]){gap:4px}
- #topics:has([data-group="D"]) button{min-height:40px;padding-inline:6px}
+ #topics:has([data-group="E"]){gap:4px}
+ #topics:has([data-group="E"]) button{min-height:40px;padding-inline:6px}
 }
 @media(min-width:360px) and (max-width:389px){
- html[lang=km] #topics:has([data-group="D"]) button{font-size:12.5px;padding-inline:5px}
+ html[lang=km] #topics:has([data-group="E"]) button{font-size:12.5px;padding-inline:5px}
 }
 @media(max-width:455px){
- html[lang=en] #topics:has([data-group="D"]){display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
- html[lang=en] #topics:has([data-group="D"]) button{grid-column:span 6;padding-inline:3px}
- html[lang=en] #topics:has([data-group="D"]) [data-group="all"]{grid-column:span 2}
- html[lang=en] #topics:has([data-group="D"]) [data-group="L"]{grid-column:span 4}
+ html[lang=en] #topics:has([data-group="E"]){display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+ html[lang=en] #topics:has([data-group="E"]) button{grid-column:span 6;padding-inline:3px}
+ html[lang=en] #topics:has([data-group="E"]) [data-group="all"]{grid-column:span 2}
+ html[lang=en] #topics:has([data-group="E"]) [data-group="L"]{grid-column:span 4}
 }
 
 .caption-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}

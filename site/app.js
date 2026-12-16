@@ -8,16 +8,28 @@ const initialView=initialParams.get('view');
 if(initialView==='directory')location.replace(new URL('map/',location.href));
 let view=initialView==='shared'?'shared':'library';
 const mediaViews={all:'all',posters:'Content Poster',videos:'Video',tutorials:categories[3],captions:'Caption'};
-const localTypes={
- all:{km:'ទាំងអស់',en:'All local',zh:'全部'},
+const posterTypeLabels={
+ all:{km:'ទាំងអស់',en:'All',zh:'全部'},
  packages:{km:'កញ្ចប់សេវា',en:'Packages',zh:'套餐'},
  cod:{km:'COD',en:'COD',zh:'COD'},
+ price:{km:'តម្លៃ',en:'Prices',zh:'价格'},
+ deals:{km:'ប្រូម៉ូសិន',en:'Promotions',zh:'活动'},
+ highlights:{km:'ចំណុចពិសេស',en:'Highlights',zh:'突出点'},
+ zh:{km:'ភាសាចិន',en:'Chinese',zh:'中文版'},
  other:{km:'ផ្សេងៗ',en:'Other',zh:'其它'}
 };
+const noChinesePosters={
+ km:'មិនទាន់មានផ្ទាំងផ្សព្វផ្សាយជាភាសាចិនក្នុងប្រភេទនេះទេ។',
+ en:'No Chinese-language posters in this category yet.',
+ zh:'这个分类暂时没有中文版海报。'
+};
 const requestedGroup=initialParams.get('group');
-let group=initialView==='posters'&&Collections.sections(mediaViews.posters).includes(requestedGroup)?requestedGroup:'all';
-const requestedType=initialParams.get('type')==='notices'?'other':initialParams.get('type');
-let localType=group==='L'&&Object.hasOwn(localTypes,requestedType)?requestedType:'all';
+const legacyDeals=initialView==='posters'&&requestedGroup==='D';
+const legacyNotices=initialView==='posters'&&requestedGroup==='L'&&initialParams.get('type')==='notices';
+const initialGroup=legacyDeals?'S':requestedGroup;
+let group=initialView==='posters'&&Collections.sections(mediaViews.posters).includes(initialGroup)?initialGroup:'all';
+const requestedType=legacyDeals?'deals':legacyNotices?'other':initialParams.get('type');
+let selectedType=Collections.posterTypes(group).includes(requestedType)?requestedType:'all';
 const pageSize=24;
 let category=Object.hasOwn(mediaViews,initialView)?mediaViews[initialView]:'Agency Profile',limit=pageSize,liveMedia=originalMedia,overrides={},frameLoaded=false;
 const norm=value=>String(value||'').normalize('NFC').replace(/[\s\u200b]+/g,'').toLowerCase();
@@ -160,34 +172,37 @@ function updateLibraryURL(){
  const url=new URL(location.href);
  const param=Object.keys(mediaViews).find(k=>mediaViews[k]===category);
  if(param)url.searchParams.set('view',param);else url.searchParams.delete('view');
- const local=category===mediaViews.posters&&group==='L';
  if(category===mediaViews.posters&&group!=='all')url.searchParams.set('group',group);else url.searchParams.delete('group');
- if(local&&localType!=='all')url.searchParams.set('type',localType);else url.searchParams.delete('type');
+ if(category===mediaViews.posters&&selectedType!=='all')url.searchParams.set('type',selectedType);else url.searchParams.delete('type');
  history.replaceState(null,'',url);
 }
-for(const key of Object.keys(localTypes)){
+for(const key of Object.keys(posterTypeLabels)){
  $('local-'+key).onclick=()=>{
-  localType=key;limit=pageSize;updateLibraryURL();render();
+  selectedType=key;limit=pageSize;updateLibraryURL();render();
  };
 }
-function filterLocalPosters(items){
+function filterPosters(items){
  const panel=$('localTypes');
- panel.hidden=view!=='library'||category!==mediaViews.posters||group!=='L';
+ const types=Collections.posterTypes(group);
+ panel.hidden=view!=='library'||category!==mediaViews.posters||!types.length;
  if(panel.hidden)return items;
- panel.setAttribute('aria-label',t('posterTypes'));
- // A poster belongs to one topic only. Untagged local deliveries are still discoverable.
- const buckets={all:items,packages:[],cod:[],other:[]};
+ panel.dataset.group=group;
+ panel.setAttribute('aria-label',group==='L'?t('posterTypes'):Collections.label(group,category,UI.lang)+' · '+t(category));
+ const buckets=new Map(types.map(key=>[key,key==='all'?items:[]]));
  for(const item of items){
-  const type=item.localType;
-  buckets[type==='packages'||type==='cod'?type:'other'].push(item);
+  const type=Collections.posterType(item);
+  const bucket=type!=='all'&&buckets.has(type)?type:'other';
+  buckets.get(bucket).push(item);
  }
- for(const [key,labels] of Object.entries(localTypes)){
+ for(const [key,labels] of Object.entries(posterTypeLabels)){
   const id='local-'+key;
+  $(id).hidden=!buckets.has(key);
+  if($(id).hidden)continue;
   $(id+'-label').textContent=labels[UI.lang];
-  $(id+'-count').textContent=String(buckets[key].length);
-  $(id).setAttribute('aria-pressed',String(key===localType));
+  $(id+'-count').textContent=String(buckets.get(key).length);
+  $(id).setAttribute('aria-pressed',String(key===selectedType));
  }
- return buckets[localType];
+ return buckets.get(selectedType);
 }
 function render(){
  backTop.title=t('backTop');
@@ -209,14 +224,14 @@ function render(){
  const labels=['sortDefault','sortAsc','sortDesc'].map(t);
  labels.forEach((label,i)=>sort.options[i].textContent=label);
  $('filters').replaceChildren(...categories.map(key=>{const node=actionButton(t(key),()=>{
-   category=key;group='all';localType='all';limit=pageSize;$('query').value='';
+   category=key;group='all';selectedType='all';limit=pageSize;$('query').value='';
    updateLibraryURL();render();
  });node.setAttribute('aria-pressed',String(category===key));return node;}));
  const topics=Collections.sections(category);
  $('topics').hidden=!topics.length;
  $('topics').replaceChildren(...topics.map(key=>{
    const button=actionButton(Collections.label(key,category,UI.lang),()=>{
-    group=key;localType='all';limit=pageSize;updateLibraryURL();render();
+    group=key;selectedType='all';limit=pageSize;updateLibraryURL();render();
    });
    button.setAttribute('aria-pressed',String(group===key));
    button.dataset.group=key;
@@ -227,10 +242,11 @@ function render(){
  if(captions)items=findCaptions(query);
  else if(category===categories[0])items=BranchData.sortProfiles(BranchData.profileResults(visible,profileIndex,query),profileIndex,sort.value);
  else items=Collections.select(liveMedia,category,group,query);
- items=filterLocalPosters(items);
+ items=filterPosters(items);
  $('results').classList.toggle('caption-list',captions);
  renderResults(items,captions?captionCard:card);
  $('status').textContent=items.length+' '+t('results');$('empty').hidden=!!items.length;
+ $('empty').textContent=selectedType==='zh'&&!query?noChinesePosters[UI.lang]:t('noResults');
  if(shared&&sharedGalleryURL){
   const url=new URL(sharedGalleryURL);
   url.searchParams.set('lang',UI.lang);url.searchParams.set('theme',UI.theme);
@@ -291,5 +307,5 @@ window.lodaCatalogUpdates=snapshot=>{
  if(snapshot.next)requestUpdates(snapshot.next);
 };
 function trackVisit(page){try{let session=sessionStorage.getItem('loda:visit');if(!session){session=crypto.randomUUID();sessionStorage.setItem('loda:visit',session);}const url=new URL(sharedGalleryURL);url.searchParams.set('mode','visit');url.searchParams.set('session',session);url.searchParams.set('event',crypto.randomUUID());url.searchParams.set('page',page);const beacon=el('script');beacon.src=url.href;beacon.onload=beacon.onerror=()=>beacon.remove();document.body.append(beacon);}catch(_){} }
-if(group==='L'&&initialParams.get('type')==='notices')updateLibraryURL();
+if(legacyDeals||legacyNotices)updateLibraryURL();
 render();requestUpdates();trackVisit(view==='shared'?'gallery':view);

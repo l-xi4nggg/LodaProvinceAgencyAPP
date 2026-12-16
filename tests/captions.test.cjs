@@ -8,7 +8,7 @@ function library(view='captions',media=[],IntersectionObserver){
  const nodes={},clipboard=[];
  function element(tag){
   return {tag,value:'',children:[],dataset:{},classList:{toggle(){},add(){}},isConnected:true,
-   setAttribute(){},focus(){},showModal(){this.open=true;},close(){this.open=false;},
+   setAttribute(key,value){this[key]=value;},focus(){},showModal(){this.open=true;},close(){this.open=false;},
    append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;}};
  }
  for(const [,tag,id] of site('index.html').matchAll(/<(\w+)\b[^>]*\bid="([^"]+)"/g))nodes[id]=element(tag);
@@ -16,7 +16,7 @@ function library(view='captions',media=[],IntersectionObserver){
  const window={IntersectionObserver,LodaUI:{lang:'en',t:key=>window.LodaUI.labels?.[key]||key},addEventListener(event,fn){this[event]=fn;},
   getSelection:()=>({selectAllChildren:node=>{window.selected=node.textContent;}})};
  const context=vm.createContext({window,URL,URLSearchParams,location:new URL('https://example.org/?view='+view),
-  history:{replaceState(){}},document:{createElement:element,getElementById:id=>nodes[id]},
+  history:{replaceState(state,title,url){context.location.href=url.href;}},document:{createElement:element,getElementById:id=>nodes[id]},
   catalog:{media,branches:[]},sharedGalleryURL:'',BranchData:require('../site/branch-data.js'),
   Collections:require('../site/collections.js'),setTimeout(){},clearTimeout(){},
   navigator:{clipboard:{writeText:async text=>clipboard.push(text)}}});
@@ -83,7 +83,8 @@ test('each local poster appears once across Packages, COD and Other',()=>{
  assert.equal(new Set(titles()).size,local.length);
  assert.deepEqual(seen.sort(),titles().sort());
  nodes['local-cod'].onclick();
- pick('S');assert.equal(nodes.localTypes.hidden,true);
+ pick('S');assert.equal(nodes['local-cod'].hidden,true);
+ assert.equal(nodes['local-deals'].hidden,false);
  pick('L');assert.equal(nodes.status.textContent,local.length+' results');
  nodes.filters.children[2].onclick();pick('L');
  assert.equal(nodes.localTypes.hidden,true);
@@ -103,11 +104,11 @@ test('local package offers stay out of COD even when their artwork mentions COD'
  nodes.query.value='F03';nodes.query.oninput();
  assert.equal(nodes.results.children.length,1);
 });
-test('international shopping posters appear in Shopping / Shipping and never in Local or Other',()=>{
+test('international shopping posters appear in Shopping and never in Local or its Other tab',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  const shopping=library('posters&group=S',media).nodes;
  const local=library('posters&group=L&type=other',media).nodes;
- assert.equal(shopping.localTypes.hidden,true);
+ assert.equal(shopping.localTypes.hidden,false);
  for(const code of ['B29','B56','B57','B81','B82']){
   shopping.query.value=local.query.value=code;
   shopping.query.oninput();local.query.oninput();
@@ -125,6 +126,69 @@ test('international shopping posters appear in Shopping / Shipping and never in 
    if(code==='B29')assert.match(name,/\$0\.17/);
   }
  }
+});
+test('old promotions URL opens Shopping > Promotions and subtype links survive filtering and language changes',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&group=D&lang=km',media);
+ const params=context.location.searchParams;
+ const button=g=>nodes.topics.children.find(b=>b.dataset.group===g);
+ assert.equal(button('D'),undefined);
+ assert.equal(button('S')['aria-pressed'],'true');
+ assert.equal(nodes['local-deals']['aria-pressed'],'true');
+ assert.equal(params.get('group'),'S');
+ assert.equal(params.get('type'),'deals');
+ assert.equal(params.get('lang'),'km');
+ const deals=media.filter(item=>item.group==='D'&&!item.video);
+ assert.equal(nodes.status.textContent,deals.length+' results');
+ while(!nodes.more.hidden)nodes.more.onclick();
+ assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent),Array.from(deals,m=>context.Collections.title(m,'en')));
+ nodes['local-price'].onclick();
+ assert.equal(params.get('type'),'price');
+ nodes.query.value='D80';nodes.query.oninput();
+ assert.equal(nodes['local-price-count'].textContent,'1');
+ assert.equal(nodes['local-deals-count'].textContent,'0');
+ button('E').onclick();
+ assert.equal(params.has('type'),false);
+ assert.equal(params.get('group'),'E');
+ assert.equal(nodes['local-deals'].hidden,true);
+ assert.equal(nodes['local-highlights'].hidden,true);
+ nodes['local-price'].onclick();
+ assert.equal(nodes.results.children.length,1);
+ nodes.query.value='';nodes.query.oninput();
+ nodes['local-zh'].onclick();
+ for(const [lang,price,zh] of [['km','តម្លៃ','ភាសាចិន'],['zh','价格','中文版'],['en','Prices','Chinese']]){
+  context.window.LodaUI.lang=lang;context.window['loda:preferences']();
+  assert.equal(nodes['local-price-label'].textContent,price);
+  assert.equal(nodes['local-zh-label'].textContent,zh);
+  assert.equal(nodes['local-zh']['aria-pressed'],'true');
+  assert.equal(nodes['local-zh-count'].textContent,'19');
+  assert.equal(nodes.empty.hidden,true);
+  assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent.slice(0,3)),
+    ['F95','F96','F97','F99',...Array.from({length:12},(_,n)=>'G'+String(n+1).padStart(2,'0')),'F09','F10','F11']);
+ }
+ button('S').onclick();
+ nodes['local-zh'].onclick();
+ assert.equal(nodes['local-zh-count'].textContent,'1');
+ assert.equal(nodes.results.children[0].children[1].textContent.slice(0,3),'F98');
+ nodes.query.value='G01';nodes.query.oninput();
+ assert.equal(nodes.empty.hidden,false);
+ nodes.query.value='';nodes.query.oninput();
+ button('all').onclick();
+ assert.equal(params.has('group'),false);
+ assert.equal(params.has('type'),false);
+ assert.equal(nodes.localTypes.hidden,true);
+});
+test('new posters use explicit language and rate metadata and ignore unrelated type links',()=>{
+ const media=['S','E'].map(group=>({name:group,category:'Content Poster',url:group+'.jpg',group,posterType:'zh'}));
+ media.push({name:'Rate',category:'Content Poster',url:'rate.jpg',group:'E',sharedPrice:true});
+ for(const group of ['S','E']){
+  const {nodes}=library('posters&group='+group+'&type=zh',media);
+  assert.equal(nodes.results.children.length,1);
+  assert.equal(nodes.results.children[0].children[1].textContent,group);
+  assert.equal(nodes['local-price-count'].textContent,'1');
+  assert.equal(nodes['local-all-count'].textContent,'2');
+ }
+ assert.equal(library('posters&group=E&type=deals',media).nodes.results.children.length,2);
 });
 test('Other includes untagged local posters, accepts old notice links and respects search',()=>{
  const media=[{code:'X01',name:'New poster',category:'Content Poster',group:'L',url:'x.jpg'},

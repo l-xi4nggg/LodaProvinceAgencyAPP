@@ -5,9 +5,9 @@ const lib=require('../site/collections.js');
 const root=path.join(__dirname,'../site');
 const media=vm.runInNewContext(fs.readFileSync(path.join(root,'data.js'),'utf8')+';catalog.media');
 const additions=media.filter(x=>x.url.startsWith('media/content/'));
-test('all 559 source codes find their file including exact duplicates',()=>{
-  assert.equal(additions.length,556);
-  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',8],['V',56]]){
+test('all 662 source codes find their file including exact duplicates',()=>{
+  assert.equal(additions.length,659);
+  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',99],['G',12],['V',56]]){
     for(let i=1;i<=count;i++){
       const code=prefix+String(i).padStart(2,'0');
       const items=lib.select(media,'all','all',code);
@@ -38,20 +38,87 @@ test('Chinese search and titles preserve original codes and aliases',()=>{
   assert.ok(lib.select(media,'Content Poster','L',name).includes(item));
   assert.match(lib.title(lib.select(media,'all','all','A86')[0],'zh'),/^A40 \/ A86 · /);
   assert.equal(lib.label('S','Video','zh'),'网购');
-  assert.equal(lib.label('S','Content Poster','zh'),'网购 / 快递');
+  assert.equal(lib.label('S','Content Poster','zh'),'网购');
+  assert.equal(lib.label('E','Content Poster','zh'),'快递');
 });
-test('poster and video groups are disjoint and complete',()=>{
+test('every poster appears once in All and only mixed shopping rates appear in two groups',()=>{
+  assert.deepEqual(lib.sections('Content Poster'),['all','L','S','E','P']);
+  assert.deepEqual(lib.sections('Video'),['all','L','S','P']);
   for(const category of ['Content Poster','Video','all']){
     const all=lib.select(media,category,'all','');
-    const groups=lib.sections(category).slice(1).flatMap(g=>lib.select(media,category,g,''));
-    assert.equal(groups.length,all.length);
-    assert.equal(new Set(groups).size,all.length);
+    const groups=lib.sections(category).slice(1).map(g=>lib.select(media,category,g,''));
+    assert.equal(new Set(all.map(item=>item.url)).size,all.length);
+    for(const group of groups)assert.equal(new Set(group).size,group.length);
+    assert.deepEqual(new Set(groups.flat()),new Set(all));
+    if(category==='Video')assert.equal(groups.flat().length,all.length);
+    else{
+      const shared=groups[1].filter(item=>groups[2].includes(item));
+      assert.equal(groups.flat().length-all.length,shared.length);
+      assert.ok(shared.every(item=>!item.video&&lib.posterType(item)==='price'));
+      assert.deepEqual(Array.from(shared,x=>x.code).sort(),[
+        'B29','D17',...Array.from({length:19},(_,i)=>'D'+(80+i)),
+        'E49','E51','E57'
+      ]);
+    }
     if(category!=='all')assert.ok(all.every(x=>x.video===(category==='Video')));
   }
   assert.ok(lib.select(media,'all','D','').every(x=>!x.video));
   assert.equal(lib.select(media,'Content Poster','D','A01').length,0);
   assert.equal(lib.select(media,'Video','P','V07').length,1);
   assert.equal(lib.select(media,'all','all','A86')[0].code,'A40');
+});
+test('shopping and express separate parcel rates, buying fees and feature posters',()=>{
+  const find=(g,code)=>lib.select(media,'Content Poster',g,code);
+  for(const [code,group,type] of [['A24','E','price'],['E86','E','price'],['C64','E','other'],
+    ['C23','S','price'],['E01','S','highlights'],['B81','S','highlights'],['A86','S','other']]){
+    assert.equal(find(group,code).length,1,code);
+    assert.equal(lib.posterType(find(group,code)[0]),type,code);
+    assert.equal(find(group==='S'?'E':'S',code).length,0,code);
+  }
+  const campaigns=media.filter(item=>item.group==='D'&&!item.video);
+  assert.deepEqual(find('S','').filter(item=>lib.posterType(item)==='deals'),campaigns);
+  assert.deepEqual(find('D',''),campaigns);
+  assert.deepEqual(new Set([...find('S',''),...find('E','')]),
+    new Set(media.filter(item=>!item.video&&['S','D','E'].includes(item.group))));
+});
+
+test('online purchase offers stay out of Express even with a shipping fee in the fine print',()=>{
+  for(const code of ['E92','E93','E94','E95','E96']){
+    const found=lib.select(media,'Content Poster','S',code);
+    assert.equal(found.length,1,code);
+    assert.equal(lib.posterType(found[0]),'price',code);
+    assert.equal(lib.select(media,'Content Poster','E',code).length,0,code);
+  }
+});
+
+test('international freight artwork is searchable in three languages and grouped by its actual content',()=>{
+  for(let n=9;n<=92;n++){
+    const code='F'+String(n).padStart(2,'0');
+    const [item]=lib.select(media,'Content Poster','E',code);
+    assert.equal(item.code,code);
+    assert.equal(lib.select(media,'Content Poster','S',code).length,0);
+    assert.equal(lib.posterType(item),n<=11?'zh':n===20||n>=69?'other':'price',code);
+    for(const lang of ['km','en','zh']){
+      const title=lib.translatedName(item,lang);
+      assert.match(title,lang==='km'?/\p{Script=Khmer}/u:lang==='zh'?/\p{Script=Han}/u:/[A-Za-z]/);
+      assert.ok(lib.select(media,'Content Poster','E',title).includes(item),code);
+    }
+  }
+});
+
+test('Chinese artwork follows its service, including the F99 to G01 rollover',()=>{
+  for(const code of ['F93','F94','F95','F96','F97','F98','F99',...Array.from({length:12},(_,n)=>'G'+String(n+1).padStart(2,'0'))]){
+    const group=['F93','F94'].includes(code)?'L':code==='F98'?'S':'E';
+    const [item]=lib.select(media,'Content Poster',group,code);
+    assert.equal(item.code,code);
+    assert.equal(lib.posterType(item),group==='L'?'other':'zh');
+    for(const lang of ['km','en','zh']){
+      const name=lib.translatedName(item,lang);
+      assert.match(name,lang==='km'?/\p{Script=Khmer}/u:lang==='zh'?/\p{Script=Han}/u:/[A-Za-z]/);
+      assert.ok(lib.select(media,'Content Poster',group,name).includes(item));
+    }
+  }
+  for(const code of ['F95','F96'])assert.match(lib.select(media,'Content Poster','E',code)[0].zh,/\$0\.14\/件/);
 });
 
 test('V56 shipping payment guide belongs to App tutorials only',()=>{
