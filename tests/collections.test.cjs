@@ -5,9 +5,9 @@ const lib=require('../site/collections.js');
 const root=path.join(__dirname,'../site');
 const media=vm.runInNewContext(fs.readFileSync(path.join(root,'data.js'),'utf8')+';catalog.media');
 const additions=media.filter(x=>x.url.startsWith('media/content/'));
-test('all 724 source codes find their file including exact duplicates',()=>{
-  assert.equal(additions.length,721);
-  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',99],['G',45],['V',85]]){
+test('all 824 source codes find their file including exact duplicates',()=>{
+  assert.equal(additions.length,821);
+  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',99],['G',99],['H',46],['V',85]]){
     for(let i=1;i<=count;i++){
       const code=prefix+String(i).padStart(2,'0');
       const items=lib.select(media,'all','all',code);
@@ -57,7 +57,7 @@ test('every poster appears once in All and only mixed shopping rates appear in t
       assert.ok(shared.every(item=>!item.video&&lib.posterType(item)==='price'));
       assert.deepEqual(Array.from(shared,x=>x.code).sort(),[
         'B29','D17',...Array.from({length:19},(_,i)=>'D'+(80+i)),
-        'E49','E51','E57'
+        'E49','E51','E57','G51','G55'
       ]);
     }
     if(category!=='all')assert.ok(all.every(x=>x.video===(category==='Video')));
@@ -162,5 +162,32 @@ test('V77–V84 appear once in App tutorials and stay out of regular videos',()=
     assert.equal(guide.poster,'media/content/'+code+'.jpg');
     assert.equal(lib.select(media,'Video','all',code).length,0);
     for(const lang of ['km','en','zh'])assert.equal(lib.title(guide,lang),code+' · '+guide[lang]);
+  }
+});
+
+test('100 new vertical posters follow their service, preserve translated prices and use consecutive codes across G99',()=>{
+  const posters=lib.select(media,'Content Poster','all','');
+  assert.equal(posters.length,794);
+  assert.equal(posters.filter(m=>m.artworkLang==='zh').length,155);
+  for(let i=0;i<100;i++){
+    const code=i<54?'G'+(46+i):'H'+String(i-53).padStart(2,'0');
+    const [m]=lib.select(media,'Content Poster','all',code);
+    assert.equal(m.code,code);
+    assert.equal(m.artworkLang,'zh');
+    assert.match(m.file,/_9x16\.jpg$/);
+    assert.equal(m.url,'media/content/'+code+'.jpg');
+    assert.equal(m.thumbnail,'media/content/thumbs/'+code+'.webp');
+    const n=512+i;
+    const expected=n<=521||n===607?[n===517||n===521?'SE':'S',n===517||n===521?'price':'zh']:
+      n<=531?['S','deals']:n>=562&&n<=601?['E','jkv']:['L',n>=542&&n<=551||n===603?'cod':'other'];
+    assert.equal(['L','S','E','P'].filter(group=>lib.select([m],'Content Poster',group,'').length).join(''),expected[0],code);
+    assert.equal(lib.posterType(m),expected[1],code);
+    if(expected[0]==='SE')assert.match(m.zh,/\$0\.17/);
+    for(const lang of ['km','en','zh']){
+      const label=lib.translatedName(m,lang);
+      assert.match(label,lang==='km'?/\p{Script=Khmer}/u:lang==='zh'?/\p{Script=Han}/u:/[A-Za-z]/);
+      assert.ok(lib.select([m],'Content Poster','all',label).includes(m));
+      assert.deepEqual(label.match(/\$\d+(?:\.\d+)?/g),m.en.match(/\$\d+(?:\.\d+)?/g));
+    }
   }
 });

@@ -209,7 +209,7 @@ test('switching language translates catalog errors and retry progress without st
 });
 test('each local poster appears once across Packages, COD and Other',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- const local=media.filter(m=>m.category==='Content Poster'&&m.group==='L');
+ const local=media.filter(m=>m.category==='Content Poster'&&m.group==='L').sort((a,b)=>Number(b.artworkLang==='km')-Number(a.artworkLang==='km'));
  const {nodes,context}=library('posters',media);
  const titles=()=>nodes.results.children.map(c=>c.children[1].textContent);
  const pick=key=>nodes.topics.children.find(b=>b.dataset.group===key).onclick();
@@ -294,7 +294,7 @@ test('old promotions URL opens Shopping > Promotions and subtype links survive f
  assert.equal(params.get('group'),'S');
  assert.equal(params.get('type'),'deals');
  assert.equal(params.get('lang'),'km');
- const deals=media.filter(item=>item.group==='D'&&!item.video);
+ const deals=media.filter(item=>item.group==='D'&&!item.video).sort((a,b)=>Number(b.artworkLang==='km')-Number(a.artworkLang==='km'));
  assert.equal(nodes.status.textContent,deals.length+' results');
  while(!nodes.more.hidden)nodes.more.onclick();
  assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent),Array.from(deals,m=>context.Collections.title(m,'en')));
@@ -324,8 +324,9 @@ test('old promotions URL opens Shopping > Promotions and subtype links survive f
     Array.from(media.filter(m=>m.group==='E'&&m.posterType==='zh'),m=>m.code));
  }
  button('S').onclick();
- assert.equal(nodes['local-zh'].hidden,true);
- assert.equal(nodes['local-all-count'].textContent,'285');
+ assert.equal(nodes['local-zh'].hidden,false);
+ assert.equal(nodes['local-zh-count'].textContent,'9');
+ assert.equal(nodes['local-all-count'].textContent,'306');
  nodes.query.value='G01';nodes.query.oninput();
  assert.equal(nodes.empty.hidden,false);
  nodes.query.value='';nodes.query.oninput();
@@ -334,8 +335,17 @@ test('old promotions URL opens Shopping > Promotions and subtype links survive f
  assert.equal(params.has('type'),false);
  assert.equal(nodes.localTypes.hidden,true);
 });
-test('old Chinese Shopping link opens Express Chinese without dropping other URL parameters',()=>{
+test('Chinese Shopping opens its actual purchase posters when they exist',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&group=S&type=zh&lang=km&theme=dark',media);
+ assert.equal(context.location.searchParams.get('group'),'S');
+ assert.equal(nodes['local-zh']['aria-pressed'],'true');
+ assert.equal(nodes['local-zh-count'].textContent,'9');
+ assert.deepEqual(nodes.results.children.map(card=>card.children[1].textContent.slice(0,3)),
+   ['G46','G47','G48','G49','G50','G52','G53','G54','H42']);
+});
+test('old Chinese Shopping link still opens Express Chinese when there are no Chinese purchase posters',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media').filter(m=>!(m.group==='S'&&m.posterType==='zh'));
  const {nodes,context}=library('posters&group=S&type=zh&lang=km&theme=dark',media);
  const params=context.location.searchParams;
  assert.equal(params.get('group'),'E');
@@ -358,13 +368,13 @@ test('JP/KR/VN combines all three routes under Express, with localised labels, c
   assert.equal(nodes['local-jkv-label'].textContent,label);
   assert.equal(nodes['local-jkv']['aria-pressed'],'true');
   assert.equal(nodes['local-jkv'].hidden,false);
-  assert.equal(nodes['local-jkv-count'].textContent,'81');
-  assert.equal(nodes['local-all-count'].textContent,'242');
+  assert.equal(nodes['local-jkv-count'].textContent,'121');
+  assert.equal(nodes['local-all-count'].textContent,'284');
   assert.equal(params.get('type'),'jkv');
  }
  while(!nodes.more.hidden)nodes.more.onclick();
  assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent.slice(0,3)).sort(),
-   Array.from({length:81},(_,n)=>'F'+(n+12)));
+   [...Array.from({length:81},(_,n)=>'F'+(n+12)),'G96','G97','G98','G99',...Array.from({length:36},(_,n)=>'H'+String(n+1).padStart(2,'0'))]);
  nodes.query.value='F12';nodes.query.oninput();
  assert.equal(nodes['local-jkv-count'].textContent,'1');
  for(const key of ['price','zh','other'])assert.equal(nodes['local-'+key+'-count'].textContent,'0');
