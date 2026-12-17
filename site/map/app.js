@@ -282,8 +282,13 @@
     return `${km.toFixed(km < 10 ? 2 : 1)} km`;
   }
 
+  const avatarVersions = new Map((catalog.media || [])
+    .filter(item => item.category === 'Agency Profile' && item.assetVersion)
+    .map(item => ['../' + item.url, item.assetVersion]));
   function getAvatarSrc(b) {
-    if (b.avatar && b.avatar.trim()) return b.avatar.trim();
+    const src = (b.avatar || '').trim();
+    const version = avatarVersions.get(src);
+    if (src) return version ? src + '?v=' + encodeURIComponent(version) : src;
     return './assets/loda-logo.png';
   }
 
