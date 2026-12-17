@@ -30,12 +30,12 @@ test('poster preview loads the original on demand and keeps the separate downloa
  const tile=nodes.results.children[0],trigger=tile.children[0],download=tile.children.at(-1).children[0];
  assert.equal(trigger.tag,'button');
  assert.equal(trigger['aria-haspopup'],'dialog');
- assert.equal(trigger.children[0].src,'media/content/thumbs/H47.webp');
+ assert.equal(trigger.children[0].src,'media/content/thumbs/J58.webp');
  assert.equal(nodes.imagePane.children.length,0);
  trigger.onclick();
  const image=nodes.imagePane.children.at(-1);
  assert.equal(nodes.imageViewer.open,true);
- assert.equal(image.src,'media/content/H47.jpg');
+ assert.equal(image.src,'media/content/J58.jpg');
  assert.equal(nodes.imageDownload.href,image.src);
  assert.equal(nodes.imageDownload.download,download.download);
  assert.equal(nodes.imageZoom.disabled,true);
@@ -79,7 +79,7 @@ test('preview retries failed loads and does not show a stale image after switchi
   old.onerror();
   assert.equal(nodes.imageRetry.hidden,true);
   assert.equal(nodes.imageZoom.disabled,true);
-  assert.equal(nodes.imageDownload.href,'media/content/H48.jpg');
+  assert.equal(nodes.imageDownload.href,'media/content/J59.jpg');
   nodes.imageClose.onclick();nodes.imageViewer.onclose();
  }
 });
@@ -137,7 +137,7 @@ test('horizontal swipes change images but taps, vertical gestures, pinch, cancel
  swipe(90);
  assert.equal(nodes.imagePosition.textContent,'1 / '+total);
  assert.equal(swipe(-105,7),true);
- assert.equal(nodes.imageDownload.href,'media/content/H48.jpg');
+ assert.equal(nodes.imageDownload.href,'media/content/J59.jpg');
  assert.equal(swipe(-17,2),false);
  assert.equal(swipe(-60,100),false);
  assert.equal(swipe(-110,4,'pinch'),false);
@@ -316,7 +316,7 @@ test('old promotions URL opens Shopping > Promotions and subtype links survive f
   context.window.LodaUI.lang=lang;context.window['loda:preferences']();
   assert.equal(nodes['local-price-label'].textContent,price);
   assert.equal(nodes['local-price']['aria-pressed'],'true');
-  assert.equal(nodes['local-price-count'].textContent,'51');
+  assert.equal(nodes['local-price-count'].textContent,'56');
   assert.equal(nodes.empty.hidden,true);
  }
  button('S').onclick();
@@ -331,7 +331,7 @@ test('old promotions URL opens Shopping > Promotions and subtype links survive f
 });
 test('both legacy Chinese links preserve search parameters and select the right Chinese service',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- for(const [old,key,count,code] of [['S','shopping',52,'G46'],['E','express',117,'F98']]){
+ for(const [old,key,count,code] of [['S','shopping',52,'G46'],['E','express',129,'F98']]){
   const {nodes,context}=library('posters&group='+old+'&type=zh&lang=km&theme=dark&sort=az',media);
   const params=context.location.searchParams;
   assert.equal(params.get('group'),'zh');
@@ -341,7 +341,7 @@ test('both legacy Chinese links preserve search parameters and select the right 
   assert.equal(params.get('sort'),'az');
   assert.equal(nodes['local-'+key]['aria-pressed'],'true');
   assert.equal(nodes['local-'+key+'-count'].textContent,String(count));
-  assert.equal(nodes['local-all-count'].textContent,'335');
+  assert.equal(nodes['local-all-count'].textContent,'347');
   nodes.query.value=code;nodes.query.oninput();
   assert.equal(nodes.results.children.length,1);
   assert.equal(nodes['local-'+key+'-count'].textContent,'1');
@@ -353,7 +353,7 @@ test('Chinese filters stay in sync with search, visibility, URL and image previe
  const params=context.location.searchParams;
  assert.equal(nodes['local-local']['aria-pressed'],'true');
  const seen=new Set();
- for(const [key,count,code] of [['local',68,'G66'],['shopping',52,'G55'],['express',117,'G40'],['jkv',98,'H01']]){
+ for(const [key,count,code] of [['local',68,'G66'],['shopping',52,'G55'],['express',129,'G40'],['jkv',98,'H01']]){
   nodes['local-'+key].onclick();
   assert.equal(params.get('type'),key);
   assert.equal(params.get('group'),'zh');
@@ -371,10 +371,10 @@ test('Chinese filters stay in sync with search, visibility, URL and image previe
   assert.equal(nodes['local-all-count'].textContent,'1');
   nodes.query.value='';nodes.query.oninput();
  }
- assert.equal(seen.size,335);
+ assert.equal(seen.size,347);
  context.applySnapshot({overrides:{'static:media/content/H01.jpg':{deleted:true}}});
  assert.equal(nodes['local-jkv-count'].textContent,'97');
- assert.equal(nodes['local-all-count'].textContent,'334');
+ assert.equal(nodes['local-all-count'].textContent,'346');
  nodes['local-all'].onclick();assert.equal(params.has('type'),false);
 });
 test('JP/KR/VN combines all three routes under Express, with localised labels, counts and deep links',()=>{
@@ -387,7 +387,7 @@ test('JP/KR/VN combines all three routes under Express, with localised labels, c
   assert.equal(nodes['local-jkv']['aria-pressed'],'true');
   assert.equal(nodes['local-jkv'].hidden,false);
   assert.equal(nodes['local-jkv-count'].textContent,'81');
-  assert.equal(nodes['local-all-count'].textContent,'187');
+  assert.equal(nodes['local-all-count'].textContent,'192');
   assert.equal(params.get('type'),'jkv');
  }
  while(!nodes.more.hidden)nodes.more.onclick();
@@ -804,7 +804,7 @@ test('Chinese is a top-level poster filter with stable links, search, preview an
  for(const [lang,label] of [['km','ផ្ទាំងផ្សាយភាសាចិន'],['zh','中文海报'],['en','Chinese posters']]){
   context.window.LodaUI.lang=lang;context.render();
   assert.equal(button('zh').textContent,label);
-  assert.equal(nodes.status.textContent,'335 results');
+  assert.equal(nodes.status.textContent,'347 results');
   assert.equal(nodes.posterSort.options.length,5);
  }
  nodes.posterSort.value='az';nodes.posterSort.onchange();
@@ -812,8 +812,8 @@ test('Chinese is a top-level poster filter with stable links, search, preview an
  assert.equal(params.get('group'),'zh');assert.equal(params.get('sort'),'az');
  assert.equal(params.get('theme'),'dark');
  nodes.results.children[0].children[0].onclick();
- assert.equal(nodes.imagePosition.textContent,'1 / 335');
- nodes.imageNext.onclick();assert.equal(nodes.imagePosition.textContent,'2 / 335');
+ assert.equal(nodes.imagePosition.textContent,'1 / 347');
+ nodes.imageNext.onclick();assert.equal(nodes.imagePosition.textContent,'2 / 347');
  nodes.imageClose.onclick();nodes.imageViewer.onclose();
  for(const code of ['G40','G51','G55']){
   nodes.query.value=code;nodes.query.oninput();
@@ -829,7 +829,7 @@ test('Chinese is a top-level poster filter with stable links, search, preview an
  assert.equal(nodes.status.textContent,'81 results');
  button('zh').onclick();assert.equal(params.has('type'),false);
  button('all').onclick();assert.equal(params.has('group'),false);
- assert.equal(nodes.status.textContent,'998 results');
+ assert.equal(nodes.status.textContent,'1029 results');
 });
 
 test('Chinese video tab keeps its URL, translated label and download while changing languages',()=>{
