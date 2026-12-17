@@ -4,4 +4,99 @@ header [data-preferences] select{width:auto;margin:0}
 html[lang=zh] .eyebrow{letter-spacing:.05em}
 .type-option,.form-grid>*{min-width:0;overflow-wrap:anywhere}
 .dialog-heading h2{min-width:0;overflow-wrap:anywhere}
+/* The parent app supplies the header, preferences and introductory copy. */
+body[data-embedded="true"][data-admin="false"] > header,
+body[data-embedded="true"][data-admin="false"] .intro,
+body[data-embedded="true"][data-admin="false"] #collectionTitle {
+  display:none;
+}
+body[data-embedded="true"][data-admin="false"] main {
+  max-width:none;
+  padding:6px;
+}
+body[data-embedded="true"][data-admin="false"] #mediaPanel {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  column-gap:12px;
+}
+body[data-embedded="true"][data-admin="false"] #mediaPanel > * {
+  grid-column:1/-1;
+  min-width:0;
+}
+body[data-embedded="true"][data-admin="false"] #mediaPanel > .collectionHeader {
+  grid-area:1/2;
+  margin:0;
+}
+body[data-embedded="true"][data-admin="false"] #mediaPanel > #search {
+  grid-area:1/1;
+  margin:0;
+}
+body[data-embedded="true"][data-admin="false"] .collectionHeader :is(.actions,button) {
+  height:100%;
+}
+body[data-embedded="true"][data-admin="false"] .filters {
+  margin:16px 0 0;
+  gap:8px;
+}
+body[data-embedded="true"][data-admin="false"] .filters label[for] {
+  position:static;
+  width:auto;
+  height:auto;
+  white-space:normal;
+  color:var(--muted);
+  font-weight:400;
+}
+body[data-embedded="true"][data-admin="false"] .filters select {
+  margin-right:10px;
+  min-width:0;
+  padding:8px 12px;
+}
+body[data-embedded="true"][data-admin="false"] .media-type-tabs button {
+  font-size:inherit;
+  padding:8px 14px;
+}
+body[data-embedded="true"][data-admin="false"] #count {
+  color:var(--muted);
+  font-size:13px;
+}
+@media(max-width:760px) {
+  body[data-embedded="true"][data-admin="false"] .filters {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  body[data-embedded="true"][data-admin="false"] .filters label[for] {
+    grid-row:1;
+    align-self:end;
+  }
+  body[data-embedded="true"][data-admin="false"] .filters select {
+    margin:0;
+    width:100%;
+    max-width:none;
+  }
+  body[data-embedded="true"][data-admin="false"] .media-type-tabs {
+    grid-column:1/-1;
+    margin-top:4px;
+  }
+  body[data-embedded="true"][data-admin="false"] .media-type-tabs button {flex:1;padding:9px 4px}
+}
+@media(max-width:580px) {
+  body[data-embedded="true"][data-admin="false"] #mediaPanel > #search {
+    grid-area:1/1/2/-1;
+    font-size:16px;
+  }
+  body[data-embedded="true"][data-admin="false"] #mediaPanel > .collectionHeader {
+    grid-area:2/1/3/-1;
+    margin-top:10px;
+  }
+  body[data-embedded="true"][data-admin="false"] .collectionHeader .actions {
+    width:100%;
+    height:auto;
+  }
+  body[data-embedded="true"][data-admin="false"] .collectionHeader button {
+    height:auto;
+    flex:1;
+    padding-inline:6px;
+  }
+  body[data-embedded="true"][data-admin="false"] #newUpload {flex:2}
+}
 </style>
