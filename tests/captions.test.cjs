@@ -77,8 +77,8 @@ test('search from the default Local view spans all posters until a visitor pins 
  search('');
  assert.equal(chosen(),'L');
  assert.equal(nodes['local-packages']['aria-pressed'],'true');
- assert.equal(nodes.status.textContent,'72 results');
- assert.equal(library(context.location.search,media).nodes.status.textContent,'72 results');
+ assert.equal(nodes.status.textContent,'81 results');
+ assert.equal(library(context.location.search,media).nodes.status.textContent,'81 results');
  nodes['local-packages'].onclick();
  search('G40');
  assert.equal(chosen(),'L');
@@ -329,21 +329,25 @@ test('each local poster appears once across Packages, COD, Branches and Other',(
  selectTab(nodes,'Video');pick('L');
  assert.equal(nodes.localTypes.hidden,true);
 });
-test('Branches links and search show only the 45 new local branch posters in all languages',()=>{
+test('Branches links and search show the 49 local branch posters in all languages',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  const {nodes,context}=library('posters&group=L&type=branches',media);
- const expected=Array.from({length:45},(_,i)=>i<16?'J'+(84+i):'K'+String(i-15).padStart(2,'0'));
+ const expected=Array.from({length:45},(_,i)=>i<16?'J'+(84+i):'K'+String(i-15).padStart(2,'0')).concat(['K76','K89','L11','L12']);
  for(const [lang,label] of [['km','សាខា'],['zh','网点'],['en','Branches']]){
   context.window.LodaUI.lang=lang;context.render();
   assert.equal(nodes['local-branches-label'].textContent,label);
   assert.equal(nodes['local-branches']['aria-pressed'],'true');
-  assert.equal(nodes['local-branches-count'].textContent,'45');
-  assert.equal(nodes['local-other-count'].textContent,'100');
-  assert.equal(nodes['local-all-count'].textContent,'251');
+  assert.equal(nodes['local-branches-count'].textContent,'49');
+  assert.equal(nodes['local-other-count'].textContent,'158');
+  assert.equal(nodes['local-all-count'].textContent,'331');
  }
  const codes=()=>nodes.results.children.map(tile=>tile.children[1].textContent.slice(0,3));
  assert.equal(codes().length,24);
  nodes.more.onclick();
+ assert.equal(codes().length,48);
+ assert.equal(nodes.more.hidden,false);
+ nodes.more.onclick();
+ assert.equal(nodes.more.hidden,true);
  assert.deepEqual(codes().sort(),expected);
  nodes['local-other'].onclick();
  while(!nodes.more.hidden)nodes.more.onclick();
@@ -441,9 +445,9 @@ test('old promotions URL opens Shopping > Free shipping and subtype links surviv
  assert.equal(params.has('type'),false);
  assert.equal(nodes.localTypes.hidden,true);
 });
-test('Live filters follow the poster language, keep all 19 codes unique and exclude unrelated images',()=>{
+test('Live filters follow the poster language, keep all 20 codes unique and exclude unrelated images',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- const km=['C88','C89','C90','C91','C92','C93','C94','C95','D13'];
+ const km=['C88','C89','C90','C91','C92','C93','C94','C95','D13','K82'];
  const zh=Array.from({length:10},(_,i)=>'H'+(67+i));
  const codes=[...km,...zh];
  for(const [group,expected] of [['commerce',km],['zh',zh]]){
@@ -474,9 +478,9 @@ test('Live filters follow the poster language, keep all 19 codes unique and excl
  }
  const {nodes}=library('posters&group=all',media);
  nodes.query.value='直播';nodes.query.oninput();
- assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent.slice(0,3)).sort(),codes);
+ assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent.slice(0,3)).sort(),[...codes].sort());
  const live=Array.from(media.filter(m=>m.posterType==='live'));
- assert.deepEqual(live.map(m=>m.code).sort(),codes);
+ assert.deepEqual(live.map(m=>m.code).sort(),[...codes].sort());
  for(const item of live){
   assert.equal(item.group,'commerce');
   assert.equal(item.category,'Content Poster');
@@ -492,7 +496,7 @@ test('Live / E-commerce has its own entry, empty state and compatible shopping l
   assert.equal(params.get(key),value);
  }
  assert.equal(btn('commerce')['aria-pressed'],'true');
- assert.equal(nodes.status.textContent,'9 results');
+ assert.equal(nodes.status.textContent,'10 results');
  assert.equal(nodes['local-ecommerce-count'].textContent,'0');
  nodes['local-ecommerce'].onclick();
  assert.equal(params.get('type'),'ecommerce');
@@ -510,7 +514,7 @@ test('Live / E-commerce has its own entry, empty state and compatible shopping l
  }
  assert.equal(library(context.location.search,media).nodes['local-ecommerce']['aria-pressed'],'true');
  nodes['local-all'].onclick();
- assert.equal(nodes.status.textContent,'9 results');
+ assert.equal(nodes.status.textContent,'10 results');
  btn('S').onclick();
  assert.equal(nodes['local-live'].hidden,true);
  assert.equal(nodes['local-ecommerce'].hidden,true);
@@ -524,8 +528,8 @@ test('Live / E-commerce has its own entry, empty state and compatible shopping l
  const future={...media.find(x=>x.code==='C88'),code:'Z01',posterType:'ecommerce'};
  const populated=library('posters&group=commerce&type=ecommerce',[...media,future]).nodes;
  assert.equal(populated.empty.hidden,true);
- assert.equal(populated['local-all-count'].textContent,'10');
- assert.equal(populated['local-live-count'].textContent,'9');
+ assert.equal(populated['local-all-count'].textContent,'11');
+ assert.equal(populated['local-live-count'].textContent,'10');
  assert.equal(populated['local-ecommerce-count'].textContent,'1');
  assert.equal(populated.results.children.length,1);
  assert.ok(populated.results.children[0].children[1].textContent.startsWith('Z01 '));
@@ -1089,7 +1093,7 @@ test('Chinese is a top-level poster filter with stable links, search, preview an
  assert.equal(nodes.status.textContent,'82 results');
  button('zh').onclick();assert.equal(params.get('type'),'express');
  button('all').onclick();assert.equal(params.get('group'),'all');
- assert.equal(nodes.status.textContent,'1075 results');
+ assert.equal(nodes.status.textContent,'1156 results');
 });
 
 test('Chinese video tab keeps its URL, translated label and download while changing languages',()=>{
@@ -1127,9 +1131,9 @@ test('poster filters default to their first option and explicit All survives a r
  assert.deepEqual(groups,['L','S','E','commerce','zh','P','all']);
  assert.equal(nodes.topics.children[0]['aria-pressed'],'true');
  assert.equal(nodes['local-packages']['aria-pressed'],'true');
- assert.equal(nodes.status.textContent,'72 results');
+ assert.equal(nodes.status.textContent,'81 results');
  const pick=g=>nodes.topics.children.find(b=>b.dataset.group===g).onclick();
- for(const [group,type,count,total] of [['L','packages',72,251],['S','deals',81,286],['E','price',47,193],['commerce','live',9,9],['zh','express',94,347]]){
+ for(const [group,type,count,total] of [['L','packages',81,331],['S','deals',81,286],['E','price',47,193],['commerce','live',10,10],['zh','express',94,347]]){
   pick(group);
   const link=library('posters&group='+group,media);
   for(const panel of [nodes,link.nodes]){
@@ -1150,11 +1154,11 @@ test('poster filters default to their first option and explicit All survives a r
  assert.equal(nodes.localTypes.hidden,true);
  assert.equal(context.location.searchParams.has('type'),false);
  pick('all');
- assert.equal(nodes.status.textContent,'1075 results');
+ assert.equal(nodes.status.textContent,'1156 results');
  assert.equal(context.location.searchParams.get('group'),'all');
  assert.equal(context.location.searchParams.has('type'),false);
  const all=library(context.location.search,media).nodes;
- assert.equal(all.status.textContent,'1075 results');
+ assert.equal(all.status.textContent,'1156 results');
  assert.equal(all.topics.children.at(-1)['aria-pressed'],'true');
  assert.equal(all.localTypes.hidden,true);
 });
