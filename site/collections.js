@@ -27,8 +27,8 @@ const Collections = (() => {
     if(group==='L')return ['packages','cod','branches','other','all'];
     if(group==='S')return ['deals','price','highlights','other','all'];
     if(group==='commerce')return ['live','ecommerce','all'];
-    if(group==='E')return ['price','jkv','other','all'];
-    if(group==='zh')return ['shopping','live','local','express','jkv','all'];
+    if(group==='E')return ['price','air','jkv','other','all'];
+    if(group==='zh')return ['express','shopping','live','local','jkv','all'];
     return [];
   }
   // The old S collection mixed two services. Classify the artwork by stable code,
@@ -41,15 +41,15 @@ const Collections = (() => {
   // On E92–E96 the shipping fee is secondary to the online purchase offer.
   const shoppingRates=new Set(['C08','C23','C24','C25','C26','E92','E93','E94','E95','E96']);
   const expressRates=new Set([
-    'A24','A25','A26','A27','A29','A35','A36','A37','A38','A39','A49','A50','A51','A52','A53','A69','A70',
-    'B03','B23','B25','B26','B51','C11','C63','E86','Poster 72','Poster 74'
+    'A24','A25','A26','A27','A29','A35','A36','A37','A38','A39','A69','A70',
+    'B03','B23','E86','Poster 72','Poster 74'
   ]);
   const expressOther=new Set([
-    'A28','A30','A41','A43','A44','A45','A46','A47','A48','A67',
-    'B24','B67','B68','B69','B71','B83','B84','B92','B93','B98','B99',
-    'C01','C29','C34','C64','C65','C66','C67','C68','C69','C70','C71','C72','C73','C74','C75',
+    'A30','A41','A43','A44','A45','A46','A47','A48','A67',
+    'B67','B68','B69','B71','B92','B98','B99',
+    'C01','C29','C34','C67','C68','C69','C70','C71','C72','C73','C74',
     'C76','C77','C78','C79','C80','C81','C82','C83','C84','C85','C86','C87',
-    'D10','D11','E76','E80','E85','E98','Poster 71'
+    'D10','D11','E76','E80','Poster 71'
   ]);
   const highlights=new Set([
     'A85','A96','A97','A98','B06','B19','B20','B21','B22','B30','B31','B56','B81','B82','B89','B91','B95','B97',

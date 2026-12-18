@@ -83,7 +83,7 @@
  #localTypes[data-group="commerce"] svg{justify-self:end}
  #localTypes[data-group="commerce"] .type-count{justify-self:start}
  #localTypes[data-group="zh"]{grid-template-columns:repeat(6,minmax(0,1fr))}
- #localTypes[data-group="E"]{grid-template-columns:1fr 1.65fr 1fr 1fr}
+ #localTypes[data-group="E"]{grid-template-columns:1fr 1.35fr 1.65fr 1fr 1fr}
  #localTypes button{display:grid;grid-template-columns:auto auto;justify-content:center;gap:3px 5px;min-width:0;padding:7px 1px;font-size:13px}
  #localTypes button span:first-of-type{grid-row:2;grid-column:1/-1;overflow-wrap:anywhere}
  #localTypes svg{width:16px;height:16px}
@@ -94,6 +94,11 @@
 }
 @media(max-width:660px){
  #localTypes[data-group="S"] #local-deals{grid-column:span 2}
+ #localTypes[data-group="E"]{grid-template-columns:repeat(12,minmax(0,1fr))}
+ #localTypes[data-group="E"] button{grid-column:span 6}
+ #localTypes[data-group="E"] #local-price{grid-column:span 3}
+ #localTypes[data-group="E"] #local-air{grid-column:span 4}
+ #localTypes[data-group="E"] #local-jkv{grid-column:span 5}
  #localTypes[data-group="S"],#localTypes[data-group="zh"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:359px){

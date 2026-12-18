@@ -72,7 +72,7 @@ test('every poster appears once in All and only mixed shopping rates appear in t
 });
 test('shopping and express separate parcel rates, buying fees and feature posters',()=>{
   const find=(g,code)=>lib.select(media,'Content Poster',g,code);
-  for(const [code,group,type] of [['A24','E','price'],['E86','E','price'],['C64','E','other'],
+  for(const [code,group,type] of [['A24','E','price'],['E86','E','price'],['C64','E','air'],
     ['C23','S','price'],['E01','S','highlights'],['B81','S','highlights'],['A86','S','other']]){
     assert.equal(find(group,code).length,1,code);
     assert.equal(lib.posterType(find(group,code)[0]),type,code);
@@ -219,10 +219,10 @@ test('100 new vertical posters follow their service, preserve translated prices 
 
 test('Chinese posters have five exclusive subcategories and leave the original language-independent links intact',()=>{
   assert.deepEqual(lib.posterTypes('L'),['packages','cod','branches','other','all']);
-  assert.deepEqual(lib.posterTypes('zh'),['shopping','live','local','express','jkv','all']);
+  assert.deepEqual(lib.posterTypes('zh'),['express','shopping','live','local','jkv','all']);
   assert.deepEqual(lib.posterTypes('S'),['deals','price','highlights','other','all']);
   assert.deepEqual(lib.posterTypes('commerce'),['live','ecommerce','all']);
-  assert.deepEqual(lib.posterTypes('E'),['price','jkv','other','all']);
+  assert.deepEqual(lib.posterTypes('E'),['price','air','jkv','other','all']);
   const chinese=lib.select(media,'Content Poster','zh','');
   const counts={local:68,shopping:42,live:10,express:129,jkv:98};
   const buckets=Object.keys(counts).map(key=>{

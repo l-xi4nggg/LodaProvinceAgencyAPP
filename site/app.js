@@ -80,6 +80,7 @@ const posterTypeLabels={
  cod:{km:'COD',en:'COD',zh:'COD'},
  branches:{km:'សាខា',en:'Branches',zh:'网点'},
  price:{km:'តម្លៃ',en:'Prices',zh:'价格'},
+ air:{km:'ដឹកតាមអាកាស',en:'Air freight',zh:'空运'},
  deals:{km:'ដឹកជញ្ជូនឥតគិតថ្លៃ',en:'Free shipping',zh:'包邮'},
  highlights:{km:'ពាក្យគន្លឹះ',en:'Keywords',zh:'关键词'},
  local:{km:'ក្នុងស្រុក',en:'Local',zh:'本土'},
