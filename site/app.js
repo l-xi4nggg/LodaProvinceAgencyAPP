@@ -452,6 +452,24 @@ function renderTopics(){
    return button;
  }));
 }
+// Both the catalogue and the download picker use the same filters and sort order.
+function libraryItems(tab,key,query){
+ const order=chosenOrders.get(tab)||ordersByCategory.get(tab)[0];
+ if(tab===mediaViews.captions)return findCaptions(query);
+ if(tab===mediaViews.profiles){
+  const profiles=liveMedia.filter(item=>!item.deleted&&item.category===tab);
+  return BranchData.sortProfiles(BranchData.profileResults(profiles,profileIndex,query),profileIndex,order);
+ }
+ const rows=Collections.select(liveMedia,tab,key,query);
+ if(tab===mediaViews.tutorials&&order==='default')rows.sort((a,b)=>Number(b.pinnedTutorial===true)-Number(a.pinnedTutorial===true));
+ return rows;
+}
+const batch=window.LodaBatch?.init({
+ UI,mediaViews,categories,posterTypeLabels,captionLabels,
+ current:()=>({category,group:activeGroup(),type:selectedType,query:$('query').value}),
+ rows:(tab,key,search)=>Collections.sortMedia(libraryItems(tab,key,norm(search)),chosenOrders.get(tab)||ordersByCategory.get(tab)[0],UI.lang),
+ warehouses:item=>BranchData.warehouses(profileIndex,item)
+});
 function render(){
  backTop.title=t('backTop');
  backTop.setAttribute('aria-label',backTop.title);
@@ -472,13 +490,9 @@ function render(){
    updateLibraryURL();render();
  });node.setAttribute('aria-pressed',String(category===key));return node;}));
  renderTopics();
- const query=norm($('query').value),visible=category===mediaViews.profiles?liveMedia.filter(item=>!item.deleted&&item.category===category):[];
- let items;
- if(captions)items=findCaptions(query);
- else if(category===mediaViews.profiles)items=BranchData.sortProfiles(BranchData.profileResults(visible,profileIndex,query),profileIndex,currentOrder());
- else items=Collections.select(liveMedia,category,activeGroup(),query);
- if(category===mediaViews.tutorials&&currentOrder()==='default')items.sort((a,b)=>Number(b.pinnedTutorial===true)-Number(a.pinnedTutorial===true));
- items=Collections.sortMedia(filterPosters(items),currentOrder(),UI.lang);
+ const query=norm($('query').value);
+ const rows=libraryItems(category,activeGroup(),query);
+ const items=Collections.sortMedia(filterPosters(rows),currentOrder(),UI.lang);
  // Navigate the complete filtered set, including cards not yet rendered.
  filteredImages=captions?[]:items.filter(item=>!item.video);
  $('results').classList.toggle('caption-list',captions);
@@ -518,7 +532,7 @@ $('library').onclick=()=>changeView('library');$('community').onclick=()=>change
 function syncEmbeddedPreferences(){if(!frameLoaded)return;const data={type:'loda:preferences',lang:UI.lang,theme:UI.theme};function send(frame,depth){if(depth>3)return;try{frame.postMessage(data,'*');for(let i=0;i<frame.frames.length;i++)send(frame.frames[i],depth+1);}catch(_){}}send($('sharedFrame').contentWindow,0);}
 $('sharedFrame').onload=syncEmbeddedPreferences;
 window.addEventListener('loda:preferences',()=>{
- render();renderSyncStatus();syncEmbeddedPreferences();
+ render();renderSyncStatus();syncEmbeddedPreferences();batch?.refresh();
  if(viewer.open&&activeImage)labelViewer();
  if(reader.open&&activeCaption){
   const offset=$('captionBody').scrollTop;
@@ -550,6 +564,7 @@ function applySnapshot(snapshot){
  const known=new Set(remoteMedia.map(item=>item.id));remoteMedia.push(...(snapshot.items||[]).filter(item=>!known.has(item.id)));liveMedia=[...originalMedia.map(item=>({...item,...overrides[item.id]})),...remoteMedia];
  if(category!==mediaViews.captions&&(!videos||previous!==videoResults()))render();
  else if(category===mediaViews.videos)renderTopics();
+ batch?.refresh();
 }
 function requestUpdates(page=''){
  if(!sharedGalleryURL)return;request=Date.now()+'-'+(++generation);const url=new URL(sharedGalleryURL);url.searchParams.set('mode','catalog');url.searchParams.set('request',request);if(page)url.searchParams.set('page',page);

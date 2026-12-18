@@ -1,12 +1,16 @@
 <!doctype html>
 <html lang="km"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LODA · Province Agency</title><link rel="icon" type="image/svg+xml" href="agency-pin.svg"><link rel="apple-touch-icon" href="agency-pin-180.png"><link rel="stylesheet" href="enhancements.css?v=20261218-zh-air"><link rel="stylesheet" href="theme.css?v=20261216-zh">
-<link rel="stylesheet" href="language-flags.css?v=1"></head>
+<link rel="stylesheet" href="language-flags.css?v=1"><link rel="stylesheet" href="batch.css?v=20261218-1"></head>
 <body>
 <header class="site-header"><a class="brand" href="./"><img src="Loda.png" alt="LODA"><span>LODA<small data-i18n="brand">ភ្នាក់ងារខេត្ត</small></span></a><nav aria-label="Navigation" data-i18n-label="navigation"><button id="library" data-i18n="library">បណ្ណាល័យមេឌៀ</button><a id="branchSearch" href="map/">ស្វែងរកសាខា</a><button id="community" data-i18n="shared">ចែករំលែកមេឌៀ</button><a id="freight" href="freight/">ប៉ាន់ស្មានថ្លៃដឹក</a></nav><div data-preferences></div></header>
 <main><section class="hero"><span class="eyebrow">LODA AGENCY RESOURCE HUB</span><h1 id="heading"></h1><p id="intro"></p></section>
 <section id="browseControls"><div class="search-row"><label class="sr-only" for="query" data-i18n="searchMedia">ស្វែងរក</label><input id="query" type="search"><label class="sr-only" for="province" data-i18n="province">ខេត្ត</label></div><div class="profile-tools"><div class="filters" id="filters"></div><select id="profileSort" hidden aria-label="តម្រៀប"></select>
 <select id="posterSort" hidden aria-label="តម្រៀប"></select>
-<select id="mediaSort" hidden aria-label="តម្រៀប"></select></div>
+<select id="mediaSort" hidden aria-label="តម្រៀប"></select>
+<button type="button" id="batchOpen" class="primary" aria-haspopup="dialog" aria-controls="batchDialog" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+  <span id="batchOpenLabel"></span>
+</button></div>
 <div class="filters topics" id="topics" hidden></div>
 <div id="localTypes" role="group" hidden>
   <button type="button" id="local-packages" aria-controls="results">
@@ -74,6 +78,40 @@
 <section id="mediaLayout"><div><div id="results" class="grid"></div><p id="empty" data-i18n="noResults" hidden></p><button id="more" class="more" data-i18n="more">បង្ហាញបន្ថែម</button></div></section>
 <section id="shared" hidden><div class="shared-heading"><a id="openShared" class="action" target="_blank" rel="noopener" data-i18n="openShared"></a></div><iframe id="sharedFrame" credentialless title="LODA Community media" loading="lazy" allow="clipboard-write; web-share"></iframe></section>
 </main><button type="button" id="backTop" hidden aria-label="ត្រឡប់ទៅខាងលើ"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l7-7 7 7M12 4v16"/></svg></button><footer>© LODA · <span data-i18n="brand"></span><span class="copyright">© Copyright by Puloda</span></footer>
+<dialog id="batchDialog" aria-labelledby="batchTitle">
+  <div class="batch-head">
+    <h2 id="batchTitle"></h2>
+    <button type="button" id="batchClose" autofocus>×</button>
+  </div>
+  <div class="batch-scroll">
+    <div class="batch-filters">
+      <label><span id="batchCategoryLabel"></span><select id="batchCategory"></select></label>
+      <label><span id="batchGroupLabel"></span><select id="batchGroup"></select></label>
+      <label><span id="batchTypeLabel"></span><select id="batchType"></select></label>
+    </div>
+    <div class="batch-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input id="batchSearch" type="search" autocomplete="off">
+    </div>
+    <div class="batch-tools">
+      <label><input id="batchAll" type="checkbox"><span id="batchAllLabel"></span></label>
+      <button type="button" id="batchReview" aria-pressed="false"></button>
+    </div>
+    <div id="batchGrid"></div>
+    <p id="batchEmpty" hidden></p>
+    <button type="button" id="batchMore" hidden></button>
+  </div>
+  <div class="batch-foot">
+    <label id="batchSplitChoice" hidden><input type="checkbox" id="batchSplit"><span id="batchSplitLabel"></span></label>
+    <p id="batchNotice" role="status"></p>
+    <progress id="batchProgress" hidden></progress>
+    <div class="batch-actions">
+      <div class="batch-total"><strong id="batchCount" aria-live="polite"></strong><span id="batchSize"></span></div>
+      <button type="button" id="batchClear"></button>
+      <button type="button" class="primary" id="batchDownload"></button>
+    </div>
+  </div>
+</dialog>
 <dialog id="imageViewer" aria-labelledby="imageTitle">
   <div class="viewer-heading">
     <h2 id="imageTitle" aria-live="polite" aria-atomic="true"></h2>
@@ -112,4 +150,4 @@
     <button type="button" id="captionCopy" class="primary caption-copy" aria-live="polite"></button>
   </div>
 </dialog>
-<script src="data.js"></script><script src="config.js"></script><script src="preferences.js?v=20261216-zh"></script><script src="branch-data.js?v=sort1"></script><script src="content-zh.js?v=20261216-posters-17"></script><script src="collections.js?v=20261218-zh-air"></script><script src="captions.js?v=20261216-library-sort"></script><script src="app.js"></script></body></html>
+<script src="data.js"></script><script src="config.js"></script><script src="preferences.js?v=20261216-zh"></script><script src="branch-data.js?v=sort1"></script><script src="content-zh.js?v=20261216-posters-17"></script><script src="collections.js?v=20261218-zh-air"></script><script src="captions.js?v=20261216-library-sort"></script><script src="batch-zip.js?v=20261218-1"></script><script src="batch.js?v=20261218-1"></script><script src="app.js"></script></body></html>

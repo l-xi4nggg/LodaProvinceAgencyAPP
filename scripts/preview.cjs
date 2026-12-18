@@ -22,6 +22,12 @@ const server=http.createServer(async(req,res)=>{
   }
   if(url.pathname.startsWith('/preview-media/')){const id=url.pathname.split('/').pop();if(!/^local_[a-f0-9-]{36}$/.test(id)){res.writeHead(404);res.end();return;}const item=runtime.media(id);if(!item){res.writeHead(404);res.end();return;}streamFile(req,res,item.path,item.mime,url.searchParams.has('download'));return;}
   if(url.pathname.startsWith('/preview-embed/')){const id=url.pathname.split('/').pop(),item=runtime.media(id);if(!item||!/^local_[a-f0-9-]{36}$/.test(id)){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',mime['.html']);res.end('<!doctype html><html><body style="margin:0;background:#111"><video style="width:100%;height:100vh" controls preload="metadata" src="/preview-media/'+id+'"></video></body></html>');return;}
+  if(url.pathname==='/data.js'){
+   const source=fs.readFileSync(path.join(site,'data.js'),'utf8').trim();
+   const catalog=JSON.parse(source.slice('const catalog='.length,-1));
+   res.setHeader('Content-Type',mime['.js']);
+   res.end(require('./package-pages.cjs').sizedCatalog(site,catalog));return;
+  }
   if(url.pathname==='/config.js'){res.setHeader('Content-Type',mime['.js']);res.end("const sharedGalleryURL=location.origin+'/gallery';");return;}
   if(url.pathname==='/gallery'){
    if(url.searchParams.get('mode')==='catalog'){res.setHeader('Content-Type',mime['.js']);res.end('window.lodaCatalogUpdates('+JSON.stringify(runtime.snapshot(url.searchParams.get('page'),url.searchParams.get('request'))).replace(/</g,'\\u003c')+');');return;}

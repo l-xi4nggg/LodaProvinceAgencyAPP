@@ -4,6 +4,14 @@
 const fs=require('node:fs');
 const path=require('node:path');
 
+// Calculate sizes in the serving/packaging step, not in the source catalog.
+function sizedCatalog(site,catalog){
+  for(const item of catalog.media){
+    if(!item.deleted&&item.url.startsWith('media/'))item.bytes=fs.statSync(path.join(site,item.url)).size;
+  }
+  return 'const catalog='+JSON.stringify(catalog)+';\n';
+}
+
 function packagePages(site,output){
   const data=fs.readFileSync(path.join(site,'data.js'),'utf8').trim();
   const catalog=JSON.parse(data.slice('const catalog='.length,-1));
@@ -22,7 +30,7 @@ function packagePages(site,output){
     const file=path.relative(site,source).split(path.sep).join('/');
     return file!=='data.js'&&!removed.has(file);
   }});
-  fs.writeFileSync(path.join(output,'data.js'),'const catalog='+JSON.stringify(catalog)+';\n');
+  fs.writeFileSync(path.join(output,'data.js'),sizedCatalog(output,catalog));
 }
 
 if(require.main===module){
@@ -30,3 +38,4 @@ if(require.main===module){
   packagePages(path.join(root,'site'),path.join(root,'_site'));
 }
 module.exports=packagePages;
+module.exports.sizedCatalog=sizedCatalog;

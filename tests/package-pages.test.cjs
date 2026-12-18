@@ -22,7 +22,7 @@ test('Pages omits retired videos and their private covers while keeping shared f
  packagePages(site,output);
  assert.equal(fs.readFileSync(path.join(site,'data.js'),'utf8'),data);
  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(output,'data.js'),'utf8').trim().slice(14,-1)),
-  {media:media.slice(2),branches:[{code:1}]});
+  {media:media.slice(2).map(item=>({...item,bytes:Buffer.byteLength(item.url)})),branches:[{code:1}]});
  for(const file of ['media/old.mp4','media/older.mov','media/old.jpg']){
   assert.ok(fs.existsSync(path.join(site,file)));
   assert.ok(!fs.existsSync(path.join(output,file)));
