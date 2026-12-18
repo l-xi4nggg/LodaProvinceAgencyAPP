@@ -82,15 +82,15 @@
  #localTypes[data-group="commerce"] button{grid-template-columns:1fr 1fr}
  #localTypes[data-group="commerce"] svg{justify-self:end}
  #localTypes[data-group="commerce"] .type-count{justify-self:start}
- #localTypes[data-group="zh"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #localTypes[data-group="zh"]{grid-template-columns:1fr 1.25fr 1.2fr 1fr 1fr 1.5fr 1fr}
  #localTypes[data-group="E"]{grid-template-columns:1fr 1.35fr 1.65fr 1fr 1fr}
  #localTypes button{display:grid;grid-template-columns:auto auto;justify-content:center;gap:3px 5px;min-width:0;padding:7px 1px;font-size:13px}
  #localTypes button span:first-of-type{grid-row:2;grid-column:1/-1;overflow-wrap:anywhere}
  #localTypes svg{width:16px;height:16px}
  #localTypes .type-count{font-size:11px;line-height:18px;padding:0 4px;min-width:21px}
 }
-@media(min-width:961px) and (max-width:1100px){
- #localTypes[data-group="zh"] button{padding-inline:8px;gap:5px}
+@media(min-width:961px) and (max-width:1199px){
+ #localTypes[data-group="zh"] button{padding-inline:4px;gap:3px;font-size:13px}
 }
 @media(max-width:660px){
  #localTypes[data-group="S"] #local-deals{grid-column:span 2}
@@ -99,10 +99,11 @@
  #localTypes[data-group="E"] #local-price{grid-column:span 3}
  #localTypes[data-group="E"] #local-air{grid-column:span 4}
  #localTypes[data-group="E"] #local-jkv{grid-column:span 5}
- #localTypes[data-group="S"],#localTypes[data-group="zh"]{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:359px){
- html[lang=km] #localTypes[data-group="zh"]{grid-template-columns:1fr 1.25fr 1fr}
+ #localTypes[data-group="S"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #localTypes[data-group="zh"]{grid-template-columns:repeat(15,minmax(0,1fr))}
+ #localTypes[data-group="zh"] button{grid-column:span 5}
+ #localTypes[data-group="zh"] :is(#local-live,#local-local,#local-all){grid-column:span 3}
+ #localTypes[data-group="zh"] #local-jkv{grid-column:span 6}
 }
 .video-card>video{height:310px;background:#131916}
 @media(max-width:600px){.topics button{padding:6px 10px}.video-card>video{height:360px}}

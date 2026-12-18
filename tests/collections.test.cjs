@@ -130,8 +130,8 @@ test('Chinese artwork follows its service, including the F99 to G01 rollover',()
     const group='zh';
     const [item]=lib.select(media,'Content Poster',group,code);
     assert.equal(item.code,code);
-    assert.equal(lib.posterType(item),'zh');
-    assert.equal(lib.posterType(item,'zh'),'express',code);
+    assert.equal(lib.languageOf(item),'zh');
+    assert.ok(['air','express'].includes(lib.posterType(item,'zh')),code);
     for(const lang of ['km','en','zh']){
       const name=lib.translatedName(item,lang);
       assert.match(name,lang==='km'?/\p{Script=Khmer}/u:lang==='zh'?/\p{Script=Han}/u:/[A-Za-z]/);
@@ -217,14 +217,14 @@ test('100 new vertical posters follow their service, preserve translated prices 
   }
 });
 
-test('Chinese posters have five exclusive subcategories and leave the original language-independent links intact',()=>{
+test('Chinese posters have six exclusive subcategories and leave the original language-independent links intact',()=>{
   assert.deepEqual(lib.posterTypes('L'),['packages','cod','branches','other','all']);
-  assert.deepEqual(lib.posterTypes('zh'),['express','shopping','live','local','jkv','all']);
+  assert.deepEqual(lib.posterTypes('zh'),['express','air','shopping','live','local','jkv','all']);
   assert.deepEqual(lib.posterTypes('S'),['deals','price','highlights','other','all']);
   assert.deepEqual(lib.posterTypes('commerce'),['live','ecommerce','all']);
   assert.deepEqual(lib.posterTypes('E'),['price','air','jkv','other','all']);
   const chinese=lib.select(media,'Content Poster','zh','');
-  const counts={local:68,shopping:42,live:10,express:129,jkv:98};
+  const counts={local:68,shopping:42,live:10,express:94,air:35,jkv:98};
   const buckets=Object.keys(counts).map(key=>{
     const items=chinese.filter(m=>lib.posterType(m,'zh')===key);
     assert.equal(items.length,counts[key],key);
@@ -313,7 +313,7 @@ test('H47 through J52 have original artwork language, translated labels and the 
       assert.equal(lib.select([m],'Content Poster',group,m[lang])[0],m);
     }
   }
-  assert.deepEqual(counts,{local:29,shopping:21,live:10,express:62,jkv:58,packages:17,cod:2,other:5});
+  assert.deepEqual(counts,{local:29,shopping:21,live:10,express:45,air:17,jkv:58,packages:17,cod:2,other:5});
 });
 
 test('J53–J83 preserve Chinese express, Khmer rate cards and domestic package plans',()=>{

@@ -28,7 +28,7 @@ const Collections = (() => {
     if(group==='S')return ['deals','price','highlights','other','all'];
     if(group==='commerce')return ['live','ecommerce','all'];
     if(group==='E')return ['price','air','jkv','other','all'];
-    if(group==='zh')return ['express','shopping','live','local','jkv','all'];
+    if(group==='zh')return ['express','air','shopping','live','local','jkv','all'];
     return [];
   }
   // The old S collection mixed two services. Classify the artwork by stable code,
@@ -72,7 +72,7 @@ const Collections = (() => {
   function posterType(item,group){
     // Chinese posters use one primary service even when a price is shared.
     if(group==='zh'){
-      if(item.posterType==='live'||item.posterType==='jkv')return item.posterType;
+      if(['air','live','jkv'].includes(item.posterType))return item.posterType;
       if(item.group==='L')return 'local';
       if(isExpress(item))return 'express';
       return 'shopping';
