@@ -189,7 +189,7 @@ test('V77–V84 appear once in App tutorials and stay out of regular videos',()=
 
 test('100 new vertical posters follow their service, preserve translated prices and use consecutive codes across G99',()=>{
   const posters=lib.select(media,'Content Poster','all','');
-  assert.equal(posters.length,1156);
+  assert.equal(posters.length,1146);
   assert.equal(posters.filter(m=>m.artworkLang==='zh').length,347);
   for(let i=0;i<100;i++){
     const code=i<54?'G'+(46+i):'H'+String(i-53).padStart(2,'0');
@@ -292,10 +292,10 @@ test('Chinese video filter uses clip language, not a translated title, and keeps
  assert.deepEqual(lib.sections('Video ការប្រើប្រាស់ APP LODA'),[]);
 });
 
-test('H47 through J52 have original artwork language, translated labels and the correct service',()=>{
+test('Published H47 through J52 posters have original artwork language, translated labels and the correct service',()=>{
   const photos=lib.select(media,'Content Poster','all','');
   const added=photos.filter(x=>/^(?:H(?:4[7-9]|[5-9]\d)|I\d{2}|J(?:[0-4]\d|5[0-2]))$/.test(x.code));
-  assert.equal(added.length,204);
+  assert.equal(added.length,194);
   const counts={};
   for(const m of added){
     const khmer=/^J/.test(m.code)&&Number(m.code.slice(1))>=29;
@@ -313,7 +313,7 @@ test('H47 through J52 have original artwork language, translated labels and the 
       assert.equal(lib.select([m],'Content Poster',group,m[lang])[0],m);
     }
   }
-  assert.deepEqual(counts,{local:29,shopping:21,live:10,express:45,air:17,jkv:58,packages:17,cod:2,other:5});
+  assert.deepEqual(counts,{local:29,shopping:21,live:10,express:45,air:17,jkv:58,packages:7,cod:2,other:5});
 });
 
 test('J53–J83 preserve Chinese express, Khmer rate cards and domestic package plans',()=>{
@@ -339,7 +339,8 @@ test('J53–J83 preserve Chinese express, Khmer rate cards and domestic package 
       assert.equal(Array.from(m[lang].matchAll(/\$(\d+(?:\.\d+)?)/g),match=>match[1]).join(' '),prices,code);
     }
     if(n>=74){
-      const [original]=lib.select(media,'Content Poster','L','J'+(n-33));
+      const original=media.find(item=>item.code==='J'+(n-33));
+      assert.equal(original.deleted,true,original.code);
       assert.equal(original.localType,'packages');
       assert.notEqual(m.url,original.url);
     }
@@ -395,6 +396,23 @@ test('K31–L12 are individual Khmer posters with full-size downloads and search
     for(const lang of ['km','zh','en']){
       assert.ok(item[lang]?.trim(),code);
       assert.equal(lib.select([item],'Content Poster',group,item[lang])[0],item);
+    }
+  }
+});
+
+test('Unpriced J41–J50 packages remain in the source only, with J74–J83 still public',()=>{
+  const retired=Array.from(media.filter(m=>m.category==='Content Poster'&&m.deleted),m=>m.code).sort();
+  assert.deepEqual(retired,Array.from({length:10},(_,i)=>'J'+(i+41)));
+  for(const code of retired){
+    const old=media.find(m=>m.code===code);
+    const current='J'+(Number(code.slice(1))+33);
+    assert.equal(old.localType,'packages');
+    assert.ok(fs.existsSync(path.join(root,old.thumbnail)));
+    for(const group of ['L','all']){
+      assert.equal(lib.select(media,'Content Poster',group,code).length,0,code);
+      const [priced]=lib.select(media,'Content Poster',group,current);
+      assert.equal(priced.localType,'packages');
+      assert.match(priced.zh,/\$[0-9]/);
     }
   }
 });

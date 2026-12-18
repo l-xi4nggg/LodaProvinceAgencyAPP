@@ -1,6 +1,6 @@
 'use strict';
 // Keep source files and their codes for import deduplication. The website gets
-// only published videos and covers, including on direct requests for old URLs.
+// only published media and previews, including on direct requests for old URLs.
 const fs=require('node:fs');
 const path=require('node:path');
 
@@ -17,9 +17,8 @@ function packagePages(site,output){
   const catalog=JSON.parse(data.slice('const catalog='.length,-1));
   const removed=new Set();
   catalog.media=catalog.media.filter(item=>{
-    if(!item.video||!item.deleted)return true;
-    removed.add(item.url);
-    if(item.poster)removed.add(item.poster);
+    if(!item.deleted)return true;
+    for(const file of [item.url,item.poster,item.thumbnail])if(file)removed.add(file);
     return false;
   });
   for(const item of catalog.media){

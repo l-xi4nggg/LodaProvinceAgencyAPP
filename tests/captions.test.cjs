@@ -77,8 +77,8 @@ test('search from the default Local view spans all posters until a visitor pins 
  search('');
  assert.equal(chosen(),'L');
  assert.equal(nodes['local-packages']['aria-pressed'],'true');
- assert.equal(nodes.status.textContent,'81 results');
- assert.equal(library(context.location.search,media).nodes.status.textContent,'81 results');
+ assert.equal(nodes.status.textContent,'71 results');
+ assert.equal(library(context.location.search,media).nodes.status.textContent,'71 results');
  nodes['local-packages'].onclick();
  search('G40');
  assert.equal(chosen(),'L');
@@ -293,7 +293,7 @@ test('switching language translates catalog errors and retry progress without st
 });
 test('each local poster appears once across Packages, COD, Branches and Other',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- const local=media.filter(m=>m.category==='Content Poster'&&m.group==='L'&&m.artworkLang!=='zh').sort((a,b)=>Number(b.artworkLang==='km')-Number(a.artworkLang==='km'));
+ const local=media.filter(m=>!m.deleted&&m.category==='Content Poster'&&m.group==='L'&&m.artworkLang!=='zh').sort((a,b)=>Number(b.artworkLang==='km')-Number(a.artworkLang==='km'));
  const {nodes,context}=library('posters',media);
  const titles=()=>nodes.results.children.map(c=>c.children[1].textContent);
  const pick=key=>nodes.topics.children.find(b=>b.dataset.group===key).onclick();
@@ -339,7 +339,7 @@ test('Branches links and search show the 49 local branch posters in all language
   assert.equal(nodes['local-branches']['aria-pressed'],'true');
   assert.equal(nodes['local-branches-count'].textContent,'49');
   assert.equal(nodes['local-other-count'].textContent,'158');
-  assert.equal(nodes['local-all-count'].textContent,'331');
+  assert.equal(nodes['local-all-count'].textContent,'321');
  }
  const codes=()=>nodes.results.children.map(tile=>tile.children[1].textContent.slice(0,3));
  assert.equal(codes().length,24);
@@ -1093,7 +1093,7 @@ test('Chinese is a top-level poster filter with stable links, search, preview an
  assert.equal(nodes.status.textContent,'82 results');
  button('zh').onclick();assert.equal(params.get('type'),'express');
  button('all').onclick();assert.equal(params.get('group'),'all');
- assert.equal(nodes.status.textContent,'1156 results');
+ assert.equal(nodes.status.textContent,'1146 results');
 });
 
 test('Chinese video tab keeps its URL, translated label and download while changing languages',()=>{
@@ -1131,9 +1131,9 @@ test('poster filters default to their first option and explicit All survives a r
  assert.deepEqual(groups,['L','S','E','commerce','zh','P','all']);
  assert.equal(nodes.topics.children[0]['aria-pressed'],'true');
  assert.equal(nodes['local-packages']['aria-pressed'],'true');
- assert.equal(nodes.status.textContent,'81 results');
+ assert.equal(nodes.status.textContent,'71 results');
  const pick=g=>nodes.topics.children.find(b=>b.dataset.group===g).onclick();
- for(const [group,type,count,total] of [['L','packages',81,331],['S','deals',81,286],['E','price',47,193],['commerce','live',10,10],['zh','express',94,347]]){
+ for(const [group,type,count,total] of [['L','packages',71,321],['S','deals',81,286],['E','price',47,193],['commerce','live',10,10],['zh','express',94,347]]){
   pick(group);
   const link=library('posters&group='+group,media);
   for(const panel of [nodes,link.nodes]){
@@ -1154,11 +1154,11 @@ test('poster filters default to their first option and explicit All survives a r
  assert.equal(nodes.localTypes.hidden,true);
  assert.equal(context.location.searchParams.has('type'),false);
  pick('all');
- assert.equal(nodes.status.textContent,'1156 results');
+ assert.equal(nodes.status.textContent,'1146 results');
  assert.equal(context.location.searchParams.get('group'),'all');
  assert.equal(context.location.searchParams.has('type'),false);
  const all=library(context.location.search,media).nodes;
- assert.equal(all.status.textContent,'1156 results');
+ assert.equal(all.status.textContent,'1146 results');
  assert.equal(all.topics.children.at(-1)['aria-pressed'],'true');
  assert.equal(all.localTypes.hidden,true);
 });
@@ -1177,7 +1177,7 @@ test('free shipping and keyword filters retain the old URLs in all three languag
 });
 test('retired product and sourcing videos stay out of browsing and search without affecting tutorials',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- const retired=media.filter(m=>m.deleted);
+ const retired=media.filter(m=>m.deleted&&m.video);
  assert.equal(retired.length,61);
  assert.ok(retired.every(m=>m.category==='Video'&&(m.group==='P'||/^V6[0-8]$/.test(m.code))));
  const {nodes,context}=library('videos',media);
