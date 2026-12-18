@@ -1074,3 +1074,34 @@ button:focus-visible,a:focus-visible,.branch-card:focus-visible{outline:3px soli
 }
 
 [data-theme=dark] .action-btn:not(.active),[data-theme=dark] .mobile-tab:not(.active){color:var(--text)}
+
+/* Custom MarkerCluster without count numbers */
+.loda-cluster-icon {
+  background: transparent;
+  border: none;
+}
+
+.loda-cluster-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(23, 102, 75, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+
+.loda-cluster-dot::after {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+}
+
+.loda-cluster-icon:hover .loda-cluster-dot {
+  transform: scale(1.12);
+}

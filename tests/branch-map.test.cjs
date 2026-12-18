@@ -95,11 +95,13 @@ test('map follows the shared language without losing the current branch search',
  assert.equal(nodes.brandTitle.textContent,'LODA 网点查询');
  nodes.searchInput.value='769';
  nodes.searchInput.dispatchEvent(new Event('input'));
- for(const [lang,title,count] of [['zh','地图','显示 1 / 2 个站点'],['en','Map','1 of 2 branches'],['km','ផែនទី','បង្ហាញ 1 / 2 សាខា']]){
+ for(const [lang,title] of [['zh','地图'],['en','Map'],['km','ផែនទី']]){
   LodaUI.lang=lang;
   window.dispatchEvent(new Event('loda:preferences'));
   assert.equal(nodes.lblTabMap.textContent,title);
-  assert.equal(nodes.resultCount.textContent,count);
+  assert.equal(nodes.resultCount.textContent,'');
+  assert.equal(nodes.brandSub.textContent,'');
+  assert.ok(!nodes.provinceChips.innerHTML.includes('chip-count'));
   assert.ok(nodes.branchList.innerHTML.includes((lang==='zh'?branch.name_zh:branch.name_km)+'-769'));
   assert.equal(nodes.searchInput.value,'769');
  }
