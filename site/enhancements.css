@@ -77,7 +77,8 @@
 #localTypes:not([hidden]) ~ #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 @media(max-width:960px){
  #localTypes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:2px;margin-bottom:14px}
- #localTypes[data-group="L"],#localTypes[data-group="S"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #localTypes[data-group="L"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #localTypes[data-group="S"]{grid-template-columns:repeat(5,minmax(0,1fr))}
  #localTypes[data-group="commerce"]{grid-template-columns:1fr 1.6fr 1fr}
  #localTypes[data-group="commerce"] button{grid-template-columns:1fr 1fr}
  #localTypes[data-group="commerce"] svg{justify-self:end}
@@ -90,7 +91,7 @@
  #localTypes .type-count{font-size:11px;line-height:18px;padding:0 4px;min-width:21px}
 }
 @media(min-width:961px) and (max-width:1199px){
- #localTypes[data-group="zh"] button{padding-inline:4px;gap:3px;font-size:13px}
+ #localTypes[data-group="L"] button,#localTypes[data-group="zh"] button{padding-inline:4px;gap:3px;font-size:13px}
 }
 @media(max-width:660px){
  #localTypes[data-group="S"] #local-deals{grid-column:span 2}
@@ -99,7 +100,7 @@
  #localTypes[data-group="E"] #local-price{grid-column:span 3}
  #localTypes[data-group="E"] #local-air{grid-column:span 4}
  #localTypes[data-group="E"] #local-jkv{grid-column:span 5}
- #localTypes[data-group="S"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #localTypes[data-group="L"],#localTypes[data-group="S"]{grid-template-columns:repeat(3,minmax(0,1fr))}
  #localTypes[data-group="zh"]{grid-template-columns:repeat(15,minmax(0,1fr))}
  #localTypes[data-group="zh"] button{grid-column:span 5}
  #localTypes[data-group="zh"] :is(#local-live,#local-local,#local-all){grid-column:span 3}
@@ -132,7 +133,6 @@
  html:is([lang=en],[lang=km]) #topics[data-view="posters"] [data-group="zh"]{grid-column:span 5}
 }
 @media(max-width:359px){
- html[lang=en] #localTypes[data-group="L"]{grid-template-columns:1.28fr 1fr 1.23fr 1fr 1fr}
  html[lang=en] #localTypes[data-group="L"] button{font-size:12px}
 }
 

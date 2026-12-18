@@ -291,7 +291,7 @@ test('switching language translates catalog errors and retry progress without st
  window.lodaCatalogUpdates({request,items:[]});
  assert.equal(nodes.syncStatus.textContent,'');
 });
-test('each local poster appears once across Packages, COD, Branches and Other',()=>{
+test('each local poster appears once across Packages, Standard rates, COD, Branches and Other',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  const local=media.filter(m=>!m.deleted&&m.category==='Content Poster'&&m.group==='L'&&m.artworkLang!=='zh').sort((a,b)=>Number(b.artworkLang==='km')-Number(a.artworkLang==='km'));
  const {nodes,context}=library('posters',media);
@@ -304,7 +304,7 @@ test('each local poster appears once across Packages, COD, Branches and Other',(
  assert.equal(nodes['local-other-label'].textContent,'Other');
  assert.equal(nodes.results.children.length,24);
  const seen=[];
- for(const key of ['packages','cod','branches','other']){
+ for(const key of ['packages','rates','cod','branches','other']){
   nodes['local-'+key].onclick();
   const list=local.filter(m=>(m.localType||'other')===key);
   assert.equal(nodes['local-'+key+'-count'].textContent,String(list.length));
@@ -338,7 +338,7 @@ test('Branches links and search show the 49 local branch posters in all language
   assert.equal(nodes['local-branches-label'].textContent,label);
   assert.equal(nodes['local-branches']['aria-pressed'],'true');
   assert.equal(nodes['local-branches-count'].textContent,'49');
-  assert.equal(nodes['local-other-count'].textContent,'158');
+  assert.equal(nodes['local-other-count'].textContent,'117');
   assert.equal(nodes['local-all-count'].textContent,'321');
  }
  const codes=()=>nodes.results.children.map(tile=>tile.children[1].textContent.slice(0,3));
@@ -364,7 +364,7 @@ test('Branches links and search show the 49 local branch posters in all language
 test('local package offers stay out of COD even when their artwork mentions COD',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  const local=media.filter(m=>m.category==='Content Poster'&&m.group==='L');
- for(const m of local)assert.ok(['packages','cod','branches',undefined].includes(m.localType),m.code);
+ for(const m of local)assert.ok(['packages','rates','cod','branches',undefined].includes(m.localType),m.code);
  const {nodes}=library('posters&group=L&type=cod',media);
  for(const code of ['C06','C44','A99','B01','B07','A74']){
   nodes.query.value=code;nodes.query.oninput();
@@ -1195,4 +1195,38 @@ test('retired product and sourcing videos stay out of browsing and search withou
   nodes.query.value=code;nodes.query.oninput();
   assert.equal(nodes.results.children.length,1,code);
  }
+});
+
+test('Local standard rates link, translated labels, paging and search isolate K31 through K71',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&group=L&type=rates&sort=az',media);
+ for(const [lang,label] of [['km','តម្លៃធម្មតា'],['zh','常规报价'],['en','Standard rates']]){
+  context.window.LodaUI.lang=lang;context.render();
+  assert.equal(nodes['local-rates-label'].textContent,label);
+  assert.equal(nodes['local-rates']['aria-pressed'],'true');
+  assert.equal(nodes['local-rates-count'].textContent,'41');
+  assert.equal(nodes['local-other-count'].textContent,'117');
+  assert.equal(nodes['local-all-count'].textContent,'321');
+ }
+ const codes=()=>nodes.results.children.map(tile=>tile.children[1].textContent.slice(0,3));
+ const rates=Array.from({length:41},(_,i)=>'K'+(i+31));
+ assert.deepEqual(codes(),rates.slice(0,24));
+ nodes.more.onclick();
+ assert.deepEqual(codes(),rates);
+ assert.equal(nodes.more.hidden,true);
+ nodes['local-other'].onclick();
+ while(!nodes.more.hidden)nodes.more.onclick();
+ assert.equal(codes().length,117);
+ assert.ok(codes().every(c=>!rates.includes(c)));
+ nodes.query.value='K71';nodes.query.oninput();
+ assert.equal(nodes.empty.hidden,false);
+ assert.equal(nodes['local-rates-count'].textContent,'1');
+ nodes['local-rates'].onclick();
+ assert.equal(context.location.searchParams.get('type'),'rates');
+ assert.deepEqual(codes(),['K71']);
+ nodes.query.value='K72';nodes.query.oninput();
+ assert.equal(nodes['local-rates-count'].textContent,'0');
+ assert.equal(nodes.empty.hidden,false);
+ nodes.topics.children.find(b=>b.dataset.group==='E').onclick();
+ assert.equal(nodes['local-rates'].hidden,true);
 });

@@ -77,6 +77,7 @@ function renderSort(){
 const posterTypeLabels={
  all:{km:'ទាំងអស់',en:'All',zh:'全部'},
  packages:{km:'កញ្ចប់សេវា',en:'Packages',zh:'套餐'},
+ rates:{km:'តម្លៃធម្មតា',en:'Standard rates',zh:'常规报价'},
  cod:{km:'COD',en:'COD',zh:'COD'},
  branches:{km:'សាខា',en:'Branches',zh:'网点'},
  price:{km:'តម្លៃ',en:'Prices',zh:'价格'},
