@@ -84,6 +84,7 @@ const posterTypeLabels={
  highlights:{km:'ពាក្យគន្លឹះ',en:'Keywords',zh:'关键词'},
  local:{km:'ក្នុងស្រុក',en:'Local',zh:'本土'},
  shopping:{km:'ទិញអនឡាញ',en:'Shopping',zh:'网购'},
+ live:{km:'ផ្សាយផ្ទាល់',en:'Live',zh:'直播'},
  express:{km:'បញ្ញើរហ័ស',en:'Express',zh:'快递'},
  jkv:{km:'ជប៉ុន/កូរ៉េ/វៀតណាម',en:'JP/KR/VN',zh:'日韩越'},
  other:{km:'ផ្សេងៗ',en:'Other',zh:'其它'}

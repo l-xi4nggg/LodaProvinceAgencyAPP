@@ -77,19 +77,19 @@
 #localTypes:not([hidden]) ~ #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 @media(max-width:960px){
  #localTypes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:2px;margin-bottom:14px}
- #localTypes[data-group="L"],#localTypes[data-group="S"],#localTypes[data-group="zh"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #localTypes[data-group="L"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #localTypes[data-group="S"],#localTypes[data-group="zh"]{grid-template-columns:repeat(6,minmax(0,1fr))}
  #localTypes[data-group="E"]{grid-template-columns:1fr 1.65fr 1fr 1fr}
  #localTypes button{display:grid;grid-template-columns:auto auto;justify-content:center;gap:3px 5px;min-width:0;padding:7px 1px;font-size:13px}
  #localTypes button span:first-of-type{grid-row:2;grid-column:1/-1;overflow-wrap:anywhere}
  #localTypes svg{width:16px;height:16px}
  #localTypes .type-count{font-size:11px;line-height:18px;padding:0 4px;min-width:21px}
 }
-@media(max-width:600px){
- #localTypes[data-group="S"]{grid-template-columns:repeat(3,minmax(0,1fr))}
- #localTypes[data-group="S"] #local-deals{grid-column:span 2}
- html:not([lang=zh]) #localTypes[data-group="zh"]{grid-template-columns:repeat(6,minmax(0,1fr))}
- html:not([lang=zh]) #localTypes[data-group="zh"] button{grid-column:span 2}
- html:not([lang=zh]) #localTypes[data-group="zh"] :is(#local-jkv,#local-all){grid-column:span 3}
+@media(max-width:660px){
+ #localTypes[data-group="S"],#localTypes[data-group="zh"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:359px){
+ html[lang=km] #localTypes[data-group="zh"]{grid-template-columns:1fr 1.25fr 1fr}
 }
 .video-card>video{height:310px;background:#131916}
 @media(max-width:600px){.topics button{padding:6px 10px}.video-card>video{height:360px}}

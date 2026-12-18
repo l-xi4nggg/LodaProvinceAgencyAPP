@@ -24,9 +24,9 @@ const Collections = (() => {
   // The first entry is the default on both group clicks and direct links.
   function posterTypes(group){
     if(group==='L')return ['packages','cod','branches','other','all'];
-    if(group==='S')return ['deals','price','highlights','other','all'];
+    if(group==='S')return ['deals','price','highlights','live','other','all'];
     if(group==='E')return ['price','jkv','other','all'];
-    if(group==='zh')return ['shopping','local','express','jkv','all'];
+    if(group==='zh')return ['shopping','live','local','express','jkv','all'];
     return [];
   }
   // The old S collection mixed two services. Classify the artwork by stable code,
@@ -52,8 +52,8 @@ const Collections = (() => {
   const highlights=new Set([
     'A85','A96','A97','A98','B06','B19','B20','B21','B22','B30','B31','B56','B81','B82','B89','B91','B95','B97',
     'Poster 34','Poster 36','Poster 37','Poster 38','Poster 39','Poster 40','Poster 68','Poster 70',
-    'C09','C19','C20','C21','C22','C27','C88','C89','C90','C91','C92','C93','C94',
-    'D13','D14','D15','D18','D19','D21','D22','D23','D24','D25','D26','D27','D28','D29',
+    'C09','C19','C20','C21','C22','C27',
+    'D14','D15','D18','D19','D21','D22','D23','D24','D25','D26','D27','D28','D29',
     'D30','D31','D32','D33','D34','D35','D36','D37','D38','D39','D40','D41','D42','D43','D44',
     'D45','D46','D47','D48','D49','D50','D51','D52','D53','D54','D55','D56','D57','D58','D59','D60','D99',
     'E01','E02','E03','E04','E05','E06','E07','E08','E09','E10','E11','E12','E13','E14','E15',
@@ -70,7 +70,7 @@ const Collections = (() => {
   function posterType(item,group){
     // Chinese posters use one primary service even when a price is shared.
     if(group==='zh'){
-      if(item.posterType==='jkv')return 'jkv';
+      if(item.posterType==='live'||item.posterType==='jkv')return item.posterType;
       if(item.group==='L')return 'local';
       if(isExpress(item))return 'express';
       return 'shopping';
