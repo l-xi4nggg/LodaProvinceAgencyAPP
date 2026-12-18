@@ -50,7 +50,7 @@ function currentOrder(){
  return chosenOrders.get(category)||ordersByCategory.get(category)[0];
 }
 function groupedByLanguage(){
- return group!=='all'&&(category===mediaViews.posters||category===mediaViews.videos);
+ return activeGroup()!=='all'&&(category===mediaViews.posters||category===mediaViews.videos);
 }
 function renderSort(){
  const profiles=category===mediaViews.profiles;
@@ -95,17 +95,30 @@ const legacyChinese=initialView==='posters'&&initialParams.get('type')==='zh'&&
  ['S','E'].includes(requestedGroup);
 const initialGroup=legacyDeals?'S':legacyChinese?'zh':requestedGroup;
 const groupedView=initialView==='posters'||initialView==='videos'||initialView==='all';
-let group=groupedView&&Collections.sections(mediaViews[initialView]).includes(initialGroup)?initialGroup:'all';
 const requestedType=legacyDeals?'deals':legacyNotices?'other':
  legacyChinese?(requestedGroup==='S'?'shopping':'express'):initialParams.get('type');
 function posterSelection(group,requested){
  const types=Collections.posterTypes(group);
  return types.includes(requested)?requested:types[0]||'all';
 }
-let selectedType=initialView==='posters'?posterSelection(group,requestedType):'all';
 const pageSize=24;
 let category=Object.hasOwn(mediaViews,initialView)?mediaViews[initialView]:
  initialView==='profile'?mediaViews.profiles:mediaViews.posters;
+let group,selectedType,posterHome;
+function selectGroup(key,type){
+ const posters=category===mediaViews.posters;
+ posterHome=posters&&!key&&!type;
+ group=key||(posters?'L':'all');
+ selectedType=posters?posterSelection(group,type):'all';
+}
+// Search all posters from the landing page, but retain any explicit filters.
+function activeGroup(){
+ return posterHome&&norm($('query').value)?'all':group;
+}
+// Older links to a sorted poster library had no group parameter.
+const sortedPosters=initialView==='posters'&&mediaOrders.includes(requestedOrder);
+const validGroup=groupedView&&Collections.sections(category).includes(initialGroup);
+selectGroup(validGroup?initialGroup:sortedPosters?'all':null,initialView==='posters'?requestedType:null);
 let limit=pageSize,liveMedia=originalMedia,overrides={},frameLoaded=false;
 // Preserve the other tabs on reload. For the active tab the URL is authoritative.
 for(const [tab,order] of Object.entries(history.state?.libraryOrders||{})){
@@ -378,19 +391,19 @@ function updateLibraryURL(){
  const url=new URL(location.href);
  const param=Object.keys(mediaViews).find(k=>mediaViews[k]===category);
  url.searchParams.set('view',param);
- if(group!=='all'&&Collections.sections(category).includes(group))url.searchParams.set('group',group);else url.searchParams.delete('group');
+ if((category===mediaViews.posters||group!=='all')&&Collections.sections(category).includes(group))url.searchParams.set('group',group);else url.searchParams.delete('group');
  if(category===mediaViews.posters&&Collections.posterTypes(group).length)url.searchParams.set('type',selectedType);else url.searchParams.delete('type');
  if(currentOrder()!==ordersByCategory.get(category)[0])url.searchParams.set('sort',currentOrder());else url.searchParams.delete('sort');
  history.replaceState({...history.state,libraryOrders:Object.fromEntries(chosenOrders)},'',url);
 }
 for(const key of Object.keys(posterTypeLabels)){
  $('local-'+key).onclick=()=>{
-  selectedType=key;limit=pageSize;updateLibraryURL();render();
+  selectGroup(group,key);limit=pageSize;updateLibraryURL();render();
  };
 }
 function filterPosters(items){
  const panel=$('localTypes');
- const types=Collections.posterTypes(group);
+ const types=Collections.posterTypes(activeGroup());
  panel.hidden=view!=='library'||category!==mediaViews.posters||!types.length;
  if(panel.hidden)return items;
  panel.dataset.group=group;
@@ -413,6 +426,7 @@ function filterPosters(items){
  return buckets.get(selectedType);
 }
 function renderTopics(){
+ const active=activeGroup();
  const topics=Collections.sections(category).filter(key=>
   category!==mediaViews.videos||key!=='P'||group==='P'||Collections.select(liveMedia,category,'P','').length
  );
@@ -420,10 +434,10 @@ function renderTopics(){
  $('topics').dataset.view=category===mediaViews.videos?'videos':category===mediaViews.posters?'posters':'';
  $('topics').replaceChildren(...topics.map(key=>{
    const button=actionButton(Collections.label(key,category,UI.lang),()=>{
-    group=key;selectedType=category===mediaViews.posters?posterSelection(key):'all';
+    selectGroup(key);
     limit=pageSize;updateLibraryURL();render();
    });
-   button.setAttribute('aria-pressed',String(group===key));
+   button.setAttribute('aria-pressed',String(active===key));
    button.dataset.group=key;
    return button;
  }));
@@ -444,7 +458,7 @@ function render(){
  $('query').setAttribute('aria-label',$('query').placeholder);
  renderSort();
  $('filters').replaceChildren(...categories.map(key=>{const node=actionButton(t(key),()=>{
-   category=key;group='all';selectedType='all';limit=pageSize;$('query').value='';
+   category=key;selectGroup();limit=pageSize;$('query').value='';
    updateLibraryURL();render();
  });node.setAttribute('aria-pressed',String(category===key));return node;}));
  renderTopics();
@@ -452,7 +466,7 @@ function render(){
  let items;
  if(captions)items=findCaptions(query);
  else if(category===mediaViews.profiles)items=BranchData.sortProfiles(BranchData.profileResults(visible,profileIndex,query),profileIndex,currentOrder());
- else items=Collections.select(liveMedia,category,group,query);
+ else items=Collections.select(liveMedia,category,activeGroup(),query);
  if(category===mediaViews.tutorials&&currentOrder()==='default')items.sort((a,b)=>Number(b.pinnedTutorial===true)-Number(a.pinnedTutorial===true));
  items=Collections.sortMedia(filterPosters(items),currentOrder(),UI.lang);
  // Navigate the complete filtered set, including cards not yet rendered.
