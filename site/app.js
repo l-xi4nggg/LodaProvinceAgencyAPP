@@ -78,6 +78,7 @@ const posterTypeLabels={
  all:{km:'ទាំងអស់',en:'All',zh:'全部'},
  packages:{km:'កញ្ចប់សេវា',en:'Packages',zh:'套餐'},
  cod:{km:'COD',en:'COD',zh:'COD'},
+ branches:{km:'សាខា',en:'Branches',zh:'网点'},
  price:{km:'តម្លៃ',en:'Prices',zh:'价格'},
  deals:{km:'ដឹកជញ្ជូនឥតគិតថ្លៃ',en:'Free shipping',zh:'包邮'},
  highlights:{km:'ពាក្យគន្លឹះ',en:'Keywords',zh:'关键词'},

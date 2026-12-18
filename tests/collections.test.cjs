@@ -218,7 +218,7 @@ test('100 new vertical posters follow their service, preserve translated prices 
 });
 
 test('Chinese posters have four exclusive subcategories and leave the original language-independent links intact',()=>{
-  assert.deepEqual(lib.posterTypes('L'),['packages','cod','other','all']);
+  assert.deepEqual(lib.posterTypes('L'),['packages','cod','branches','other','all']);
   assert.deepEqual(lib.posterTypes('zh'),['shopping','local','express','jkv','all']);
   assert.deepEqual(lib.posterTypes('S'),['deals','price','highlights','other','all']);
   assert.deepEqual(lib.posterTypes('E'),['price','jkv','other','all']);
@@ -359,7 +359,7 @@ test('J84–K29 are branch posters, K30 is Vietnam road freight and V86 is a dom
     assert.ok(Number.isFinite(Date.parse(item.publishedAt)));
     if(video)assert.equal(item.poster,'media/content/V86.jpg');
     else{
-      assert.equal(lib.posterType(item),route?'jkv':'other',code);
+      assert.equal(lib.posterType(item),route?'jkv':'branches',code);
       assert.equal(item.thumbnail,'media/content/thumbs/'+code+'.webp');
     }
     for(const [lang,re] of [['km',/\p{Script=Khmer}/u],['zh',/\p{Script=Han}/u],['en',/[A-Za-z]/]]){

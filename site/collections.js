@@ -23,7 +23,7 @@ const Collections = (() => {
   }
   // The first entry is the default on both group clicks and direct links.
   function posterTypes(group){
-    if(group==='L')return ['packages','cod','other','all'];
+    if(group==='L')return ['packages','cod','branches','other','all'];
     if(group==='S')return ['deals','price','highlights','other','all'];
     if(group==='E')return ['price','jkv','other','all'];
     if(group==='zh')return ['shopping','local','express','jkv','all'];

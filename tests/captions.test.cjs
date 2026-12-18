@@ -291,7 +291,7 @@ test('switching language translates catalog errors and retry progress without st
  window.lodaCatalogUpdates({request,items:[]});
  assert.equal(nodes.syncStatus.textContent,'');
 });
-test('each local poster appears once across Packages, COD and Other',()=>{
+test('each local poster appears once across Packages, COD, Branches and Other',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  const local=media.filter(m=>m.category==='Content Poster'&&m.group==='L'&&m.artworkLang!=='zh').sort((a,b)=>Number(b.artworkLang==='km')-Number(a.artworkLang==='km'));
  const {nodes,context}=library('posters',media);
@@ -304,7 +304,7 @@ test('each local poster appears once across Packages, COD and Other',()=>{
  assert.equal(nodes['local-other-label'].textContent,'Other');
  assert.equal(nodes.results.children.length,24);
  const seen=[];
- for(const key of ['packages','cod','other']){
+ for(const key of ['packages','cod','branches','other']){
   nodes['local-'+key].onclick();
   const list=local.filter(m=>(m.localType||'other')===key);
   assert.equal(nodes['local-'+key+'-count'].textContent,String(list.length));
@@ -329,10 +329,38 @@ test('each local poster appears once across Packages, COD and Other',()=>{
  selectTab(nodes,'Video');pick('L');
  assert.equal(nodes.localTypes.hidden,true);
 });
+test('Branches links and search show only the 45 new local branch posters in all languages',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&group=L&type=branches',media);
+ const expected=Array.from({length:45},(_,i)=>i<16?'J'+(84+i):'K'+String(i-15).padStart(2,'0'));
+ for(const [lang,label] of [['km','សាខា'],['zh','网点'],['en','Branches']]){
+  context.window.LodaUI.lang=lang;context.render();
+  assert.equal(nodes['local-branches-label'].textContent,label);
+  assert.equal(nodes['local-branches']['aria-pressed'],'true');
+  assert.equal(nodes['local-branches-count'].textContent,'45');
+  assert.equal(nodes['local-other-count'].textContent,'101');
+  assert.equal(nodes['local-all-count'].textContent,'252');
+ }
+ const codes=()=>nodes.results.children.map(tile=>tile.children[1].textContent.slice(0,3));
+ assert.equal(codes().length,24);
+ nodes.more.onclick();
+ assert.deepEqual(codes().sort(),expected);
+ nodes['local-other'].onclick();
+ while(!nodes.more.hidden)nodes.more.onclick();
+ assert.ok(codes().every(code=>!expected.includes(code)));
+ nodes.query.value='K29';nodes.query.oninput();
+ assert.equal(nodes.empty.hidden,false);
+ assert.equal(nodes['local-branches-count'].textContent,'1');
+ nodes['local-branches'].onclick();
+ assert.equal(context.location.searchParams.get('type'),'branches');
+ assert.deepEqual(codes(),['K29']);
+ nodes.topics.children.find(b=>b.dataset.group==='E').onclick();
+ assert.equal(nodes['local-branches'].hidden,true);
+});
 test('local package offers stay out of COD even when their artwork mentions COD',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  const local=media.filter(m=>m.category==='Content Poster'&&m.group==='L');
- for(const m of local)assert.ok(['packages','cod',undefined].includes(m.localType),m.code);
+ for(const m of local)assert.ok(['packages','cod','branches',undefined].includes(m.localType),m.code);
  const {nodes}=library('posters&group=L&type=cod',media);
  for(const code of ['C06','C44','A99','B01','B07','A74']){
   nodes.query.value=code;nodes.query.oninput();
