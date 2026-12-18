@@ -40,7 +40,7 @@ const BranchData = (() => {
     const locations=geo.map(g=>g.region_type==='prov'&&indexes.has(g.code)
       ?merge(g,live[indexes.get(g.code)]):g);
     // Keep previously retired or hidden codes out of the new finder until reviewed.
-    const held=new Set(['125','272','318','474','496','616','652','749']);
+    const held=new Set(['125','272','318','411','450','453','474','483','496','616','652','749']);
     for(const a of live)if(!seen.has(a.id)&&!held.has(a.code))locations.push(merge({region_type:'prov'},a));
     return locations.filter(Boolean);
   }

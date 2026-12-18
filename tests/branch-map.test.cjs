@@ -19,7 +19,7 @@ test('relocated branch uses its new position without the old storefront',()=>{
  assert.equal(all.filter(x=>x.code==='479').length,1);
 });
 test('new and relocated branches have one searchable entry, a valid pin and navigation',()=>{
- for(const code of ['392','457','565','612',...Array.from({length:16},(_,i)=>String(756+i))]){
+ for(const code of ['392','457','565','612',...Array.from({length:18},(_,i)=>String(756+i))]){
   const results=all.filter(b=>api.matches(b,code));
   assert.equal(results.length,1,code);
   const [b]=results;
@@ -29,10 +29,10 @@ test('new and relocated branches have one searchable entry, a valid pin and navi
   assert.ok(b.name_zh&&b.name_km&&b.province_en&&b.phone&&b.salesman&&b.avatar,code);
  }
 });
-test('replacement 769 and new branches 770–771 have the right profiles and map targets',()=>{
+test('replacement 769 and new branches 770–773 have the right profiles and map targets',()=>{
  const index=api.profileIndex(rows);
  const profiles=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../site/data.js'),'utf8')+';catalog.media').filter(m=>m.category==='Agency Profile');
- for(const [code,suffix,lat,lon] of [['769','704',12.439503,104.461972],['770','705',12.277711,105.794113],['771','706',13.954657,103.573998]]){
+ for(const [code,suffix,lat,lon] of [['769','704',12.439503,104.461972],['770','705',12.277711,105.794113],['771','706',13.954657,103.573998],['772','707',11.743497,105.408216],['773','708',14.161588,103.284795]]){
    const branches=all.filter(b=>b.salesman?.endsWith('-'+suffix));
    assert.equal(branches.length,1,code);
    const [b]=branches;
@@ -43,6 +43,23 @@ test('replacement 769 and new branches 770–771 have the right profiles and map
    assert.equal(found[0].name,b.salesman);
    assert.equal('../'+found[0].url,b.avatar);
  }
+});
+test('new profiles have confirmed phones and retired rows stay out of the public map',()=>{
+ const expected={'772':'088 237 2902 / 067 222 450 / 096 719 0999','773':'088 87 87 032'};
+ for(const [code,phone] of Object.entries(expected)){
+   const b=all.find(x=>x.code===code);
+   assert.equal(b.phone,phone);
+   for(const n of phone.split(' / '))assert.ok(api.matches(b,n.replaceAll(' ','')));
+   assert.equal(b.image,'');
+ }
+ for(const code of ['318','411','450','453','483','496'])assert.ok(!all.some(b=>b.code===code),code);
+ assert.equal(new Set(all.map(b=>b.code)).size,all.length);
+ assert.equal(all.length,geo.length);
+});
+test('nearby heading omits the total without removing ranked nearby markers',()=>{
+ const script=fs.readFileSync(path.join(__dirname,'../site/map/app.js'),'utf8');
+ assert.match(script,/class="near-title"[^<]*t\.nearby/);
+ assert.doesNotMatch(script,/class="near-title"[^<]*nearList\.length/);
 });
 test('matches exact codes, normalized phone, name and salesperson',()=>{
  const b=all.find(x=>x.code==='755');

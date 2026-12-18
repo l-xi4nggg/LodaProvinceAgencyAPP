@@ -5057,21 +5057,6 @@
     "photo_status": "ok"
   },
   {
-    "id": "prov-450",
-    "code": "450",
-    "region_type": "prov",
-    "province_zh": "暹粒省",
-    "province_km": "ខេត្តសៀមរាប",
-    "province_en": "Siem Reap",
-    "name_zh": "博克斯乃仓",
-    "postal_code": "17020301",
-    "maps_url": "https://maps.google.com/maps?q=13.581125,103.879805&ll=13.581125,103.879805&z=16",
-    "lat": 13.581125,
-    "lon": 103.879805,
-    "image": "images/prov/prov_450.webp",
-    "photo_status": "ok"
-  },
-  {
     "id": "prov-451",
     "code": "451",
     "region_type": "prov",
@@ -5414,21 +5399,6 @@
     "lat": 11.625422,
     "lon": 105.765848,
     "image": "images/prov/prov_482.webp",
-    "photo_status": "ok"
-  },
-  {
-    "id": "prov-483",
-    "code": "483",
-    "region_type": "prov",
-    "province_zh": "贡布省",
-    "province_km": "ខេត្តកំពត",
-    "province_en": "Kampot",
-    "name_zh": "德楞萨斯仓",
-    "postal_code": "07020504",
-    "maps_url": "https://maps.google.com/maps?q=10.726071,104.589800&ll=10.726071,104.589800&z=16",
-    "lat": 10.726071,
-    "lon": 104.5898,
-    "image": "images/prov/prov_483.webp",
     "photo_status": "ok"
   },
   {
@@ -9377,6 +9347,36 @@
     "maps_url": "https://maps.google.com/maps?q=13.954657,103.573998&ll=13.954657,103.573998&z=16",
     "lat": 13.954657,
     "lon": 103.573998,
+    "image": "",
+    "photo_status": "missing"
+  },
+  {
+    "id": "prov-772",
+    "code": "772",
+    "region_type": "prov",
+    "province_zh": "波萝勉省",
+    "province_km": "ខេត្តព្រៃវែង",
+    "province_en": "Prey Veng",
+    "name_zh": "空罗西塞仓",
+    "postal_code": "",
+    "maps_url": "https://maps.google.com/maps?q=11.743497,105.408216&ll=11.743497,105.408216&z=16",
+    "lat": 11.743497,
+    "lon": 105.408216,
+    "image": "",
+    "photo_status": "missing"
+  },
+  {
+    "id": "prov-773",
+    "code": "773",
+    "region_type": "prov",
+    "province_zh": "奥多棉吉省",
+    "province_km": "ខេត្តឧត្តរមានជ័យ",
+    "province_en": "Oddar Meanchey",
+    "name_zh": "沙戈莫仓",
+    "postal_code": "",
+    "maps_url": "https://maps.google.com/maps?q=14.161588,103.284795&ll=14.161588,103.284795&z=16",
+    "lat": 14.161588,
+    "lon": 103.284795,
     "image": "",
     "photo_status": "missing"
   }

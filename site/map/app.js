@@ -409,7 +409,7 @@
   function fitInitialBounds() {
     const coords = state.branches.filter(hasValidCoord).map((b) => [b.lat, b.lon]);
     if (coords.length > 0 && state.map) {
-      state.map.fitBounds(L.latLngBounds(coords), { padding: [30, 30], maxZoom: 12 });
+      state.map.fitBounds(L.latLngBounds(coords), { padding: [30, 30], maxZoom: 12, animate: false });
     }
   }
 
@@ -515,7 +515,7 @@
     if (refitMap) {
       const coords = list.filter(hasValidCoord).map((b) => [b.lat, b.lon]);
       if (coords.length > 0 && state.map) {
-        state.map.fitBounds(L.latLngBounds(coords), { padding: [36, 36], maxZoom: 14 });
+        state.map.fitBounds(L.latLngBounds(coords), { padding: [36, 36], maxZoom: 14, animate: false });
       }
     }
   }
@@ -743,7 +743,7 @@
       paddingTopLeft: [30, 40],
       paddingBottomRight: [30, mobile ? 190 : 170],
       maxZoom: 15,
-      animate: true
+      animate: false
     });
   }
 
@@ -762,7 +762,7 @@
       return;
     }
     el.nearStrip.innerHTML =
-      `<span class="near-title">${escapeHtml(t.nearby)} ${state.nearList.length}</span>` +
+      `<span class="near-title">${escapeHtml(t.nearby)}</span>` +
       state.nearList
         .map(
           (x, i) =>
@@ -928,7 +928,8 @@
     el.mapPane.classList.toggle('active-pane', view === 'map');
     el.sidebar.classList.toggle('active-pane', view === 'list');
     if (view === 'map' && state.map) {
-      setTimeout(() => state.map.invalidateSize(), 120);
+      // Measure the visible pane before a list selection fits its nearby markers.
+      state.map.invalidateSize({ pan: false });
     }
   }
 
