@@ -13,7 +13,7 @@ const Collections = (() => {
   const poster='Content Poster', products='មុខទំនិញដែលអាចផុស';
   function sections(category){
     if(category==='Video')return ['all','L','S','zh','P'];
-    if(category===poster)return ['all','L','S','E','zh','P'];
+    if(category===poster)return ['L','S','E','zh','P','all'];
     if(category==='all')return ['all','L','S','E','P'];
     return [];
   }
@@ -21,11 +21,12 @@ const Collections = (() => {
     const id=key==='zh'&&category==='Video'?'zhVideos':key;
     return labels[id][lang==='zh'?2:lang==='en'?1:0];
   }
+  // The first entry is the default on both group clicks and direct links.
   function posterTypes(group){
-    if(group==='L')return ['all','packages','cod','other'];
-    if(group==='S')return ['all','price','deals','highlights','other'];
-    if(group==='E')return ['all','price','jkv','other'];
-    if(group==='zh')return ['all','local','shopping','express','jkv'];
+    if(group==='L')return ['packages','cod','other','all'];
+    if(group==='S')return ['deals','price','highlights','other','all'];
+    if(group==='E')return ['price','jkv','other','all'];
+    if(group==='zh')return ['shopping','local','express','jkv','all'];
     return [];
   }
   // The old S collection mixed two services. Classify the artwork by stable code,

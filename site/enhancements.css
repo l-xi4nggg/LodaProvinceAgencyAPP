@@ -41,7 +41,7 @@
   .site-header nav{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:540px){
-  html[lang=zh] #filters{display:grid;grid-template-columns:1.45fr 1fr 1fr 1.45fr 1fr;width:100%;gap:4px}
+  html[lang=zh] #filters{display:grid;grid-template-columns:1fr 1fr 1.6fr 1fr 1.6fr;width:100%;gap:4px}
   html[lang=zh] #filters button{min-height:42px;padding:6px 2px}
   html[lang=zh] #topics button{flex:1 1 auto;white-space:nowrap}
 }
@@ -78,7 +78,7 @@
 @media(max-width:960px){
  #localTypes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:2px;margin-bottom:14px}
  #localTypes[data-group="S"],#localTypes[data-group="zh"]{grid-template-columns:repeat(5,minmax(0,1fr))}
- #localTypes[data-group="E"]{grid-template-columns:1fr 1fr 1.65fr 1fr}
+ #localTypes[data-group="E"]{grid-template-columns:1fr 1.65fr 1fr 1fr}
  #localTypes button{display:grid;grid-template-columns:auto auto;justify-content:center;gap:3px 5px;min-width:0;padding:7px 1px;font-size:13px}
  #localTypes button span:first-of-type{grid-row:2;grid-column:1/-1;overflow-wrap:anywhere}
  #localTypes svg{width:16px;height:16px}
@@ -86,10 +86,10 @@
 }
 @media(max-width:600px){
  #localTypes[data-group="S"]{grid-template-columns:repeat(3,minmax(0,1fr))}
- #localTypes[data-group="S"] #local-highlights{grid-column:span 2}
+ #localTypes[data-group="S"] #local-deals{grid-column:span 2}
  html:not([lang=zh]) #localTypes[data-group="zh"]{grid-template-columns:repeat(6,minmax(0,1fr))}
  html:not([lang=zh]) #localTypes[data-group="zh"] button{grid-column:span 2}
- html:not([lang=zh]) #localTypes[data-group="zh"] :is(#local-express,#local-jkv){grid-column:span 3}
+ html:not([lang=zh]) #localTypes[data-group="zh"] :is(#local-jkv,#local-all){grid-column:span 3}
 }
 .video-card>video{height:310px;background:#131916}
 @media(max-width:600px){.topics button{padding:6px 10px}.video-card>video{height:360px}}
@@ -101,9 +101,11 @@
  html:is([lang=en],[lang=km]) #topics:has([data-group="zh"]){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
  html:is([lang=en],[lang=km]) #topics:has([data-group="zh"]) button{grid-column:span 3;padding-inline:2px}
  html:is([lang=en],[lang=km]) #topics:has([data-group="zh"]) :is([data-group="S"],[data-group="zh"]){grid-column:span 6}
- html[lang=en] #topics:has([data-group="zh"]) [data-group="all"]{grid-column:span 2}
+ html[lang=en] #topics[data-view="posters"] [data-group="S"]{grid-column:span 5}
+ html[lang=en] #topics[data-view="videos"] [data-group="all"]{grid-column:span 2}
  html[lang=en] #topics:has([data-group="zh"]) [data-group="L"]{grid-column:span 4}
  html:is([lang=en],[lang=km]) #topics[data-view="videos"] [data-group="P"]{grid-column:span 6}
+ html:is([lang=en],[lang=km]) #topics[data-view="videos"]:not(:has([data-group="P"])) button{grid-column:span 6}
 }
 @media(max-width:359px){
  html[lang=zh] #topics:has([data-group="E"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}

@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), UI=window.LodaUI, t=UI.t;
-const originalMedia=catalog.media.map(item=>{
+const originalMedia=catalog.media.filter(item=>!item.deleted).map(item=>{
  // Keep the unversioned key for gallery overrides and refresh both image sizes.
  const entry={...item,id:'static:'+item.url};
  if(item.assetVersion){
@@ -79,8 +79,8 @@ const posterTypeLabels={
  packages:{km:'កញ្ចប់សេវា',en:'Packages',zh:'套餐'},
  cod:{km:'COD',en:'COD',zh:'COD'},
  price:{km:'តម្លៃ',en:'Prices',zh:'价格'},
- deals:{km:'ប្រូម៉ូសិន',en:'Promotions',zh:'活动'},
- highlights:{km:'ចំណុចពិសេស',en:'Highlights',zh:'突出点'},
+ deals:{km:'ដឹកជញ្ជូនឥតគិតថ្លៃ',en:'Free shipping',zh:'包邮'},
+ highlights:{km:'ពាក្យគន្លឹះ',en:'Keywords',zh:'关键词'},
  local:{km:'ក្នុងស្រុក',en:'Local',zh:'本土'},
  shopping:{km:'ទិញអនឡាញ',en:'Shopping',zh:'网购'},
  express:{km:'បញ្ញើរហ័ស',en:'Express',zh:'快递'},
@@ -98,7 +98,11 @@ const groupedView=initialView==='posters'||initialView==='videos'||initialView==
 let group=groupedView&&Collections.sections(mediaViews[initialView]).includes(initialGroup)?initialGroup:'all';
 const requestedType=legacyDeals?'deals':legacyNotices?'other':
  legacyChinese?(requestedGroup==='S'?'shopping':'express'):initialParams.get('type');
-let selectedType=initialView==='posters'&&Collections.posterTypes(group).includes(requestedType)?requestedType:'all';
+function posterSelection(group,requested){
+ const types=Collections.posterTypes(group);
+ return types.includes(requested)?requested:types[0]||'all';
+}
+let selectedType=initialView==='posters'?posterSelection(group,requestedType):'all';
 const pageSize=24;
 let category=Object.hasOwn(mediaViews,initialView)?mediaViews[initialView]:
  initialView==='profile'?mediaViews.profiles:mediaViews.posters;
@@ -375,7 +379,7 @@ function updateLibraryURL(){
  const param=Object.keys(mediaViews).find(k=>mediaViews[k]===category);
  url.searchParams.set('view',param);
  if(group!=='all'&&Collections.sections(category).includes(group))url.searchParams.set('group',group);else url.searchParams.delete('group');
- if(category===mediaViews.posters&&selectedType!=='all')url.searchParams.set('type',selectedType);else url.searchParams.delete('type');
+ if(category===mediaViews.posters&&Collections.posterTypes(group).length)url.searchParams.set('type',selectedType);else url.searchParams.delete('type');
  if(currentOrder()!==ordersByCategory.get(category)[0])url.searchParams.set('sort',currentOrder());else url.searchParams.delete('sort');
  history.replaceState({...history.state,libraryOrders:Object.fromEntries(chosenOrders)},'',url);
 }
@@ -408,6 +412,22 @@ function filterPosters(items){
  }
  return buckets.get(selectedType);
 }
+function renderTopics(){
+ const topics=Collections.sections(category).filter(key=>
+  category!==mediaViews.videos||key!=='P'||group==='P'||Collections.select(liveMedia,category,'P','').length
+ );
+ $('topics').hidden=!topics.length;
+ $('topics').dataset.view=category===mediaViews.videos?'videos':category===mediaViews.posters?'posters':'';
+ $('topics').replaceChildren(...topics.map(key=>{
+   const button=actionButton(Collections.label(key,category,UI.lang),()=>{
+    group=key;selectedType=category===mediaViews.posters?posterSelection(key):'all';
+    limit=pageSize;updateLibraryURL();render();
+   });
+   button.setAttribute('aria-pressed',String(group===key));
+   button.dataset.group=key;
+   return button;
+ }));
+}
 function render(){
  backTop.title=t('backTop');
  backTop.setAttribute('aria-label',backTop.title);
@@ -427,17 +447,7 @@ function render(){
    category=key;group='all';selectedType='all';limit=pageSize;$('query').value='';
    updateLibraryURL();render();
  });node.setAttribute('aria-pressed',String(category===key));return node;}));
- const topics=Collections.sections(category);
- $('topics').hidden=!topics.length;
- $('topics').dataset.view=category===mediaViews.videos?'videos':category===mediaViews.posters?'posters':'';
- $('topics').replaceChildren(...topics.map(key=>{
-   const button=actionButton(Collections.label(key,category,UI.lang),()=>{
-    group=key;selectedType='all';limit=pageSize;updateLibraryURL();render();
-   });
-   button.setAttribute('aria-pressed',String(group===key));
-   button.dataset.group=key;
-   return button;
- }));
+ renderTopics();
  const query=norm($('query').value),visible=category===mediaViews.profiles?liveMedia.filter(item=>!item.deleted&&item.category===category):[];
  let items;
  if(captions)items=findCaptions(query);
@@ -515,6 +525,7 @@ function applySnapshot(snapshot){
  overrides=snapshot.overrides||{};
  const known=new Set(remoteMedia.map(item=>item.id));remoteMedia.push(...(snapshot.items||[]).filter(item=>!known.has(item.id)));liveMedia=[...originalMedia.map(item=>({...item,...overrides[item.id]})),...remoteMedia];
  if(category!==mediaViews.captions&&(!videos||previous!==videoResults()))render();
+ else if(category===mediaViews.videos)renderTopics();
 }
 function requestUpdates(page=''){
  if(!sharedGalleryURL)return;request=Date.now()+'-'+(++generation);const url=new URL(sharedGalleryURL);url.searchParams.set('mode','catalog');url.searchParams.set('request',request);if(page)url.searchParams.set('page',page);

@@ -1,0 +1,32 @@
+'use strict';
+// Keep source files and their codes for import deduplication. The website gets
+// only published videos and covers, including on direct requests for old URLs.
+const fs=require('node:fs');
+const path=require('node:path');
+
+function packagePages(site,output){
+  const data=fs.readFileSync(path.join(site,'data.js'),'utf8').trim();
+  const catalog=JSON.parse(data.slice('const catalog='.length,-1));
+  const removed=new Set();
+  catalog.media=catalog.media.filter(item=>{
+    if(!item.video||!item.deleted)return true;
+    removed.add(item.url);
+    if(item.poster)removed.add(item.poster);
+    return false;
+  });
+  for(const item of catalog.media){
+    for(const file of [item.url,item.poster,item.thumbnail])removed.delete(file);
+  }
+  if(fs.existsSync(output))throw Error('Pages output directory already exists');
+  fs.cpSync(site,output,{recursive:true,filter:source=>{
+    const file=path.relative(site,source).split(path.sep).join('/');
+    return file!=='data.js'&&!removed.has(file);
+  }});
+  fs.writeFileSync(path.join(output,'data.js'),'const catalog='+JSON.stringify(catalog)+';\n');
+}
+
+if(require.main===module){
+  const root=path.join(__dirname,'..');
+  packagePages(path.join(root,'site'),path.join(root,'_site'));
+}
+module.exports=packagePages;

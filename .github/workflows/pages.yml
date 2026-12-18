@@ -24,9 +24,11 @@ jobs:
           node --test tests/*.test.cjs
       - name: Version application scripts for browser caches
         run: sed -i -E "s/(src=\"(data|config|app)\.js)\"/\1?v=$GITHUB_SHA\"/g" site/index.html
+      - name: Package public files without retired videos
+        run: node scripts/package-pages.cjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: _site
       - id: deploy
         uses: actions/deploy-pages@v4
