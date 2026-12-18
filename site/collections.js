@@ -5,6 +5,7 @@ const Collections = (() => {
     L:['ក្នុងស្រុក','Local delivery','本土'],
     S:['ទិញអនឡាញ','Online shopping','网购'],
     E:['បញ្ញើរហ័ស','Express','快递'],
+    commerce:['ផ្សាយផ្ទាល់ / ពាណិជ្ជកម្មអេឡិចត្រូនិក','Live / E-commerce','直播 / 电商'],
     D:['ប្រូម៉ូសិន','Shopping deals','活动'],
     P:['ផលិតផល','Products','产品'],
     zh:['ផ្ទាំងផ្សាយភាសាចិន','Chinese posters','中文海报'],
@@ -13,8 +14,8 @@ const Collections = (() => {
   const poster='Content Poster', products='មុខទំនិញដែលអាចផុស';
   function sections(category){
     if(category==='Video')return ['all','L','S','zh','P'];
-    if(category===poster)return ['L','S','E','zh','P','all'];
-    if(category==='all')return ['all','L','S','E','P'];
+    if(category===poster)return ['L','S','E','commerce','zh','P','all'];
+    if(category==='all')return ['all','L','S','E','commerce','P'];
     return [];
   }
   function label(key,category,lang){
@@ -24,7 +25,8 @@ const Collections = (() => {
   // The first entry is the default on both group clicks and direct links.
   function posterTypes(group){
     if(group==='L')return ['packages','cod','branches','other','all'];
-    if(group==='S')return ['deals','price','highlights','live','other','all'];
+    if(group==='S')return ['deals','price','highlights','other','all'];
+    if(group==='commerce')return ['live','ecommerce','all'];
     if(group==='E')return ['price','jkv','other','all'];
     if(group==='zh')return ['shopping','live','local','express','jkv','all'];
     return [];
@@ -75,6 +77,7 @@ const Collections = (() => {
       if(isExpress(item))return 'express';
       return 'shopping';
     }
+    if(item.group==='commerce')return item.posterType==='live'?'live':'ecommerce';
     if(item.group==='L')return item.localType||'other';
     if(item.group==='D')return 'deals';
     if(sharedPrice(item))return 'price';

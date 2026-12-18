@@ -44,9 +44,9 @@ test('Chinese search and titles preserve original codes and aliases',()=>{
   assert.equal(lib.label('zh','Content Poster','zh'),'中文海报');
 });
 test('every poster appears once in All and only mixed shopping rates appear in two groups',()=>{
-  assert.deepEqual(lib.sections('Content Poster'),['L','S','E','zh','P','all']);
+  assert.deepEqual(lib.sections('Content Poster'),['L','S','E','commerce','zh','P','all']);
   assert.deepEqual(lib.sections('Video'),['all','L','S','zh','P']);
-  assert.deepEqual(lib.sections('all'),['all','L','S','E','P']);
+  assert.deepEqual(lib.sections('all'),['all','L','S','E','commerce','P']);
   for(const category of ['Content Poster','Video','all']){
     const all=lib.select(media,category,'all','');
     const groups=lib.sections(category).filter(g=>g!=='all').map(g=>lib.select(media,category,g,''));
@@ -220,7 +220,8 @@ test('100 new vertical posters follow their service, preserve translated prices 
 test('Chinese posters have five exclusive subcategories and leave the original language-independent links intact',()=>{
   assert.deepEqual(lib.posterTypes('L'),['packages','cod','branches','other','all']);
   assert.deepEqual(lib.posterTypes('zh'),['shopping','live','local','express','jkv','all']);
-  assert.deepEqual(lib.posterTypes('S'),['deals','price','highlights','live','other','all']);
+  assert.deepEqual(lib.posterTypes('S'),['deals','price','highlights','other','all']);
+  assert.deepEqual(lib.posterTypes('commerce'),['live','ecommerce','all']);
   assert.deepEqual(lib.posterTypes('E'),['price','jkv','other','all']);
   const chinese=lib.select(media,'Content Poster','zh','');
   const counts={local:68,shopping:42,live:10,express:129,jkv:98};
@@ -231,7 +232,7 @@ test('Chinese posters have five exclusive subcategories and leave the original l
   });
   assert.equal(buckets.flat().length,chinese.length);
   assert.deepEqual(new Set(buckets.flat()),new Set(chinese));
-  for(const group of ['L','S','E','P','D']){
+  for(const group of ['L','S','E','commerce','P','D']){
     const items=lib.select(media,'Content Poster',group,'');
     assert.ok(items.every(item=>item.artworkLang!=='zh'),group);
   }

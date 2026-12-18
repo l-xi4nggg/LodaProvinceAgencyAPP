@@ -77,15 +77,23 @@
 #localTypes:not([hidden]) ~ #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 @media(max-width:960px){
  #localTypes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:2px;margin-bottom:14px}
- #localTypes[data-group="L"]{grid-template-columns:repeat(5,minmax(0,1fr))}
- #localTypes[data-group="S"],#localTypes[data-group="zh"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #localTypes[data-group="L"],#localTypes[data-group="S"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #localTypes[data-group="commerce"]{grid-template-columns:1fr 1.6fr 1fr}
+ #localTypes[data-group="commerce"] button{grid-template-columns:1fr 1fr}
+ #localTypes[data-group="commerce"] svg{justify-self:end}
+ #localTypes[data-group="commerce"] .type-count{justify-self:start}
+ #localTypes[data-group="zh"]{grid-template-columns:repeat(6,minmax(0,1fr))}
  #localTypes[data-group="E"]{grid-template-columns:1fr 1.65fr 1fr 1fr}
  #localTypes button{display:grid;grid-template-columns:auto auto;justify-content:center;gap:3px 5px;min-width:0;padding:7px 1px;font-size:13px}
  #localTypes button span:first-of-type{grid-row:2;grid-column:1/-1;overflow-wrap:anywhere}
  #localTypes svg{width:16px;height:16px}
  #localTypes .type-count{font-size:11px;line-height:18px;padding:0 4px;min-width:21px}
 }
+@media(min-width:961px) and (max-width:1100px){
+ #localTypes[data-group="zh"] button{padding-inline:8px;gap:5px}
+}
 @media(max-width:660px){
+ #localTypes[data-group="S"] #local-deals{grid-column:span 2}
  #localTypes[data-group="S"],#localTypes[data-group="zh"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:359px){
@@ -98,19 +106,28 @@
  #topics:has([data-group="zh"]) button{min-height:40px;padding-inline:6px}
 }
 @media(max-width:700px){
- html:is([lang=en],[lang=km]) #topics:has([data-group="zh"]){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
- html:is([lang=en],[lang=km]) #topics:has([data-group="zh"]) button{grid-column:span 3;padding-inline:2px}
- html:is([lang=en],[lang=km]) #topics:has([data-group="zh"]) :is([data-group="S"],[data-group="zh"]){grid-column:span 6}
- html[lang=en] #topics[data-view="posters"] [data-group="S"]{grid-column:span 5}
- html[lang=en] #topics[data-view="videos"] [data-group="all"]{grid-column:span 2}
- html[lang=en] #topics:has([data-group="zh"]) [data-group="L"]{grid-column:span 4}
+ #topics[data-view="posters"],html:is([lang=en],[lang=km]) #topics[data-view="videos"]{
+    display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px
+  }
+ #topics[data-view="posters"] button,html:is([lang=en],[lang=km]) #topics[data-view="videos"] button{grid-column:span 3;padding-inline:2px}
+ #topics[data-view="posters"] :is([data-group="L"],[data-group="E"]){grid-column:span 2}
+ #topics[data-view="posters"] [data-group="commerce"]{grid-column:span 5}
+ #topics[data-view="posters"] [data-group="zh"],
+ html:is([lang=en],[lang=km]) #topics[data-view="videos"] :is([data-group="S"],[data-group="zh"]){grid-column:span 6}
+  html[lang=en] #topics[data-view="videos"] [data-group="all"]{grid-column:span 2}
+  html[lang=en] #topics[data-view="videos"] [data-group="L"]{grid-column:span 4}
  html:is([lang=en],[lang=km]) #topics[data-view="videos"] [data-group="P"]{grid-column:span 6}
  html:is([lang=en],[lang=km]) #topics[data-view="videos"]:not(:has([data-group="P"])) button{grid-column:span 6}
+}
+@media(max-width:539px){
+ html:is([lang=en],[lang=km]) #topics[data-view="posters"] button{grid-column:span 6}
+ html:is([lang=en],[lang=km]) #topics[data-view="posters"] :is([data-group="L"],[data-group="S"],[data-group="E"]){grid-column:span 4}
+ html:is([lang=en],[lang=km]) #topics[data-view="posters"] [data-group="commerce"]{grid-column:span 7}
+ html:is([lang=en],[lang=km]) #topics[data-view="posters"] [data-group="zh"]{grid-column:span 5}
 }
 @media(max-width:359px){
  html[lang=en] #localTypes[data-group="L"]{grid-template-columns:1.28fr 1fr 1.23fr 1fr 1fr}
  html[lang=en] #localTypes[data-group="L"] button{font-size:12px}
- html[lang=zh] #topics:has([data-group="E"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
 .caption-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}

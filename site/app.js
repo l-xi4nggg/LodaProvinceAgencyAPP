@@ -85,17 +85,24 @@ const posterTypeLabels={
  local:{km:'ក្នុងស្រុក',en:'Local',zh:'本土'},
  shopping:{km:'ទិញអនឡាញ',en:'Shopping',zh:'网购'},
  live:{km:'ផ្សាយផ្ទាល់',en:'Live',zh:'直播'},
+ ecommerce:{km:'ពាណិជ្ជកម្មអេឡិចត្រូនិក',en:'E-commerce',zh:'电商'},
  express:{km:'បញ្ញើរហ័ស',en:'Express',zh:'快递'},
  jkv:{km:'ជប៉ុន/កូរ៉េ/វៀតណាម',en:'JP/KR/VN',zh:'日韩越'},
  other:{km:'ផ្សេងៗ',en:'Other',zh:'其它'}
 };
+const emptyCommerce={
+ km:'មិនទាន់មានផ្ទាំងផ្សាយពាណិជ្ជកម្មអេឡិចត្រូនិកទេ។',
+ en:'No e-commerce posters yet.',
+ zh:'暂无电商海报。'
+};
 const requestedGroup=initialParams.get('group');
+const legacyLive=initialView==='posters'&&requestedGroup==='S'&&initialParams.get('type')==='live';
 const legacyDeals=initialView==='posters'&&requestedGroup==='D';
 const legacyNotices=initialView==='posters'&&requestedGroup==='L'&&initialParams.get('type')==='notices';
 // Old Shopping / Express > Chinese links lead to the matching Chinese service.
 const legacyChinese=initialView==='posters'&&initialParams.get('type')==='zh'&&
  ['S','E'].includes(requestedGroup);
-const initialGroup=legacyDeals?'S':legacyChinese?'zh':requestedGroup;
+const initialGroup=legacyLive?'commerce':legacyDeals?'S':legacyChinese?'zh':requestedGroup;
 const groupedView=initialView==='posters'||initialView==='videos'||initialView==='all';
 const requestedType=legacyDeals?'deals':legacyNotices?'other':
  legacyChinese?(requestedGroup==='S'?'shopping':'express'):initialParams.get('type');
@@ -485,7 +492,7 @@ function render(){
   };
   $('status').textContent+=' · '+message[UI.lang];
  }
- $('empty').textContent=t('noResults');
+ $('empty').textContent=selectedType==='ecommerce'&&!query?emptyCommerce[UI.lang]:t('noResults');
  if(shared&&sharedGalleryURL){
   const url=new URL(sharedGalleryURL);
   url.searchParams.set('lang',UI.lang);url.searchParams.set('theme',UI.theme);
@@ -558,5 +565,5 @@ window.lodaCatalogUpdates=snapshot=>{
  if(snapshot.next)requestUpdates(snapshot.next);
 };
 function trackVisit(page){try{let session=sessionStorage.getItem('loda:visit');if(!session){session=crypto.randomUUID();sessionStorage.setItem('loda:visit',session);}const url=new URL(sharedGalleryURL);url.searchParams.set('mode','visit');url.searchParams.set('session',session);url.searchParams.set('event',crypto.randomUUID());url.searchParams.set('page',page);const beacon=el('script');beacon.src=url.href;beacon.onload=beacon.onerror=()=>beacon.remove();document.body.append(beacon);}catch(_){} }
-if(legacyDeals||legacyNotices||legacyChinese)updateLibraryURL();
+if(legacyDeals||legacyNotices||legacyChinese||legacyLive)updateLibraryURL();
 render();requestUpdates();trackVisit(view==='shared'?'gallery':view);
