@@ -4487,21 +4487,6 @@
     "photo_status": "ok"
   },
   {
-    "id": "prov-392",
-    "code": "392",
-    "region_type": "prov",
-    "province_zh": "柴桢省",
-    "province_km": "ខេត្តស្វាយរៀង",
-    "province_en": "Svay Rieng",
-    "name_zh": "东萨仓",
-    "postal_code": "",
-    "maps_url": "https://maps.google.com/maps?q=11.224930,105.724520&ll=11.224930,105.724520&z=16",
-    "lat": 11.22493,
-    "lon": 105.72452,
-    "image": "",
-    "photo_status": "missing"
-  },
-  {
     "id": "prov-393",
     "code": "393",
     "region_type": "prov",
@@ -5130,21 +5115,6 @@
     "lon": 103.996139,
     "image": "images/prov/prov_456.webp",
     "photo_status": "ok"
-  },
-  {
-    "id": "prov-457",
-    "code": "457",
-    "region_type": "prov",
-    "province_zh": "磅士卑省",
-    "province_km": "ខេត្តកំពង់ស្ពឺ",
-    "province_en": "Kampong Speu",
-    "name_zh": "帛展荣仓",
-    "postal_code": "",
-    "maps_url": "https://www.google.com/maps/place/11%C2%B006'45.2%22N+104%C2%B033'07.0%22E/@11.1126671,104.5516865,108m/data=!3m1!1e3!4m4!3m3!8m2!3d11.112565!4d104.551932?entry=ttu&g_ep=EgoyMDI1MDUyOC4wIKXMDSoASAFQAw%3D%3D",
-    "lat": 11.112565,
-    "lon": 104.551932,
-    "image": "",
-    "photo_status": "missing"
   },
   {
     "id": "prov-458",
@@ -6454,21 +6424,6 @@
     "lon": 105.947465,
     "image": "images/prov/prov_564.webp",
     "photo_status": "ok"
-  },
-  {
-    "id": "prov-565",
-    "code": "565",
-    "region_type": "prov",
-    "province_zh": "磅士卑省",
-    "province_km": "ខេត្តកំពង់ស្ពឺ",
-    "province_en": "Kampong Speu",
-    "name_zh": "普雷克蒙乡仓",
-    "postal_code": "",
-    "maps_url": "https://maps.google.com/maps?q=11.308175,104.443134&ll=11.308175,104.443134&z=16",
-    "lat": 11.308175,
-    "lon": 104.443134,
-    "image": "",
-    "photo_status": "missing"
   },
   {
     "id": "prov-566",

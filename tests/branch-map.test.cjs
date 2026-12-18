@@ -4,7 +4,7 @@ const geo=require('../site/map/data/branches.json'),api=require('../site/branch-
 const rows=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../site/data.js'),'utf8')+';catalog').branches;
 const all=api.join(geo,rows);
 test('all source locations are retained and IDs are unique',()=>{
- assert.equal(geo.length,611);
+ assert.equal(geo.length,608);
  assert.equal(all.filter(x=>x.region_type==='pp').length,53);
  assert.equal(new Set(all.map(x=>x.id)).size,all.length);
  for(const g of geo)assert.ok(all.some(b=>b.id===g.id));
@@ -19,7 +19,7 @@ test('relocated branch uses its new position without the old storefront',()=>{
  assert.equal(all.filter(x=>x.code==='479').length,1);
 });
 test('new and relocated branches have one searchable entry, a valid pin and navigation',()=>{
- for(const code of ['392','457','565','612',...Array.from({length:16},(_,i)=>String(756+i))]){
+ for(const code of ['612',...Array.from({length:16},(_,i)=>String(756+i))]){
   const results=all.filter(b=>api.matches(b,code));
   assert.equal(results.length,1,code);
   const [b]=results;
