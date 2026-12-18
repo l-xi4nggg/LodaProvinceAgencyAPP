@@ -470,13 +470,13 @@ test('JP/KR/VN combines all three routes under Express, with localised labels, c
   assert.equal(nodes['local-jkv-label'].textContent,label);
   assert.equal(nodes['local-jkv']['aria-pressed'],'true');
   assert.equal(nodes['local-jkv'].hidden,false);
-  assert.equal(nodes['local-jkv-count'].textContent,'81');
-  assert.equal(nodes['local-all-count'].textContent,'192');
+  assert.equal(nodes['local-jkv-count'].textContent,'82');
+  assert.equal(nodes['local-all-count'].textContent,'193');
   assert.equal(params.get('type'),'jkv');
  }
  while(!nodes.more.hidden)nodes.more.onclick();
  assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent.slice(0,3)).sort(),
-   Array.from({length:81},(_,n)=>'F'+(n+12)));
+   [...Array.from({length:81},(_,n)=>'F'+(n+12)),'K30']);
  nodes.query.value='F12';nodes.query.oninput();
  assert.equal(nodes['local-jkv-count'].textContent,'1');
  for(const key of ['price','other'])assert.equal(nodes['local-'+key+'-count'].textContent,'0');
@@ -913,10 +913,10 @@ test('Chinese is a top-level poster filter with stable links, search, preview an
  nodes.query.value='';nodes.query.oninput();
  button('E').onclick();nodes['local-jkv'].onclick();
  assert.equal(params.get('type'),'jkv');
- assert.equal(nodes.status.textContent,'81 results');
+ assert.equal(nodes.status.textContent,'82 results');
  button('zh').onclick();assert.equal(params.get('type'),'shopping');
  button('all').onclick();assert.equal(params.get('group'),'all');
- assert.equal(nodes.status.textContent,'1029 results');
+ assert.equal(nodes.status.textContent,'1075 results');
 });
 
 test('Chinese video tab keeps its URL, translated label and download while changing languages',()=>{
@@ -956,7 +956,7 @@ test('poster filters default to their first option and explicit All survives a r
  assert.equal(nodes['local-packages']['aria-pressed'],'true');
  assert.equal(nodes.status.textContent,'72 results');
  const pick=g=>nodes.topics.children.find(b=>b.dataset.group===g).onclick();
- for(const [group,type,count,total] of [['L','packages',72,207],['S','deals',81,294],['E','price',56,192],['zh','shopping',52,347]]){
+ for(const [group,type,count,total] of [['L','packages',72,252],['S','deals',81,294],['E','price',56,193],['zh','shopping',52,347]]){
   pick(group);
   const link=library('posters&group='+group,media);
   for(const panel of [nodes,link.nodes]){
@@ -977,11 +977,11 @@ test('poster filters default to their first option and explicit All survives a r
  assert.equal(nodes.localTypes.hidden,true);
  assert.equal(context.location.searchParams.has('type'),false);
  pick('all');
- assert.equal(nodes.status.textContent,'1029 results');
+ assert.equal(nodes.status.textContent,'1075 results');
  assert.equal(context.location.searchParams.get('group'),'all');
  assert.equal(context.location.searchParams.has('type'),false);
  const all=library(context.location.search,media).nodes;
- assert.equal(all.status.textContent,'1029 results');
+ assert.equal(all.status.textContent,'1075 results');
  assert.equal(all.topics.children.at(-1)['aria-pressed'],'true');
  assert.equal(all.localTypes.hidden,true);
 });
@@ -1004,7 +1004,7 @@ test('retired product and sourcing videos stay out of browsing and search withou
  assert.equal(retired.length,61);
  assert.ok(retired.every(m=>m.category==='Video'&&(m.group==='P'||/^V6[0-8]$/.test(m.code))));
  const {nodes,context}=library('videos',media);
- assert.equal(nodes.status.textContent,'26 results');
+ assert.equal(nodes.status.textContent,'27 results');
  assert.equal(nodes.topics.children.some(b=>b.dataset.group==='P'),false);
  assert.equal(library('videos&group=P',media).nodes.results.children.length,0);
  assert.equal(library('tutorials',media).nodes.status.textContent,'15 results');
