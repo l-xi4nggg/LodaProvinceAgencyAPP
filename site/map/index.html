@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./vendor/leaflet.markercluster/dist/MarkerCluster.Default.css" crossorigin="" />
 
   <link rel="stylesheet" href="../theme.css?v=20261216-zh" />
-  <link rel="stylesheet" href="./styles.css?v=20261216-zh" />
+  <link rel="stylesheet" href="./styles.css?v=20261218-nocount" />
   <link rel="stylesheet" href="../language-flags.css?v=1" />
 </head>
 <body>
@@ -24,7 +24,7 @@
         <a href="../" id="home" class="brand-badge">← <img src="./assets/loda-logo.png" alt="LODA" /></a>
         <div class="brand-text">
           <h1 id="brandTitle">ស្វែងរកសាខា LODA</h1>
-          <span id="brandSub" class="brand-sub">កំពុងផ្ទុកទិន្នន័យសាខា…</span>
+          <span id="brandSub" class="brand-sub hidden"></span>
         </div>
       </div>
 
@@ -62,8 +62,8 @@
             <input id="searchInput" type="search" autocomplete="off" placeholder="ស្វែងរកឈ្មោះឃ្លាំង / លេខឃ្លាំង…" />
             <button id="btnClearSearch" class="clear-btn hidden" type="button" aria-label="Clear search">✕</button>
           </div>
-          <div class="list-meta">
-            <span id="resultCount"></span>
+          <div id="listMeta" class="list-meta hidden">
+            <span id="resultCount" class="hidden"></span>
             <span id="refStatus" class="ref-status hidden"></span>
           </div>
         </div>
@@ -139,6 +139,6 @@
   <script src="./vendor/leaflet.markercluster/dist/leaflet.markercluster.js" crossorigin=""></script>
   <script src="../preferences.js?v=20261216-zh"></script>
   <script src="../config.js"></script><script src="../data.js?v=580e45c46e34"></script><script src="../branch-data.js"></script>
-  <script src="./app.js?v=20261217-profile"></script>
+  <script src="./app.js?v=20261218-nocount"></script>
 </body>
 </html>

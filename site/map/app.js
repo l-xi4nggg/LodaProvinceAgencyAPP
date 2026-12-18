@@ -171,6 +171,7 @@
     mapPane: document.getElementById('mapPane'),
     searchInput: document.getElementById('searchInput'),
     btnClearSearch: document.getElementById('btnClearSearch'),
+    listMeta: document.getElementById('listMeta'),
     resultCount: document.getElementById('resultCount'),
     refStatus: document.getElementById('refStatus'),
     branchList: document.getElementById('branchList'),
@@ -319,7 +320,14 @@
         maxClusterRadius: 42,
         spiderfyOnMaxZoom: true,
         showCoverageOnHover: false,
-        disableClusteringAtZoom: 15
+        disableClusteringAtZoom: 15,
+        iconCreateFunction: () =>
+          L.divIcon({
+            html: '<div class="loda-cluster-dot"></div>',
+            className: 'loda-cluster-icon',
+            iconSize: [28, 28],
+            iconAnchor: [14, 14]
+          })
       });
     } else {
       state.clusterGroup = L.layerGroup();
@@ -440,7 +448,6 @@
     parts.push(
       `<button type="button" class="prov-chip ${isAll ? 'active' : ''}" data-prov="__ALL__">
         <span>${escapeHtml(t.allProvinces)}</span>
-        <span class="chip-count">${state.branches.length}</span>
       </button>`
     );
 
@@ -450,7 +457,6 @@
       parts.push(
         `<button type="button" class="prov-chip ${active ? 'active' : ''}" data-prov="${escapeHtml(g.key)}">
           <span>${escapeHtml(label)}</span>
-          <span class="chip-count">${g.count}</span>
         </button>`
       );
     }
@@ -516,14 +522,21 @@
 
   function updateMetaText() {
     const t = I18N[state.lang];
-    el.resultCount.textContent = t.branchCount(state.filtered.length, state.branches.length);
-    const provCount = getProvinceGroups().length;
-    if (state.branches.length > 0) {
-      el.brandSub.textContent = t.subSummary(state.branches.length, provCount);
-    } else {
-      el.brandSub.textContent = state.loading ? t.loading : t.waitData;
+    if (el.resultCount) {
+      el.resultCount.textContent = '';
+      el.resultCount.classList.add('hidden');
+    }
+    if (el.brandSub) {
+      if (state.branches.length > 0) {
+        el.brandSub.textContent = '';
+        el.brandSub.classList.add('hidden');
+      } else {
+        el.brandSub.textContent = state.loading ? t.loading : t.waitData;
+        el.brandSub.classList.remove('hidden');
+      }
     }
     if (state.refPoint) {
+      if (el.listMeta) el.listMeta.classList.remove('hidden');
       el.refStatus.classList.remove('hidden');
       el.refStatus.innerHTML = `${escapeHtml(t.refActive)} · <a href="#" id="clearRefLink" style="color:inherit;text-decoration:underline">${escapeHtml(t.clearRef)}</a>`;
       const link = document.getElementById('clearRefLink');
@@ -534,6 +547,7 @@
         });
       }
     } else {
+      if (el.listMeta) el.listMeta.classList.add('hidden');
       el.refStatus.classList.add('hidden');
       el.refStatus.textContent = '';
     }
