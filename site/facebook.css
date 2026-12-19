@@ -175,11 +175,11 @@ html[lang=en] body.fb-active .fb-bar{grid-template-columns:1fr}
 html[lang=en] body.fb-active .fb-bar select{grid-column:1;grid-row:3}
 }
 
-.fb-actions button,.fb-caption-head button,.fb-savearea button,.fb-savearea a.action{font-size:14px;min-height:44px;font-weight:550;padding:8px 10px}
+.fb-actions button,.fb-caption-head button,.fb-savearea button{font-size:14px;min-height:44px;font-weight:550;padding:8px 10px}
 .fb-actions button{flex:1;justify-content:center}
-.fb-card .fb-fixed,.fb-gallery .fb-one{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--accent);font-size:14px;min-height:40px;justify-content:center;margin:4px auto 0;padding:5px 10px}
-.fb-fixed:hover,.fb-one:hover{text-decoration:underline}
-.fb-savearea .fb-fixed{width:100%;display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--accentText);gap:6px}
+.fb-gallery .fb-one{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--accent);font-size:14px;min-height:40px;justify-content:center;margin:4px auto 0;padding:5px 10px}
+.fb-one:hover{text-decoration:underline}
+#imageDownload[hidden]{display:none}
 .fb-downloads{width:min(470px,94vw);max-width:none;max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:18px;padding:0;color:var(--text)}
 .fb-downloads .fb-top{padding:14px 16px}
 .fb-downloads h2{font-size:18px;margin:0}

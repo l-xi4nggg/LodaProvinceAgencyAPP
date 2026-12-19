@@ -209,8 +209,15 @@ function openImage(item){
  $('imageStatus').hidden=false;
  $('imageRetry').hidden=true;
  $('imageZoom').disabled=true;
- $('imageDownload').href=item.download||item.url;
- $('imageDownload').download=item.file;
+ const download=$('imageDownload');
+ download.hidden=!!item.previewOnly;
+ if(item.previewOnly){
+  download.removeAttribute('href');
+  download.removeAttribute('download');
+ }else{
+  download.href=item.download||item.url;
+  download.download=item.file;
+ }
  labelViewer();
  image.onload=()=>{
   if(preview!==image)return;
@@ -477,8 +484,8 @@ const postSets=window.LodaFacebook?.({
   category=mediaViews.posters;selectGroup();limit=pageSize;$('query').value='';
   render();
  },
- openPhotos(title,files,index){
-  imageSequence=files.map(f=>({name:title,url:f.url,file:f.name}));
+ openPhotos(title,files,index,previewOnly=false){
+  imageSequence=files.map(f=>({name:title,url:f.url,file:f.name,previewOnly}));
   imageIndex=index;
   openImage(imageSequence[index]);
  }

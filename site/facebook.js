@@ -28,11 +28,10 @@ const dict={
  post:['អត្ថបទសម្រាប់ផុស','Post caption','柬文帖文'],
  copy:['ចម្លងអត្ថបទ','Copy caption','复制文案'],
  copied:['បានចម្លង','Copied','已复制'],
- fixed:['រូបផ្គុំ','Collage','固定拼图'],
+ fixed:['រូបផ្គុំ','Collage preview','拼图预览'],
  parts:['រូបដាច់ដោយឡែក','Individual photos','分图发帖'],
- png:['ទាញយករូបផ្គុំ','Save collage','下载拼图'],
  see:['មើលរូប','Preview','查看大图'],
- fixedHint:['ផុសរូបនេះតែមួយ ដើម្បីរក្សាប្លង់ដដែល។','Post this one image to keep the exact layout.','只上传这一张，就能保留当前排版。'],
+ fixedHint:['មើលប្លង់មុនពេលបង្ហោះរូបនីមួយៗ។','Preview the layout before posting the individual images.','发帖前可在这里预览分图的排列效果。'],
  search:['ស្វែងរកកូដ ឬអត្ថបទ…','Search posts…','搜编号、标题或文案…'],
  layout:['ទម្រង់រូបភាព','Layout','版式'],
  manual:['សូមជ្រើសរើស និងចម្លងអត្ថបទ','Select and copy the text','请选中原文复制'],
@@ -215,8 +214,7 @@ function saveSet(item){
  next(0);
 }
 picker.onclose=()=>clearTimeout(pending);
-function download(item,kind){
- if(kind==='fixed')return imageLink(item.fixed,t('png'),'action fb-fixed');
+function downloadSetButton(item){
  return button(t('saveSet'),()=>saveSet(item),'primary fb-save-set','download');
 }
 
@@ -228,10 +226,9 @@ function postCard(i){
  const meta=node('div','fb-meta');
  meta.append(node('span','fb-code',i.id+' · '+t(i.topic)),node('span','fb-ratio',layout(i)));
  const h=button(i[ui.lang],()=>details(i),'fb-title');
- const actions=node('div','fb-actions');actions.append(download(i,'parts'));
+ const actions=node('div','fb-actions');actions.append(downloadSetButton(i));
  actions.append(copyButton(i));
  card.append(poster,meta,h);if(i.branch)card.append(node('p','fb-branch',i.branch+' · '+i.place));card.append(actions);
- card.append(download(i,'fixed'));
  return card;
 }
 function details(i,selected){
@@ -249,16 +246,16 @@ function details(i,selected){
      const b=button(t(k),()=>details(i,k));b.setAttribute('aria-pressed',String(mode===k));choices.append(b)
    }
  left.append(choices);
- const main=button('',()=>openPhotos(i[ui.lang],files,files.findIndex(f=>f.name===main.dataset.name)),'fb-main');
+ const main=button('',()=>openPhotos(i[ui.lang],files,files.findIndex(f=>f.name===main.dataset.name),mode==='fixed'),'fb-main');
  main.setAttribute('aria-label',t('see'));
  const files=mode==='parts'?i.images:[i.fixed];
  const thumbs=node('div','fb-thumbs');
  const help=node('p','fb-note');
- const single=imageLink(files[0],t('one'),'action fb-one');
+ const single=mode==='parts'?imageLink(files[0],t('one'),'action fb-one'):null;
  const show=n=>{
    const f=files[n];main.replaceChildren(pic(f,i[ui.lang],true));
    main.dataset.name=f.name;
-   single.href=f.url;single.download=f.name;single.querySelector('span').textContent=t('one')+' 0'+(n+1);
+   if(single){single.href=f.url;single.download=f.name;single.querySelector('span').textContent=t('one')+' 0'+(n+1);}
    for(const [k,child] of Array.from(thumbs.children).entries())child.setAttribute('aria-pressed',String(k===n));
    help.textContent=mode==='parts'?('01 → 0'+files.length+'  ·  '+t('order')):i.dimension+' × '+i.dimension+'  ·  '+t('fixedHint');
  };
@@ -267,7 +264,7 @@ function details(i,selected){
  });
  show(0);
  left.append(main,thumbs);
- if(mode==='parts')left.append(single);
+ if(single)left.append(single);
  left.append(help);
  if(i.branch)right.append(node('div','fb-check',t('check')));
  if(i.copy){
@@ -275,8 +272,8 @@ function details(i,selected){
    const copy=node('div','fb-body',i.copy);copy.lang='km';right.append(bar,copy);
  }
  const saveArea=node('div','fb-savearea');
- const fileSize=files.reduce((v,f)=>v+f.size,0);
- const get=download(i,mode);get.append(node('small','',' · '+(fileSize/1e6).toFixed(1)+' MB'));
+ const fileSize=i.images.reduce((v,f)=>v+f.size,0);
+ const get=downloadSetButton(i);get.append(node('small','',' · '+(fileSize/1e6).toFixed(1)+' MB'));
  saveArea.append(get);
  right.append(saveArea);body.append(left,right);
  modal.replaceChildren(top,body);

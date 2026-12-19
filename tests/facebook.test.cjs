@@ -78,3 +78,11 @@ test('Set downloads request one PNG per position and leave individual fallback l
     assert.deepEqual(picker.children[2].children.map(link=>link.href),Array.from(post.images,f=>f.url));
   }
 });
+
+test('Facebook collage links are removed and the set size excludes the preview', () => {
+  const source=site('facebook.js');
+  assert.doesNotMatch(source,/fb-fixed|下载拼图|Save collage/);
+  assert.ok(source.includes("fileSize=i.images.reduce"));
+  assert.ok(source.includes("const single=mode==='parts'?imageLink"));
+  assert.ok(site('app.js').includes("download.hidden=!!item.previewOnly"));
+});
