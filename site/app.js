@@ -471,6 +471,19 @@ const batch=window.LodaBatch?.init({
  rows:(tab,key,search)=>Collections.sortMedia(libraryItems(tab,key,norm(search)),chosenOrders.get(tab)||ordersByCategory.get(tab)[0],UI.lang),
  warehouses:item=>BranchData.warehouses(profileIndex,item)
 });
+// A set is one post with ordered pictures, separate from the ordinary media picker.
+const postSets=window.LodaFacebook?.({
+ onEnter(){
+  category=mediaViews.posters;selectGroup();limit=pageSize;$('query').value='';
+  render();
+ },
+ openPhotos(title,files,index){
+  imageSequence=files.map(f=>({name:title,url:f.url,file:f.name}));
+  imageIndex=index;
+  openImage(imageSequence[index]);
+ }
+});
+
 function render(){
  backTop.title=t('backTop');
  backTop.setAttribute('aria-label',backTop.title);
@@ -487,9 +500,19 @@ function render(){
  $('query').setAttribute('aria-label',$('query').placeholder);
  renderSort();
  $('filters').replaceChildren(...categories.map(key=>{const node=actionButton(t(key),()=>{
+   postSets?.leave();
    category=key;selectGroup();limit=pageSize;$('query').value='';
    updateLibraryURL();render();
  });node.setAttribute('aria-pressed',String(category===key));return node;}));
+ if(postSets?.mount()){
+  moreObserver?.disconnect();
+  moreObserver=null;
+  $('more').hidden=true;
+  $('mediaLayout').hidden=true;
+  $('results').replaceChildren();
+  filteredImages=[];
+  return;
+ }
  renderTopics();
  const query=norm($('query').value);
  const rows=libraryItems(category,activeGroup(),query);
@@ -518,6 +541,7 @@ function render(){
  }
 }
 function changeView(value){
+ if(postSets?.active){postSets.leave();updateLibraryURL();}
  if(view==='shared'&&value==='library')updateLibraryURL();
  view=value;limit=pageSize;$('query').value='';render();trackVisit(value==='shared'?'gallery':value);
 }
