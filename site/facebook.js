@@ -158,7 +158,7 @@ function renderPage(){
  bar.append(langs,srch,business,formats);
  if(topic!=='all')bar.append(button(t(topic)+' ×',()=>{topic='all';renderPage()}));
  const list=node('div','fb-cards');list.id='fbList';
- fb.replaceChildren(bar,list);
+ fb.replaceChildren(node('h1','fb-heading',t('tab')),bar,list);
  showResults();
 }
 function showResults(){
