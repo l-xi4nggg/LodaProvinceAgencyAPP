@@ -13,6 +13,12 @@ const dict={
  tab:['រូបជាក្រុម Facebook','Facebook sets','Facebook 组图'],
  all:['ទាំងអស់','All','全部'],
  trio:['៣ រូប','3 photos','三图'],
+ five:['៥ រូប','5 photos','五图'],
+ km:['ខ្មែរ','Khmer','柬文'],zh:['ចិន','Chinese','中文'],
+ languages:['ភាសារូបភាព','Artwork language','海报语言'],services:['សេវាកម្ម','Business','业务'],
+ local:['ក្នុងស្រុក','Local','本土'],shopping:['ទិញអនឡាញ','Shopping','网购'],express:['បញ្ញើរហ័ស','Express','快递'],
+ live:['ផ្សាយផ្ទាល់','Live','直播'],ecommerce:['ពាណិជ្ជកម្មអេឡិចត្រូនិក','E-commerce','电商'],
+ chineseCopy:['អត្ថបទភាសាចិន','Chinese caption','中文帖文'],
  quad:['៤ រូប','4 photos','四图'],
  topic:['គ្រប់ប្រធានបទ','All topics','全部主题'],
  branches:['សាខាជិតខ្ញុំ','Local branches','附近网点'],
@@ -60,21 +66,25 @@ const modal=$f('fbDetail');
 const picker=$f('fbDownloads');
 const params=new URL(location.href).searchParams;
 const items=window.LodaPhotoSets;
-const sizes=['3','4','all'], topics=['all','branches','shops','rates','plans','cod','people','life','tips'];
+const sizes=['3','4','5','all'], languages=['km','zh','all'], services=['local','shopping','express','live','ecommerce','all'], topics=['all','branches','shops','rates','plans','cod','people','life','tips'];
 let active=params.get('fb')==='sets'&&['posters',null].includes(params.get('view'));
 let filter=sizes.includes(params.get('layout'))?params.get('layout'):'all';
 let topic=topics.includes(params.get('fbTopic'))?params.get('fbTopic'):'all';
+let lang=languages.includes(params.get('fbLang'))?params.get('fbLang'):filter==='5'?'zh':'km';
+let service=services.includes(params.get('fbService'))?params.get('fbService'):'all';
 let q='',lastLanguage,currentPost,mode;
 function updateURL(){
  const url=new URL(location.href),key=url.searchParams;
  if(active){
   key.set('view','posters');
   key.set('fb','sets');
+  key.set('fbLang',lang);
+  if(service==='all')key.delete('fbService');else key.set('fbService',service);
   for(const k of ['group','type','sort'])key.delete(k);
   if(filter==='all')key.delete('layout');else key.set('layout',filter);
   if(topic==='all')key.delete('fbTopic');else key.set('fbTopic',topic);
  }else{
-  for(const k of ['fb','layout','fbTopic'])key.delete(k);
+  for(const k of ['fb','layout','fbTopic','fbLang','fbService'])key.delete(k);
  }
  history.replaceState(history.state,'',url);
 }
@@ -84,7 +94,7 @@ function leave(){
 }
 function mount(){
  const entry=button(t('tab'),()=>{
-  active=true;filter=topic='all';q='';lastLanguage=null;
+  active=true;filter=topic=service='all';lang='km';q='';lastLanguage=null;
   updateURL();onEnter();
   $f('fbEntry').focus({preventScroll:true});
  });
@@ -111,7 +121,7 @@ function notice(str){
  toast.textContent=str;toast.hidden=false;
  clearTimeout(notice.timer);notice.timer=setTimeout(()=>toast.hidden=true,2400);
 }
-const layout=i=>i.images.length===3?t('trio'):t('quad');
+const layout=i=>t(({3:'trio',4:'quad',5:'five'})[i.images.length]);
 const clean=s=>String(s||'').normalize().replaceAll('េី','ើ').toLowerCase().replace(/[\s\u200b-\u200d_-]+/g,'');
 const inSize=(i,n)=>n==='all'||String(i.images.length)===n;
 function renderPage(){
@@ -120,7 +130,7 @@ function renderPage(){
  const bar=node('div','fb-bar'),formats=node('div','fb-segment');
  formats.setAttribute('role','group');formats.setAttribute('aria-label',t('layout'));
  for(const k of sizes){
-  const b=button(t(k==='3'?'trio':k==='4'?'quad':'all'),()=>{
+  const b=button(t(k==='3'?'trio':k==='4'?'quad':k==='5'?'five':'all'),()=>{
     filter=k;updateURL();showResults()
   });
   b.dataset.format=k;
@@ -130,32 +140,51 @@ function renderPage(){
   }
   b.append(node('small'));formats.append(b);
  }
- const select=node('select');select.id='fbTopic';select.setAttribute('aria-label',t('topic'));
- select.onchange=()=>{topic=select.value;updateURL();showResults()};
+
+ function options(keys,label,current,change){
+  const row=node('div','fb-options '+label);
+  row.setAttribute('role','group');row.setAttribute('aria-label',t(label));
+  for(const k of keys){
+   const b=button(t(k),()=>{change(k);topic='all';filter='all';renderPage()});
+   b.dataset[label]=k;b.setAttribute('aria-pressed',String(k===current));b.append(node('small'));row.append(b);
+  }
+  return row;
+ }
+ const langs=options(languages,'languages',lang,k=>{lang=k;service='all'});
+ const business=options(services,'services',service,k=>{service=k});
  const srch=node('div','fb-search');srch.innerHTML=icon('search');
  const query=node('input');query.type='search';query.placeholder=t('search');query.setAttribute('aria-label',t('search'));query.value=q;
  query.oninput=()=>{q=query.value;showResults()};srch.append(query);
- bar.append(formats,select,srch);
+ bar.append(langs,srch,business,formats);
+ if(topic!=='all')bar.append(button(t(topic)+' ×',()=>{topic='all';renderPage()}));
  const list=node('div','fb-cards');list.id='fbList';
  fb.replaceChildren(bar,list);
  showResults();
 }
 function showResults(){
- const list=$f('fbList'),select=$f('fbTopic'),search=clean(q);
- const valid=items.filter(i=>[i.id,i.alias,i.branch,i.place,i.branchName,i.km,i.zh,i.en,i.copy,...dict[i.topic]].some(s=>clean(s).includes(search)));
+ const list=$f('fbList'),search=clean(q);
+ const found=items.filter(i=>[i.id,i.alias,i.branch,i.place,i.branchName,i.km,i.zh,i.en,i.copy,...dict[i.topic],...dict[i.business]].some(s=>clean(s).includes(search)));
+ const count=(attr,rows,prop)=>{
+  for(const b of fb.querySelectorAll('[data-'+attr+']')){
+   const k=b.dataset[attr],num=rows.filter(i=>k==='all'||i[prop]===k).length;
+   b.querySelector('small').textContent=num;
+   b.disabled=!num&&k!=='all'&&!search;
+  }
+ };
+ count('languages',found,'artworkLang');
+ const inLang=found.filter(i=>lang==='all'||lang===i.artworkLang);
+ count('services',inLang,'business');
+ const valid=inLang.filter(i=>service==='all'||i.business===service);
  const sub=valid.filter(i=>topic==='all'||i.topic===topic);
  for(const b of fb.querySelectorAll('[data-format]')){
   const num=sub.filter(i=>inSize(i,b.dataset.format)).length;
   b.querySelector('small').textContent=num;b.setAttribute('aria-pressed',String(filter===b.dataset.format));
   b.disabled=num===0&&filter!==b.dataset.format;
  }
- select.replaceChildren(...topics.map(k=>{
-  const num=valid.filter(i=>(k==='all'||k===i.topic)&&inSize(i,filter)).length;
-  const opt=new Option(t(k==='all'?'topic':k)+' ('+num+')',k);opt.disabled=k!=='all'&&!num;return opt;
- }));select.value=topic;
+
  const matches=sub.filter(i=>inSize(i,filter));list.replaceChildren(...matches.map(postCard));
  if(!matches.length){
-   const empty=node('div','fb-empty');empty.append(node('p','',ui.t('noResults')),button(t('clear'),()=>{filter=topic='all';q='';renderPage()}));list.append(empty);
+   const empty=node('div','fb-empty');empty.append(node('p','',ui.t('noResults')),button(t('clear'),()=>{filter=topic=service='all';lang='km';q='';renderPage()}));list.append(empty);
  }
 }
 function copyButton(item){
@@ -224,7 +253,7 @@ function postCard(i){
  poster.setAttribute('aria-label',t('see')+' · '+i[ui.lang]);poster.append(pic(i.fixed,i[ui.lang]));
  const zoom=node('span','fb-expand');zoom.innerHTML=icon('expand');poster.append(zoom);
  const meta=node('div','fb-meta');
- meta.append(node('span','fb-code',i.id+' · '+t(i.topic)),node('span','fb-ratio',layout(i)));
+ meta.append(node('span','fb-code',i.id+' · '+t(i.business)+(i.topic===i.business?'':' · '+t(i.topic))),node('span','fb-ratio',layout(i)));
  const h=button(i[ui.lang],()=>details(i),'fb-title');
  const actions=node('div','fb-actions');actions.append(downloadSetButton(i));
  actions.append(copyButton(i));
@@ -257,7 +286,7 @@ function details(i,selected){
    main.dataset.name=f.name;
    if(single){single.href=f.url;single.download=f.name;single.querySelector('span').textContent=t('one')+' 0'+(n+1);}
    for(const [k,child] of Array.from(thumbs.children).entries())child.setAttribute('aria-pressed',String(k===n));
-   help.textContent=mode==='parts'?('01 → 0'+files.length+'  ·  '+t('order')):i.dimension+' × '+i.dimension+'  ·  '+t('fixedHint');
+   help.textContent=mode==='parts'?('01 → 0'+files.length+'  ·  '+t('order')):(i.dimension||i.fixed.width)+' × '+(i.fixed.height||i.dimension)+'  ·  '+t('fixedHint');
  };
  if(mode==='parts')files.forEach((f,k)=>{
    const b=button('',()=>show(k),'fb-thumb');b.setAttribute('aria-label',t('see')+' 0'+(k+1));b.append(pic(f),node('span','','0'+(k+1)));thumbs.append(b);
@@ -268,8 +297,8 @@ function details(i,selected){
  left.append(help);
  if(i.branch)right.append(node('div','fb-check',t('check')));
  if(i.copy){
-   const bar=node('div','fb-caption-head');bar.append(node('strong','',t('post')),copyButton(i));
-   const copy=node('div','fb-body',i.copy);copy.lang='km';right.append(bar,copy);
+   const bar=node('div','fb-caption-head');bar.append(node('strong','',t(i.artworkLang==='zh'?'chineseCopy':'post')),copyButton(i));
+   const copy=node('div','fb-body',i.copy);copy.lang=i.artworkLang;right.append(bar,copy);
  }
  const saveArea=node('div','fb-savearea');
  const fileSize=i.images.reduce((v,f)=>v+f.size,0);

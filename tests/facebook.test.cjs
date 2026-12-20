@@ -9,21 +9,28 @@ vm.runInNewContext(site('facebook-data.js'), {window});
 const sets = window.LodaPhotoSets;
 const allFiles = sets.flatMap(post => [...post.images, post.fixed]);
 
-test('Facebook posts keep both FB-01 series separate and preserve image order and captions', () => {
+test('Facebook posts keep all FB-01 series separate and preserve image order and captions', () => {
   const ids = new Set(sets.map(post => post.id));
   assert.equal(ids.size, sets.length);
-  assert.equal(sets.filter(post => post.images.length === 3).length, 24);
-  assert.equal(sets.filter(post => post.images.length === 4).length, 2);
+  assert.equal(sets.filter(post => post.images.length === 3).length, 116);
+  assert.equal(sets.filter(post => post.images.length === 4).length, 94);
+  assert.equal(sets.filter(post=>post.images.length===5).length,40);
+  assert.equal(sets.length,250);
+  assert.equal(sets.filter(x=>x.artworkLang==="km").length,130);
+  assert.ok(sets.slice(0,130).every(x=>x.artworkLang==="km"));
   const topics = {};
   for (const post of sets) {
-    topics[post.topic] = (topics[post.topic] || 0) + 1;
-    assert.match(post.id, /^(ST|LD)-\d\d$/);
-    assert.equal(post.alias, 'FB-' + post.id.slice(-2));
+    if(/^(ST|LD)-/.test(post.id))topics[post.topic] = (topics[post.topic] || 0) + 1;
+    assert.match(post.id, /^(ST|LD|KH[234]|[A-E][345])-\d\d$/);
+    assert.equal(post.alias, post.artworkLang==='zh'?post.id:'FB-' + post.id.slice(-2));
     assert.ok(post.km && post.zh && post.en);
+    if(post.artworkLang==="zh")assert.match(post.copy,/[一-龥]/);else{
     assert.match(post.copy, /[\u1780-\u17ff]/);
     assert.doesNotMatch(post.copy, /[\u4e00-\u9fff]/);
-    assert.equal(post.fixed.name, post.id + '-fixed.png');
-    post.images.forEach((img, index) => assert.equal(img.name, post.id + '-0' + (index + 1) + '.png'));
+    }
+    const ext=/^(ST|LD)-/.test(post.id)?'.png':'.jpg';
+    assert.equal(post.fixed.name, post.id + '-fixed'+ext);
+    post.images.forEach((img, index) => assert.equal(img.name, post.id + '-0' + (index + 1) + ext));
   }
   assert.deepEqual(topics, {branches:5, shops:5, rates:2, plans:4, cod:4, people:2, life:2, tips:2});
   assert.deepEqual(Array.from(sets.filter(post => post.branch), post => post.branch), ['704','602','317','647','633']);
@@ -31,18 +38,23 @@ test('Facebook posts keep both FB-01 series separate and preserve image order an
   for (let n=1; n<=6; n++) assert.ok(ids.has('LD-0' + n));
 });
 
-test('All 106 full PNGs and small previews resolve under the Pages project directory', () => {
-  assert.equal(allFiles.length,106);
-  assert.equal(new Set(allFiles.map(f=>f.url)).size,106);
+test('All group images and small previews resolve under the Pages project directory', () => {
+  assert.equal(allFiles.length,1174);
+  assert.equal(new Set(allFiles.map(f=>f.url)).size,1174);
   for (const post of sets) {
     for (const file of [...post.images, post.fixed]) {
       assert.equal(file.url,'media/facebook/'+file.name);
-      assert.equal(file.thumbnail,'media/facebook/thumbs/'+file.name.replace('.png','.webp'));
+      assert.equal(file.thumbnail,'media/facebook/thumbs/'+file.name.replace(/\.(png|jpg)$/,'.webp'));
       const png = fs.readFileSync(path.join(__dirname,'..','site',file.url));
       assert.equal(png.length,file.size);
+      if(file.name.endsWith('.jpg')){
+        assert.equal(png.readUInt16BE(0),0xffd8);
+        assert.ok(file.width>=1080 && file.height>=900);
+      }else{
       assert.equal(png.readUInt32BE(0),0x89504e47);
       assert.equal(png.readUInt32BE(16),file===post.fixed ? post.dimension : 1080);
       assert.equal(png.readUInt32BE(20),file===post.fixed ? post.dimension : post.images.length===3 ? 1620 : 1080);
+      }
       const thumb=fs.readFileSync(path.join(__dirname,'..','site',file.thumbnail));
       assert.equal(thumb.toString('ascii',8,12),'WEBP');
     }
@@ -53,8 +65,8 @@ test('All 106 full PNGs and small previews resolve under the Pages project direc
   assert.ok(html.indexOf('src="facebook.js')<html.indexOf('src="app.js'));
 });
 
-test('Set downloads request one PNG per position and leave individual fallback links', () => {
-  for (const post of [sets[0],sets.at(-1)]) {
+test('Set downloads request one image per position and leave individual fallback links', () => {
+  for (const post of [sets.find(x=>x.id==='ST-01'),sets.find(x=>x.id==='LD-05'),sets.at(-1)]) {
     const requested=[],queue=[];
     function element(tag) {
       return {tag,children:[],dataset:{},append(...children){this.children.push(...children)},
@@ -85,4 +97,14 @@ test('Facebook collage links are removed and the set size excludes the preview',
   assert.ok(source.includes("fileSize=i.images.reduce"));
   assert.ok(source.includes("const single=mode==='parts'?imageLink"));
   assert.ok(site('app.js').includes("download.hidden=!!item.previewOnly"));
+});
+test('Language, business and size facets cover every Facebook set exactly once',()=>{
+ const groups={km:{local:60,shopping:36,express:34},zh:{local:30,shopping:30,express:30,live:15,ecommerce:15}};
+ for(const [language,lines] of Object.entries(groups)){
+  for(const [service,n] of Object.entries(lines)){
+   const matching=sets.filter(i=>i.artworkLang===language&&i.business===service);
+   assert.equal(matching.length,n);
+   for(const i of matching)assert.ok(language==='km'?[3,4].includes(i.images.length):[3,4,5].includes(i.images.length));
+  }
+ }
 });
