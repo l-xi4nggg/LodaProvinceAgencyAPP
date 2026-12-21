@@ -110,7 +110,7 @@ const Collections = (() => {
   function select(media,category,group,query){
     const clean=value=>String(value||'').normalize().replace(/[\s\u200b]+/g,'').toLowerCase();
     const q=clean(query);
-    const byCode=/^[a-z]\d{2}$/.test(q);
+    const byCode=/^[a-z]\d{2,}$/.test(q);
     return media.filter(m=>{
       if(m.deleted)return false;
       const isPoster=m.category===poster||m.category===products;
