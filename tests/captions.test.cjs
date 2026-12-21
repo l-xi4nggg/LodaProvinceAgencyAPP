@@ -735,7 +735,7 @@ test('scrolling near the end appends one batch without replacing players and sto
   observe(target){this.target=target;observations++;}
   disconnect(){this.target=null;}
  }
- const {nodes}=library('videos',media,Observer);
+ const {nodes}=library('videos&group=all',media,Observer);
  const {results,more}=nodes,player=results.children[0].children[0];
  assert.equal(observer.target,more);
  observer.notify([{isIntersecting:false}]);
@@ -789,7 +789,7 @@ test('the manual button works without IntersectionObserver and resets with a fil
 });
 test('unrelated sync preserves video and tutorial players while moderation still applies',()=>{
  for(const [view,category] of [['videos','Video'],['tutorials','Video ការប្រើប្រាស់ APP LODA']]){
-  const item={name:'Example',video:true,category,url:'media/test.mp4',file:'test.mp4'};
+  const item={name:'Example',video:true,group:'L',category,url:'media/test.mp4',file:'test.mp4'};
   const {nodes,context}=library(view,[item]);
   const player=nodes.results.children[0].children[0];
   assert.equal(player.tag,'video');
@@ -862,11 +862,11 @@ test('the Chinese guide stays first in tutorials without bypassing search or hid
  assert.deepEqual(sources(),[others[0].url]);
  const hidden=library('tutorials',[{...guide,deleted:true},...others]);
  assert.deepEqual(hidden.nodes.results.children.map(card=>card.children[0].src),others.map(m=>m.url));
- for(const view of ['videos','videos&group=zh']){
+ for(const view of ['videos&group=all','videos&group=zh']){
   const clips=library(view,media).nodes;
   while(!clips.more.hidden)clips.more.onclick();
   const urls=clips.results.children.map(card=>card.children[0].src);
-  const expected=Array.from(media).filter(m=>!m.deleted&&m.category==='Video'&&(view==='videos'||m.artworkLang==='zh'));
+  const expected=Array.from(media).filter(m=>!m.deleted&&m.category==='Video'&&(view==='videos&group=all'||m.artworkLang==='zh'));
   assert.deepEqual(new Set(urls),new Set(expected.map(m=>m.url)));
   assert.equal(urls.length,expected.length);
   assert.equal(urls.includes(guide.url),false);
@@ -1035,7 +1035,7 @@ test('every static library item has a publication date, and video language tags 
 });
 test('Chinese first never hides Khmer videos when a selection has no Chinese version',()=>{
  const media=[{name:'Demo',video:true,artworkLang:'km',category:'Video',url:'demo.mp4'}];
- const {context,nodes}=library('videos&sort=zh',media);
+ const {context,nodes}=library('videos&group=all&sort=zh',media);
  assert.match(nodes.status.textContent,/No Chinese versions/);
  context.window.LodaUI.lang='zh';context.render();
  assert.match(nodes.status.textContent,/暂无中文版/);
@@ -1120,7 +1120,7 @@ test('Chinese video tab keeps its URL, translated label and download while chang
  nodes.query.value='V01';nodes.query.oninput();assert.equal(nodes.results.children.length,1);
  context.applySnapshot({overrides:{'static:sample.mp4':{deleted:true}}});
  assert.equal(nodes.results.children.length,0);
- btn('all').onclick();assert.equal(params.has('group'),false);assert.equal(nodes.mediaSort.options.length,6);
+ btn('all').onclick();assert.equal(params.get('group'),'all');assert.equal(nodes.mediaSort.options.length,6);
 });
 
 test('poster filters default to their first option and explicit All survives a reload',()=>{
@@ -1180,7 +1180,7 @@ test('retired product and sourcing videos stay out of browsing and search withou
  const retired=media.filter(m=>m.deleted&&m.video);
  assert.equal(retired.length,59);
  assert.ok(retired.every(m=>m.category==='Video'&&(m.group==='P'||/^V6[0-8]$/.test(m.code))));
- const {nodes,context}=library('videos',media);
+ const {nodes,context}=library('videos&group=all',media);
  assert.equal(nodes.status.textContent,'66 results');
  assert.equal(nodes.topics.children.some(b=>b.dataset.group==='P'),true);
  assert.equal(library('videos&group=P',media).nodes.status.textContent,'39 results');
@@ -1229,4 +1229,19 @@ test('Local standard rates link, translated labels, paging and search isolate K3
  assert.equal(nodes.empty.hidden,false);
  nodes.topics.children.find(b=>b.dataset.group==='E').onclick();
  assert.equal(nodes['local-rates'].hidden,true);
+});
+
+test('videos open on local delivery, with All last and explicit filters preserved',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('videos',media);
+ const btn=k=>nodes.topics.children.find(b=>b.dataset.group===k);
+ assert.deepEqual(Array.from(nodes.topics.children,b=>b.dataset.group),['L','S','zh','P','all']);
+ assert.equal(btn('L')['aria-pressed'],'true');
+ assert.equal(nodes.status.textContent,'22 results');
+ btn('all').onclick();
+ assert.equal(context.location.searchParams.get('group'),'all');
+ assert.equal(library(context.location.search,media).nodes.status.textContent,'66 results');
+ selectTab(nodes,'Content Poster');selectTab(nodes,'Video');
+ assert.equal(btn('L')['aria-pressed'],'true');
+ assert.equal(nodes.status.textContent,'22 results');
 });

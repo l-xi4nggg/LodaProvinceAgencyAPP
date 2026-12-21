@@ -13,7 +13,7 @@ const Collections = (() => {
   };
   const poster='Content Poster', products='មុខទំនិញដែលអាចផុស';
   function sections(category){
-    if(category==='Video')return ['all','L','S','zh','P'];
+    if(category==='Video')return ['L','S','zh','P','all'];
     if(category===poster)return ['L','S','E','commerce','zh','P','all'];
     if(category==='all')return ['all','L','S','E','commerce','P'];
     return [];

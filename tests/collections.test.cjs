@@ -45,7 +45,7 @@ test('Chinese search and titles preserve original codes and aliases',()=>{
 });
 test('every poster appears once in All and only mixed shopping rates appear in two groups',()=>{
   assert.deepEqual(lib.sections('Content Poster'),['L','S','E','commerce','zh','P','all']);
-  assert.deepEqual(lib.sections('Video'),['all','L','S','zh','P']);
+  assert.deepEqual(lib.sections('Video'),['L','S','zh','P','all']);
   assert.deepEqual(lib.sections('all'),['all','L','S','E','commerce','P']);
   for(const category of ['Content Poster','Video','all']){
     const all=lib.select(media,category,'all','');
@@ -274,7 +274,7 @@ test('Chinese parcel artwork uses $0.14 in every interface language while Khmer 
  }
 });
 
-test('Chinese video filter uses clip language, not a translated title, and keeps products last',()=>{
+test('Chinese video filter uses clip language, not a translated title, and keeps All last',()=>{
  const clips=['L','S','P'].flatMap((group,i)=>['zh','km','und'].map((artworkLang,j)=>({
   category:'Video',group,artworkLang,video:true,code:'V'+(10+i*3+j),name:'Video',url:group+artworkLang+'.mp4',zh:'中文标题'
  })));
@@ -288,7 +288,7 @@ test('Chinese video filter uses clip language, not a translated title, and keeps
  assert.deepEqual(find('zh','V16'),[clips[6]]);
  assert.equal(find('zh','V17').length,0);
  assert.equal(find('P','中文标题').length,2);
- assert.equal(lib.sections('Video').at(-1),'P');
+ assert.equal(lib.sections('Video').at(-1),'all');
  assert.deepEqual(lib.sections('Video ការប្រើប្រាស់ APP LODA'),[]);
 });
 

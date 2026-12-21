@@ -119,7 +119,7 @@ let group,selectedType,posterHome;
 function selectGroup(key,type){
  const posters=category===mediaViews.posters;
  posterHome=posters&&!key&&!type;
- group=key||(posters?'L':'all');
+ group=key||(posters||category===mediaViews.videos?'L':'all');
  selectedType=posters?posterSelection(group,type):'all';
 }
 // Search all posters from the landing page, but retain any explicit filters.
@@ -409,7 +409,7 @@ function updateLibraryURL(){
  const url=new URL(location.href);
  const param=Object.keys(mediaViews).find(k=>mediaViews[k]===category);
  url.searchParams.set('view',param);
- if((category===mediaViews.posters||group!=='all')&&Collections.sections(category).includes(group))url.searchParams.set('group',group);else url.searchParams.delete('group');
+ if(Collections.sections(category).includes(group)&&(category!==mediaViews.all||group!=='all'))url.searchParams.set('group',group);else url.searchParams.delete('group');
  if(category===mediaViews.posters&&Collections.posterTypes(group).length)url.searchParams.set('type',selectedType);else url.searchParams.delete('type');
  if(currentOrder()!==ordersByCategory.get(category)[0])url.searchParams.set('sort',currentOrder());else url.searchParams.delete('sort');
  history.replaceState({...history.state,libraryOrders:Object.fromEntries(chosenOrders)},'',url);
