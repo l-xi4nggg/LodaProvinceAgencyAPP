@@ -6179,11 +6179,11 @@
     "province_en": "Siem Reap",
     "name_zh": "竹篮市场仓",
     "postal_code": "17100204",
-    "maps_url": "https://www.google.com/maps?q=13.341512,103.831323&ll=13.341512,103.831323&z=16",
-    "lat": 13.341512,
-    "lon": 103.831323,
-    "image": "images/prov/prov_544.webp",
-    "photo_status": "ok"
+    "maps_url": "https://maps.google.com/maps?q=13.336097,103.829935&ll=13.336097,103.829935&z=16",
+    "lat": 13.336097,
+    "lon": 103.829935,
+    "image": "",
+    "photo_status": "missing"
   },
   {
     "id": "prov-545",
