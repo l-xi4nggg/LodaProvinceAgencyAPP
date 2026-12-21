@@ -9379,5 +9379,50 @@
     "lon": 103.284795,
     "image": "",
     "photo_status": "missing"
+  },
+  {
+    "id": "prov-774",
+    "code": "774",
+    "region_type": "prov",
+    "province_zh": "暹粒省",
+    "province_km": "ខេត្តសៀមរាប",
+    "province_en": "Siem Reap",
+    "name_zh": "暹粒沙科纳仓",
+    "postal_code": "",
+    "maps_url": "https://maps.google.com/maps?q=13.339212,103.896485&ll=13.339212,103.896485&z=16",
+    "lat": 13.339212,
+    "lon": 103.896485,
+    "image": "",
+    "photo_status": "missing"
+  },
+  {
+    "id": "prov-775",
+    "code": "775",
+    "region_type": "prov",
+    "province_zh": "磅士卑省",
+    "province_km": "ខេត្តកំពង់ស្ពឺ",
+    "province_en": "Kampong Speu",
+    "name_zh": "沙特楞特拉英仓",
+    "postal_code": "",
+    "maps_url": "https://maps.google.com/maps?q=11.27338,104.207158&ll=11.27338,104.207158&z=16",
+    "lat": 11.27338,
+    "lon": 104.207158,
+    "image": "",
+    "photo_status": "missing"
+  },
+  {
+    "id": "prov-776",
+    "code": "776",
+    "region_type": "prov",
+    "province_zh": "暹粒省",
+    "province_km": "ខេត្តសៀមរាប",
+    "province_en": "Siem Reap",
+    "name_zh": "崩密列仓",
+    "postal_code": "",
+    "maps_url": "https://maps.google.com/maps?q=13.470122,104.218638&ll=13.470122,104.218638&z=16",
+    "lat": 13.470122,
+    "lon": 104.218638,
+    "image": "",
+    "photo_status": "missing"
   }
 ]
