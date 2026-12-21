@@ -232,6 +232,7 @@ function saveSet(item){
  });
  picker.replaceChildren(top,status,grid,node('p','fb-note',t('manualDownload')));
  picker.showModal();
+ window.trackAssetDownload?.("set", links.length);
  function next(index){
   if(!picker.open)return;
   status.textContent=t('requesting')+' '+(index+1)+' / '+links.length;

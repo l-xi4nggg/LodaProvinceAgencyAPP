@@ -266,6 +266,7 @@
     async function start() {
       if (controller || !chosen.size) return;
       const {stream,parts} = job;
+      window.trackAssetDownload?.("batch", parts[part].length);
       const suffix = parts.length > 1 ? '-'+(part+1)+'-of-'+parts.length : '';
       const name = 'LODA-'+chosen.size+suffix+'.zip';
       const {signal} = controller = new AbortController();
