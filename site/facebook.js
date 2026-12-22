@@ -18,6 +18,13 @@ const dict={
  languages:['ភាសារូបភាព','Artwork language','海报语言'],services:['សេវាកម្ម','Business','业务'],
  local:['ក្នុងស្រុក','Local','本土'],shopping:['ទិញអនឡាញ','Shopping','网购'],express:['បញ្ញើរហ័ស','Express','快递'],
  live:['ផ្សាយផ្ទាល់','Live','直播'],ecommerce:['ពាណិជ្ជកម្មអេឡិចត្រូនិក','E-commerce','电商'],
+ policy:['គោលការណ៍','Policies','政策'],
+ policies:['ប្រភេទគោលការណ៍','Policy topics','政策主题'],
+ welcome:['អតិថិជនថ្មី $5.50','New users $5.50','新客 $5.50'],
+ referral:['ណែនាំមិត្ត','Referrals','老推新'],
+ fragile:['ទំនិញងាយបែក','Fragile','易碎品'],
+ restricted:['ទំនិញពិសេស','Restricted goods','特殊品 / 敏感货'],
+ guide:['វិធានផ្ញើឥវ៉ាន់','Shipping guidelines','寄件规范'],
  chineseCopy:['អត្ថបទភាសាចិន','Chinese caption','中文帖文'],
  quad:['៤ រូប','4 photos','四图'],
  topic:['គ្រប់ប្រធានបទ','All topics','全部主题'],
@@ -66,12 +73,24 @@ const modal=$f('fbDetail');
 const picker=$f('fbDownloads');
 const params=new URL(location.href).searchParams;
 const items=window.LodaPhotoSets.slice().sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0));
-const sizes=['3','4','5','all'], languages=['km','zh','all'], services=['local','shopping','express','live','ecommerce','all'], topics=['all','branches','shops','rates','plans','cod','people','life','tips'];
+const sizes=['3','4','5','all'], languages=['km','zh','all'], services=['local','shopping','express','live','ecommerce','policy','all'], topics=['all','branches','shops','rates','plans','cod','people','life','tips'];
+const policyTopics=['welcome','referral','fragile','restricted','guide','all'];
+const policyTerms={
+ welcome:'新客 新注册 新人 运费券 new customer coupon អ្នកថ្មី',
+ referral:'邀请好友 推荐好友 推荐奖励 refer a friend ណែនាំមិត្តភក្តិ',
+ fragile:'易碎物品 fragile goods',
+ restricted:'敏感货 特殊品 特殊货 禁运品 restricted goods',
+ guide:'寄件须知 packaging rules ការវេចខ្ចប់'
+};
+// Combined offers match both topics without duplicating the post or its files.
+const hasTopic=(item,key)=>key==='all'||item.topic===key||item.policyTopics?.includes(key);
+const topicLabel=item=>item.policyTopics?item.policyTopics.map(t).join(' / '):t(item.topic);
 let active=params.get('fb')==='sets'&&['posters',null].includes(params.get('view'));
 let filter=sizes.includes(params.get('layout'))?params.get('layout'):'all';
-let topic=topics.includes(params.get('fbTopic'))?params.get('fbTopic'):'all';
 let lang=languages.includes(params.get('fbLang'))?params.get('fbLang'):filter==='5'?'zh':'km';
 let service=services.includes(params.get('fbService'))?params.get('fbService'):'all';
+const initialTopics=service==='policy'?policyTopics:topics;
+let topic=initialTopics.includes(params.get('fbTopic'))?params.get('fbTopic'):'all';
 let q='',lastLanguage,currentPost,mode;
 function updateURL(){
  const url=new URL(location.href),key=url.searchParams;
@@ -145,37 +164,45 @@ function renderPage(){
   const row=node('div','fb-options '+label);
   row.setAttribute('role','group');row.setAttribute('aria-label',t(label));
   for(const k of keys){
-   const b=button(t(k),()=>{change(k);topic='all';filter='all';renderPage()});
+   const b=button(t(k),()=>{change(k);filter='all';renderPage()});
    b.dataset[label]=k;b.setAttribute('aria-pressed',String(k===current));b.append(node('small'));row.append(b);
   }
   return row;
  }
- const langs=options(languages,'languages',lang,k=>{lang=k;service='all'});
- const business=options(services,'services',service,k=>{service=k});
+ const langs=options(languages,'languages',lang,k=>{lang=k;topic='all';if(service!=='policy')service='all'});
+ const business=options(services,'services',service,k=>{service=k;topic='all'});
  const srch=node('div','fb-search');srch.innerHTML=icon('search');
  const query=node('input');query.type='search';query.placeholder=t('search');query.setAttribute('aria-label',t('search'));query.value=q;
  query.oninput=()=>{q=query.value;showResults()};srch.append(query);
- bar.append(langs,srch,business,formats);
- if(topic!=='all')bar.append(button(t(topic)+' ×',()=>{topic='all';renderPage()}));
+ bar.append(langs,srch,business);
+ if(service==='policy'){
+  bar.append(options(policyTopics,'policies',topic,k=>{topic=k}));
+ }else if(topic!=='all')bar.append(button(t(topic)+' ×',()=>{topic='all';renderPage()}));
+ bar.append(formats);
  const list=node('div','fb-cards');list.id='fbList';
  fb.replaceChildren(node('h1','fb-heading',t('tab')),bar,list);
  showResults();
 }
 function showResults(){
  const list=$f('fbList'),search=clean(q);
- const found=items.filter(i=>[i.id,i.alias,i.branch,i.place,i.branchName,i.km,i.zh,i.en,i.copy,...dict[i.topic],...dict[i.business]].some(s=>clean(s).includes(search)));
- const count=(attr,rows,prop)=>{
+ const found=search?items.filter(i=>{
+  const words=[i.id,i.alias,i.branch,i.place,i.branchName,i.km,i.zh,i.en,i.copy,...dict[i.topic],...dict[i.business]];
+  for(const k of i.policyTopics||[])words.push(...dict[k],policyTerms[k]);
+  return words.some(s=>clean(s).includes(search));
+ }):items;
+ const count=(attr,rows,matchesKey)=>{
   for(const b of fb.querySelectorAll('[data-'+attr+']')){
-   const k=b.dataset[attr],num=rows.filter(i=>k==='all'||i[prop]===k).length;
+   const k=b.dataset[attr],num=rows.filter(i=>k==='all'||matchesKey(i,k)).length;
    b.querySelector('small').textContent=num;
-   b.disabled=!num&&k!=='all'&&!search;
+   b.disabled=!num&&k!=='all'&&!search&&b.getAttribute('aria-pressed')!=='true';
   }
  };
- count('languages',found,'artworkLang');
+ count('languages',found,(i,k)=>i.artworkLang===k);
  const inLang=found.filter(i=>lang==='all'||lang===i.artworkLang);
- count('services',inLang,'business');
+ count('services',inLang,(i,k)=>i.business===k);
  const valid=inLang.filter(i=>service==='all'||i.business===service);
- const sub=valid.filter(i=>topic==='all'||i.topic===topic);
+ if(service==='policy')count('policies',valid,hasTopic);
+ const sub=valid.filter(i=>hasTopic(i,topic));
  for(const b of fb.querySelectorAll('[data-format]')){
   const num=sub.filter(i=>inSize(i,b.dataset.format)).length;
   b.querySelector('small').textContent=num;b.setAttribute('aria-pressed',String(filter===b.dataset.format));
@@ -254,7 +281,7 @@ function postCard(i){
  poster.setAttribute('aria-label',t('see')+' · '+i[ui.lang]);poster.append(pic(i.fixed,i[ui.lang]));
  const zoom=node('span','fb-expand');zoom.innerHTML=icon('expand');poster.append(zoom);
  const meta=node('div','fb-meta');
- meta.append(node('span','fb-code',i.id+' · '+t(i.business)+(i.topic===i.business?'':' · '+t(i.topic))),node('span','fb-ratio',layout(i)));
+ meta.append(node('span','fb-code',i.id+' · '+t(i.business)+(i.topic===i.business&&!i.policyTopics?'':' · '+topicLabel(i))),node('span','fb-ratio',layout(i)));
  const h=button(i[ui.lang],()=>details(i),'fb-title');
  const actions=node('div','fb-actions');actions.append(downloadSetButton(i));
  actions.append(copyButton(i));
@@ -265,7 +292,7 @@ function details(i,selected){
  currentPost=i;mode=selected||'parts';
  const top=node('div','fb-top'),info=node('div','fb-detail-head');
  const heading=node('h2','',i[ui.lang]);heading.id='fb-detail';
- info.append(node('span','fb-code',[i.id,t(i.topic),i.branch,i.place].filter(Boolean).join(' · ')),heading);
+ info.append(node('span','fb-code',[i.id,topicLabel(i),i.branch,i.place].filter(Boolean).join(' · ')),heading);
  const close=button('',()=>modal.close(),'fb-close','close');close.setAttribute('aria-label',ui.t('close'));
  top.append(info,close);
  const body=node('div','fb-detail-content');

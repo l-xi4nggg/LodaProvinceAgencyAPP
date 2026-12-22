@@ -100,7 +100,7 @@ test('Facebook collage links are removed and the set size excludes the preview',
   assert.ok(site('app.js').includes("download.hidden=!!item.previewOnly"));
 });
 test('Language, business and size facets cover every Facebook set exactly once',()=>{
- const groups={km:{local:240,shopping:146,express:264},zh:{local:50,shopping:40,express:90,live:15,ecommerce:15}};
+ const groups={km:{local:225,shopping:126,express:198,policy:101},zh:{local:47,shopping:40,express:88,live:15,ecommerce:15,policy:5}};
  for(const [language,lines] of Object.entries(groups)){
   for(const [service,n] of Object.entries(lines)){
    const matching=sets.filter(i=>i.artworkLang===language&&i.business===service);
@@ -108,4 +108,25 @@ test('Language, business and size facets cover every Facebook set exactly once',
    for(const i of matching)assert.ok(language==='km'&&!i.id.startsWith('KM-')?[3,4].includes(i.images.length):[3,4,5].includes(i.images.length));
   }
  }
+});
+
+test('Policy posts keep one business and all applicable topics, with no duplicate sets',()=>{
+ const rows=sets.filter(p=>p.business==='policy');
+ assert.equal(rows.length,106);
+ assert.equal(new Set(rows.map(p=>p.id)).size,106);
+ assert.ok(sets.every(p=>!!p.policyTopics===(p.business==='policy')));
+ const buckets={welcome:60,referral:60,fragile:8,restricted:0,guide:28};
+ for(const [key,n] of Object.entries(buckets)){
+  assert.equal(rows.filter(p=>p.policyTopics.includes(key)).length,n,key);
+ }
+ for(const p of rows){
+  assert.ok(p.policyTopics.length&&p.policyTopics.every(k=>Object.hasOwn(buckets,k)));
+  if(p.id.startsWith('VC-'))assert.deepEqual(Array.from(p.policyTopics),['welcome','referral']);
+  else assert.equal(p.policyTopics.length,1);
+ }
+ assert.ok(sets.filter(p=>p.id.startsWith('SHOP-W')).every(p=>p.policyTopics?.includes('welcome')));
+ assert.ok(sets.filter(p=>p.id.startsWith('SHOP-F')).every(p=>p.policyTopics?.includes('referral')));
+ for(const id of ['KH3-49','B5-09','KM-B4-13'])assert.ok(rows.find(p=>p.id===id).policyTopics.includes('fragile'));
+ for(const id of ['LD-03','KM-A3-14','A4-01'])assert.ok(rows.find(p=>p.id===id).policyTopics.includes('guide'));
+ for(const id of ['CN-F09','KH3-16','KM-B3-23','B5-06'])assert.ok(!rows.some(p=>p.id===id));
 });
