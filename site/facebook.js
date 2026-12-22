@@ -65,7 +65,7 @@ const fb=$f('fb');
 const modal=$f('fbDetail');
 const picker=$f('fbDownloads');
 const params=new URL(location.href).searchParams;
-const items=window.LodaPhotoSets;
+const items=window.LodaPhotoSets.slice().sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0));
 const sizes=['3','4','5','all'], languages=['km','zh','all'], services=['local','shopping','express','live','ecommerce','all'], topics=['all','branches','shops','rates','plans','cod','people','life','tips'];
 let active=params.get('fb')==='sets'&&['posters',null].includes(params.get('view'));
 let filter=sizes.includes(params.get('layout'))?params.get('layout'):'all';

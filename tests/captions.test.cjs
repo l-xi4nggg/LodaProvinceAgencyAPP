@@ -30,12 +30,12 @@ function library(view='captions',media=[],IntersectionObserver,state=null){
  vm.runInContext(site('app.js'),context);
  return {nodes,context,items,clipboard,buttons:i=>nodes.results.children[i].children.at(-1).children};
 }
-test('the homepage starts on local package posters and puts agency profiles last',()=>{
+test('the homepage starts on the newest posters across categories and puts agency profiles last',()=>{
  const media=[
   {name:'Branch',category:'Agency Profile',url:'branch.jpg'},
-  {name:'Chinese',category:'Content Poster',url:'zh.jpg',artworkLang:'zh'},
-  {name:'Khmer',category:'Content Poster',url:'km.jpg',artworkLang:'km',group:'L',localType:'packages'},
-  {name:'COD',category:'Content Poster',url:'cod.jpg',artworkLang:'km',group:'L',localType:'cod'}
+  {publishedAt:'2026-12-22',name:'Chinese',category:'Content Poster',url:'zh.jpg',artworkLang:'zh'},
+  {publishedAt:'2026-12-23',name:'Khmer',category:'Content Poster',url:'km.jpg',artworkLang:'km',group:'L',localType:'packages'},
+  {publishedAt:'2026-12-21',name:'COD',category:'Content Poster',url:'cod.jpg',artworkLang:'km',group:'L',localType:'cod'}
  ];
  for(const link of [null,'','posters','?lang=zh&theme=dark','?lang=en']){
   const {nodes,context}=library(link,media);
@@ -44,9 +44,9 @@ test('the homepage starts on local package posters and puts agency profiles last
   ]);
   assert.equal(nodes.filters.children[0]['aria-pressed'],'true');
   assert.equal(nodes.posterSort.hidden,false);
-  assert.equal(nodes.topics.children.find(b=>b.dataset.group==='L')['aria-pressed'],'true');
-  assert.equal(nodes['local-packages']['aria-pressed'],'true');
-  assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent),['Khmer']);
+  assert.equal(nodes.topics.children.find(b=>b.dataset.group==='all')['aria-pressed'],'true');
+  assert.equal(nodes.posterSort.value,'newest');
+  assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent),['Khmer','Chinese','COD']);
   assert.equal(nodes.results.children[0].children.some(c=>c.className==='warehouse-info'),false);
   selectTab(nodes,'Agency Profile');
   assert.equal(context.location.searchParams.get('view'),'profiles');
@@ -58,11 +58,11 @@ test('the homepage starts on local package posters and puts agency profiles last
   selectTab(reload.nodes,'Content Poster');
   assert.equal(reload.context.location.searchParams.get('view'),'posters');
   assert.equal(reload.nodes.posterSort.hidden,false);
-  assert.equal(reload.nodes['local-packages']['aria-pressed'],'true');
-  assert.deepEqual(reload.nodes.results.children.map(c=>c.children[1].textContent),['Khmer']);
+  assert.equal(reload.nodes.posterSort.value,'newest');
+  assert.deepEqual(reload.nodes.results.children.map(c=>c.children[1].textContent),['Khmer','Chinese','COD']);
  }
 });
-test('search from the default Local view spans all posters until a visitor pins a filter',()=>{
+test('search from the default view spans all posters until a visitor pins a filter',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  const {nodes,context}=library(null,media);
  const search=text=>{nodes.query.value=text;nodes.query.oninput();};
@@ -75,11 +75,11 @@ test('search from the default Local view spans all posters until a visitor pins 
  }
  nodes.posterSort.value='az';nodes.posterSort.onchange();
  search('');
- assert.equal(chosen(),'L');
- assert.equal(nodes['local-packages']['aria-pressed'],'true');
- assert.equal(nodes.status.textContent,'74 results');
- assert.equal(library(context.location.search,media).nodes.status.textContent,'74 results');
- nodes['local-packages'].onclick();
+ assert.equal(chosen(),'all');
+ assert.equal(nodes.localTypes.hidden,true);
+ assert.equal(nodes.status.textContent,'1888 results');
+ assert.equal(library(context.location.search,media).nodes.status.textContent,'1888 results');
+ nodes.topics.children.find(b=>b.dataset.group==='L').onclick();
  search('G40');
  assert.equal(chosen(),'L');
  assert.equal(nodes.results.children.length,0);
@@ -93,8 +93,8 @@ test('returning from a direct shared link opens posters and keeps them on reload
  nodes.library.onclick();
  assert.equal(nodes.mediaLayout.hidden,false);
  assert.equal(context.location.searchParams.get('view'),'posters');
- assert.equal(context.location.searchParams.get('group'),'L');
- assert.equal(context.location.searchParams.get('type'),'packages');
+ assert.equal(context.location.searchParams.get('group'),'all');
+ assert.equal(context.location.searchParams.get('type'),null);
  assert.equal(context.location.searchParams.get('lang'),'zh');
  const reload=library(context.location.search);
  assert.equal(reload.nodes.mediaLayout.hidden,false);
@@ -110,7 +110,7 @@ test('old profile sort links and explicit profile links still open the warehouse
 });
 test('poster preview loads the original on demand and keeps the separate download and scroll context',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- const {nodes,context}=library('posters&group=E&type=zh&lang=km',media);
+ const {nodes,context}=library('posters&group=E&type=zh&lang=km&sort=km',media);
  const tile=nodes.results.children[0],trigger=tile.children[0],download=tile.children.at(-1).children[0];
  assert.equal(trigger.tag,'button');
  assert.equal(trigger['aria-haspopup'],'dialog');
@@ -144,7 +144,7 @@ test('poster preview loads the original on demand and keeps the separate downloa
 });
 test('preview retries failed loads and does not show a stale image after switching posters',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- const {nodes,context}=library('posters&group=E&type=zh',media);
+ const {nodes,context}=library('posters&group=E&type=zh&sort=km',media);
  for(const [lang,label] of [['km','ពង្រីក'],['zh','放大'],['en','Zoom in']]){
   context.window.LodaUI.lang=lang;context.window['loda:preferences']();
   nodes.results.children[0].children[0].onclick();
@@ -169,7 +169,7 @@ test('preview retries failed loads and does not show a stale image after switchi
 });
 test('viewer follows all filtered results across page boundaries and updates the original download',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- const {nodes,context}=library('posters&group=E&type=zh',media);
+ const {nodes,context}=library('posters&group=E&type=zh&sort=km',media);
  const rows=media.filter(m=>m.group==='E'&&m.posterType==='zh');
  const total=rows.length;
  assert.equal(nodes.results.children.length,24);
@@ -204,7 +204,7 @@ test('viewer follows all filtered results across page boundaries and updates the
 });
 test('horizontal swipes change images but taps, vertical gestures, pinch, cancellation and zoomed pans do not',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- const {nodes}=library('posters&group=E&type=zh',media);
+ const {nodes}=library('posters&group=E&type=zh&sort=km',media);
  const total=nodes['local-express-count'].textContent;
  nodes.results.children[0].children[0].onclick();
  const pane=nodes.imagePane,start={clientX:180,clientY:210};
@@ -294,7 +294,7 @@ test('switching language translates catalog errors and retry progress without st
 test('each local poster appears once across Packages, Standard rates, COD, Branches and Other',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  const local=media.filter(m=>!m.deleted&&m.category==='Content Poster'&&m.group==='L'&&m.artworkLang!=='zh').sort((a,b)=>Number(b.artworkLang==='km')-Number(a.artworkLang==='km'));
- const {nodes,context}=library('posters',media);
+ const {nodes,context}=library('posters&group=L&sort=km',media);
  const titles=()=>nodes.results.children.map(c=>c.children[1].textContent);
  const pick=key=>nodes.topics.children.find(b=>b.dataset.group===key).onclick();
  assert.equal(nodes['local-packages']['aria-pressed'],'true');
@@ -401,7 +401,7 @@ test('international shopping posters appear in Shopping and never in Local or it
 });
 test('old promotions URL opens Shopping > Free shipping and subtype links survive filtering and language changes',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- const {nodes,context}=library('posters&group=D&lang=km',media);
+ const {nodes,context}=library('posters&group=D&lang=km&sort=km',media);
  const params=context.location.searchParams;
  const button=g=>nodes.topics.children.find(b=>b.dataset.group===g);
  assert.equal(button('D'),undefined);
@@ -436,7 +436,7 @@ test('old promotions URL opens Shopping > Free shipping and subtype links surviv
   assert.equal(nodes.empty.hidden,true);
  }
  button('S').onclick();
- assert.equal(nodes['local-all-count'].textContent,'389');
+ assert.equal(nodes['local-all-count'].textContent,'419');
  nodes.query.value='G01';nodes.query.oninput();
  assert.equal(nodes.empty.hidden,false);
  nodes.query.value='';nodes.query.oninput();
@@ -880,9 +880,9 @@ test('the Chinese guide stays first in tutorials without bypassing search or hid
  assert.equal(library('videos&group=L',[guide]).nodes.results.children.length,0);
 });
 
-test('posters prioritise Khmer artwork in every UI language without hiding other versions',()=>{
+test('visitors can prioritise Khmer artwork in every UI language without hiding other versions',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- const {nodes,context}=library('posters&group=all&sort=bad',media);
+ const {nodes,context}=library('posters&group=all&sort=km',media);
  const rows=context.Collections.select(media,'Content Poster','all','');
  const km=rows.filter(m=>m.artworkLang==='km'),others=rows.filter(m=>m.artworkLang!=='km');
  assert.ok(km.length&&others.length);
@@ -892,7 +892,7 @@ test('posters prioritise Khmer artwork in every UI language without hiding other
  assert.equal(nodes.profileSort.hidden,true);
  for(const [lang,option] of [['km','បង្ហាញខ្មែរមុន'],['en','Khmer first'],['zh','柬文版优先']]){
   context.window.LodaUI.lang=lang;context.render();
-  assert.equal(nodes.posterSort.options[0].textContent,option);
+  assert.equal(nodes.posterSort.options.find(o=>o.value==='km').textContent,option);
   while(!nodes.more.hidden)nodes.more.onclick();
   assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent),[...km,...others].map(m=>context.Collections.title(m,lang)));
  }
@@ -927,7 +927,7 @@ test('poster code and first publication sorts apply before pagination, filtering
  assert.equal(nodes.posterSort.hidden,true);
  selectTab(nodes,'Content Poster');
  assert.equal(params.get('sort'),'oldest');
- choose('km');assert.equal(params.has('sort'),false);
+ choose('km');assert.equal(params.get('sort'),'km');
 });
 test('revised Khmer small-parcel rates refresh thumbnails and downloads without changing override keys',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
@@ -1052,7 +1052,7 @@ test('reload keeps other library tab orders while explicit and fresh URLs keep t
  assert.equal(reload.nodes.mediaSort.value,'az');
  selectTab(reload.nodes,'Content Poster');
  assert.equal(reload.nodes.posterSort.value,'zh');
- assert.equal(library('posters',[],undefined,state).nodes.posterSort.value,'km');
+ assert.equal(library('posters',[],undefined,state).nodes.posterSort.value,'newest');
  assert.equal(library('posters&sort=newest',[],undefined,state).nodes.posterSort.value,'newest');
 });
 
@@ -1093,7 +1093,7 @@ test('Chinese is a top-level poster filter with stable links, search, preview an
  assert.equal(nodes.status.textContent,'145 results');
  button('zh').onclick();assert.equal(params.get('type'),'express');
  button('all').onclick();assert.equal(params.get('group'),'all');
- assert.equal(nodes.status.textContent,'1858 results');
+ assert.equal(nodes.status.textContent,'1888 results');
 });
 
 test('Chinese video tab keeps its URL, translated label and download while changing languages',()=>{
@@ -1129,11 +1129,11 @@ test('poster filters default to their first option and explicit All survives a r
  const domOrder=Array.from(site('index.html').matchAll(/<button [^>]*id="local-(\w+)"/g),m=>m[1]);
  const groups=nodes.topics.children.map(b=>b.dataset.group);
  assert.deepEqual(groups,['L','S','E','commerce','zh','P','all']);
- assert.equal(nodes.topics.children[0]['aria-pressed'],'true');
- assert.equal(nodes['local-packages']['aria-pressed'],'true');
- assert.equal(nodes.status.textContent,'74 results');
+ assert.equal(nodes.topics.children.at(-1)['aria-pressed'],'true');
+ assert.equal(nodes.posterSort.value,'newest');
+ assert.equal(nodes.status.textContent,'1888 results');
  const pick=g=>nodes.topics.children.find(b=>b.dataset.group===g).onclick();
- for(const [group,type,count,total] of [['L','packages',74,385],['S','deals',93,389],['E','price',52,472],['commerce','live',11,11],['zh','express',169,617]]){
+ for(const [group,type,count,total] of [['L','packages',74,385],['S','deals',93,419],['E','price',52,472],['commerce','live',11,11],['zh','express',169,617]]){
   pick(group);
   const link=library('posters&group='+group,media);
   for(const panel of [nodes,link.nodes]){
@@ -1154,11 +1154,11 @@ test('poster filters default to their first option and explicit All survives a r
  assert.equal(nodes.localTypes.hidden,true);
  assert.equal(context.location.searchParams.has('type'),false);
  pick('all');
- assert.equal(nodes.status.textContent,'1858 results');
+ assert.equal(nodes.status.textContent,'1888 results');
  assert.equal(context.location.searchParams.get('group'),'all');
  assert.equal(context.location.searchParams.has('type'),false);
  const all=library(context.location.search,media).nodes;
- assert.equal(all.status.textContent,'1858 results');
+ assert.equal(all.status.textContent,'1888 results');
  assert.equal(all.topics.children.at(-1)['aria-pressed'],'true');
  assert.equal(all.localTypes.hidden,true);
 });
@@ -1172,7 +1172,7 @@ test('free shipping and keyword filters retain the old URLs in all three languag
   assert.equal(nodes['local-deals-label'].textContent,deals);
   assert.equal(nodes['local-highlights-label'].textContent,keywords);
   assert.equal(nodes['local-highlights']['aria-pressed'],'true');
-  assert.equal(nodes.status.textContent,'187 results');
+  assert.equal(nodes.status.textContent,'207 results');
  }
 });
 test('retired product and sourcing videos stay out of browsing and search without affecting tutorials',()=>{
@@ -1250,7 +1250,7 @@ test('Shipping and payment guides have translated labels, distinct results and s
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  for(const [group,key,count,code,labels] of [
   ['E','guide',129,'P77',['ការណែនាំផ្ញើឥវ៉ាន់','Shipping guide','寄件须知']],
-  ['S','payment',30,'R48',['របៀបទូទាត់','Payment guide','付款说明']]
+  ['S','payment',40,'R48',['របៀបទូទាត់','Payment guide','付款说明']]
  ]){
   const {nodes,context}=library('posters&group='+group,media);
   nodes['local-'+key].onclick();
@@ -1265,5 +1265,15 @@ test('Shipping and payment guides have translated labels, distinct results and s
   restored.query.value=code;restored.query.oninput();
   assert.equal(restored.results.children.length,1);
   assert.equal(restored['local-other-count'].textContent,'0');
+ }
+});
+
+test('Newest posters appear first on landing, on category links and in the viewer',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ for(const [link,code] of [[null,'S32'],['posters&sort=bad','S32'],['posters&group=S&type=payment','S52']]){
+  const {nodes}=library(link,media);
+  assert.equal(nodes.posterSort.value,'newest');
+  nodes.results.children[0].children[0].onclick();
+  assert.equal(nodes.imageDownload.href,'media/content/'+code+'.jpg');
  }
 });
