@@ -5,9 +5,9 @@ const lib=require('../site/collections.js');
 const root=path.join(__dirname,'../site');
 const media=vm.runInNewContext(fs.readFileSync(path.join(root,'data.js'),'utf8')+';catalog.media');
 const additions=media.filter(x=>x.url.startsWith('media/content/'));
-test('all 1294 source codes keep their files and only published items appear in search',()=>{
-  assert.equal(additions.length,1291);
-  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',99],['G',99],['H',99],['I',99],['J',99],['K',99],['L',82],['V',123]]){
+test('all 1681 source codes keep their files and only published items appear in search',()=>{
+  assert.equal(additions.length,1681);
+  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',99],['G',99],['H',99],['I',99],['J',99],['K',99],['L',99],['M',99],['N',99],['O',99],['P',76],['V',123]]){
     for(let i=1;i<=count;i++){
       const code=prefix+String(i).padStart(2,'0');
       const originals=additions.filter(m=>m.code===code||m.alias===code);
@@ -60,7 +60,7 @@ test('every poster appears once in All and only mixed shopping rates appear in t
       assert.ok(shared.every(item=>!item.video&&lib.posterType(item)==='price'));
       assert.deepEqual(Array.from(shared,x=>x.code).sort(),[
         'B29','D17',...Array.from({length:19},(_,i)=>'D'+(80+i)),
-        'E49','E51','E57',...(category==='all'?['G51','G55']:[])
+        'E49','E51','E57',...(category==='all'?['G51','G55']:[]),'M22','M23','M24','M25','M26'
       ]);
     }
     if(category!=='all')assert.ok(all.every(x=>x.video===(category==='Video')));
@@ -189,8 +189,8 @@ test('V77–V84 appear once in App tutorials and stay out of regular videos',()=
 
 test('100 new vertical posters follow their service, preserve translated prices and use consecutive codes across G99',()=>{
   const posters=lib.select(media,'Content Poster','all','');
-  assert.equal(posters.length,1216);
-  assert.equal(posters.filter(m=>m.artworkLang==='zh').length,387);
+  assert.equal(posters.length,1606);
+  assert.equal(posters.filter(m=>m.artworkLang==='zh').length,544);
   for(let i=0;i<100;i++){
     const code=i<54?'G'+(46+i):'H'+String(i-53).padStart(2,'0');
     const [m]=lib.select(media,'Content Poster','all',code);
@@ -224,7 +224,7 @@ test('Chinese posters have six exclusive subcategories and leave the original la
   assert.deepEqual(lib.posterTypes('commerce'),['live','ecommerce','all']);
   assert.deepEqual(lib.posterTypes('E'),['price','air','jkv','other','all']);
   const chinese=lib.select(media,'Content Poster','zh','');
-  const counts={local:78,shopping:42,live:10,express:109,air:46,jkv:102};
+  const counts={local:92,shopping:72,live:10,express:169,air:76,jkv:125};
   const buckets=Object.keys(counts).map(key=>{
     const items=chinese.filter(m=>lib.posterType(m,'zh')===key);
     assert.equal(items.length,counts[key],key);
@@ -242,14 +242,14 @@ test('Chinese posters have six exclusive subcategories and leave the original la
     for(const group of ['S','E'])assert.equal(lib.select(media,'all',group,code)[0],item);
   }
   const regional=lib.select(media,'Content Poster','E','').filter(m=>lib.posterType(m)==='jkv');
-  assert.equal(regional.length,89);
-  assert.equal(lib.select(media,'all','E','').filter(m=>lib.posterType(m)==='jkv').length,191);
+  assert.equal(regional.length,145);
+  assert.equal(lib.select(media,'all','E','').filter(m=>lib.posterType(m)==='jkv').length,270);
 });
 
 test('Chinese posters span every service exactly once and use artwork language, not translated titles',()=>{
  const all=lib.select(media,'Content Poster','all',''),zh=lib.select(media,'Content Poster','zh','');
  assert.deepEqual(zh,all.filter(m=>m.artworkLang==='zh'));
- assert.equal(new Set(zh.map(m=>m.url)).size,387);
+ assert.equal(new Set(zh.map(m=>m.url)).size,544);
  assert.equal(lib.label('zh','Content Poster','zh'),'中文海报');
  for(const code of ['G40','G46','G51','G55','G66','G76','G96','H01','H46'])assert.ok(zh.some(m=>m.code===code));
  assert.equal(lib.select(media,'Content Poster','zh','D85').length,0);
