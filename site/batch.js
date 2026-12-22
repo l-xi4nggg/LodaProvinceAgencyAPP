@@ -132,8 +132,8 @@
       if (!type.value || type.value === 'all') return items;
       const types = Collections.posterTypes(group.value);
       return items.filter(item => {
-        const bucket = Collections.posterType(item,group.value);
-        return (bucket !== 'all' && types.includes(bucket) ? bucket : 'other') === type.value;
+        return Collections.itemTypes(item,group.value).some(bucket =>
+          (bucket !== 'all' && types.includes(bucket) ? bucket : 'other') === type.value);
       });
     }
     function tile(item) {

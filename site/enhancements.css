@@ -78,13 +78,13 @@
 @media(max-width:960px){
  #localTypes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:2px;margin-bottom:14px}
  #localTypes[data-group="L"]{grid-template-columns:repeat(6,minmax(0,1fr))}
- #localTypes[data-group="S"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #localTypes[data-group="policy"],#localTypes[data-group="S"]{grid-template-columns:repeat(6,minmax(0,1fr))}
  #localTypes[data-group="commerce"]{grid-template-columns:1fr 1.6fr 1fr}
  #localTypes[data-group="commerce"] button{grid-template-columns:1fr 1fr}
  #localTypes[data-group="commerce"] svg{justify-self:end}
  #localTypes[data-group="commerce"] .type-count{justify-self:start}
  #localTypes[data-group="zh"]{grid-template-columns:1fr 1.25fr 1.2fr 1fr 1fr 1.5fr 1fr}
- #localTypes[data-group="E"]{grid-template-columns:1fr 1.3fr 1.65fr 1.65fr 1fr 1fr}
+ #localTypes[data-group="E"]{grid-template-columns:1fr 1.35fr 1.65fr 1fr 1fr}
  #localTypes button{display:grid;grid-template-columns:auto auto;justify-content:center;gap:3px 5px;min-width:0;padding:7px 1px;font-size:13px}
  #localTypes button span:first-of-type{grid-row:2;grid-column:1/-1;overflow-wrap:anywhere}
  #localTypes svg{width:16px;height:16px}
@@ -94,7 +94,12 @@
  #localTypes[data-group="L"] button,#localTypes[data-group="zh"] button{padding-inline:4px;gap:3px;font-size:13px}
 }
 @media(max-width:660px){
- #localTypes[data-group="E"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #localTypes[data-group="policy"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #localTypes[data-group="E"]{grid-template-columns:repeat(12,minmax(0,1fr))}
+ #localTypes[data-group="E"] button{grid-column:span 6}
+ #localTypes[data-group="E"] #local-price{grid-column:span 3}
+ #localTypes[data-group="E"] #local-air{grid-column:span 4}
+ #localTypes[data-group="E"] #local-jkv{grid-column:span 5}
  #localTypes[data-group="L"],#localTypes[data-group="S"]{grid-template-columns:repeat(3,minmax(0,1fr))}
  #localTypes[data-group="zh"]{grid-template-columns:repeat(15,minmax(0,1fr))}
  #localTypes[data-group="zh"] button{grid-column:span 5}
@@ -114,7 +119,8 @@
  #topics[data-view="posters"] button,html:is([lang=en],[lang=km]) #topics[data-view="videos"] button{grid-column:span 3;padding-inline:2px}
  #topics[data-view="posters"] :is([data-group="L"],[data-group="E"]){grid-column:span 2}
  #topics[data-view="posters"] [data-group="commerce"]{grid-column:span 5}
- #topics[data-view="posters"] [data-group="zh"],
+ #topics[data-view="posters"] [data-group="zh"]{grid-column:span 4}
+ #topics[data-view="posters"] [data-group="all"]{grid-column:span 2}
  html:is([lang=en],[lang=km]) #topics[data-view="videos"] :is([data-group="S"],[data-group="zh"]){grid-column:span 6}
   html[lang=en] #topics[data-view="videos"] [data-group="all"]{grid-column:span 2}
   html[lang=en] #topics[data-view="videos"] [data-group="L"]{grid-column:span 4}
@@ -125,7 +131,10 @@
  html:is([lang=en],[lang=km]) #topics[data-view="posters"] button{grid-column:span 6}
  html:is([lang=en],[lang=km]) #topics[data-view="posters"] :is([data-group="L"],[data-group="S"],[data-group="E"]){grid-column:span 4}
  html:is([lang=en],[lang=km]) #topics[data-view="posters"] [data-group="commerce"]{grid-column:span 7}
+ html:is([lang=en],[lang=km]) #topics[data-view="posters"] [data-group="policy"]{grid-column:span 5}
  html:is([lang=en],[lang=km]) #topics[data-view="posters"] [data-group="zh"]{grid-column:span 5}
+ html:is([lang=en],[lang=km]) #topics[data-view="posters"] [data-group="P"]{grid-column:span 4}
+ html:is([lang=en],[lang=km]) #topics[data-view="posters"] [data-group="all"]{grid-column:span 3}
 }
 @media(max-width:359px){
  html[lang=en] #localTypes[data-group="L"] button{font-size:12px}

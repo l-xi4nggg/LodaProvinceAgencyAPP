@@ -5,6 +5,7 @@ const Collections = (() => {
     L:['ក្នុងស្រុក','Local delivery','本土'],
     S:['ទិញអនឡាញ','Online shopping','网购'],
     E:['បញ្ញើរហ័ស','Express','快递'],
+    policy:['គោលការណ៍','Policies','政策'],
     commerce:['ផ្សាយផ្ទាល់ / ពាណិជ្ជកម្មអេឡិចត្រូនិក','Live / E-commerce','直播 / 电商'],
     D:['ប្រូម៉ូសិន','Shopping deals','活动'],
     P:['ផលិតផល','Products','产品'],
@@ -14,8 +15,8 @@ const Collections = (() => {
   const poster='Content Poster', products='មុខទំនិញដែលអាចផុស';
   function sections(category){
     if(category==='Video')return ['L','S','zh','P','all'];
-    if(category===poster)return ['L','S','E','commerce','zh','P','all'];
-    if(category==='all')return ['all','L','S','E','commerce','P'];
+    if(category===poster)return ['L','S','E','commerce','policy','zh','P','all'];
+    if(category==='all')return ['all','L','S','E','commerce','policy','P'];
     return [];
   }
   function label(key,category,lang){
@@ -27,7 +28,8 @@ const Collections = (() => {
     if(group==='L')return ['packages','rates','cod','branches','other','all'];
     if(group==='S')return ['deals','price','highlights','payment','other','all'];
     if(group==='commerce')return ['live','ecommerce','all'];
-    if(group==='E')return ['price','air','jkv','guide','other','all'];
+    if(group==='E')return ['price','air','jkv','other','all'];
+    if(group==='policy')return ['welcome','referral','fragile','restricted','guide','all'];
     if(group==='zh')return ['express','air','shopping','live','local','jkv','all'];
     return [];
   }
@@ -88,6 +90,12 @@ const Collections = (() => {
     }
     return 'other';
   }
+  // A combined offer belongs to both filters but remains one download in All.
+  function itemTypes(item,group){
+    const primary=posterType(item,group);
+    if(group==='policy'&&item.secondaryType&&item.secondaryType!==primary)return [primary,item.secondaryType];
+    return [primary];
+  }
   function matchesGroup(item,group,isPoster){
     if(group==='all')return true;
     if(group==='zh')return (isPoster||item.video)&&languageOf(item)==='zh';
@@ -107,6 +115,13 @@ const Collections = (() => {
     const code=item.alias?item.code+' / '+item.alias:item.code;
     return code+' · '+translatedName(item,lang);
   }
+  const policyTerms={
+    welcome:'新客 新注册 新人 运费券 $5.50 new customer coupon អ្នកថ្មី',
+    referral:'老推新 邀请好友 推荐好友 推荐奖励 refer a friend ណែនាំមិត្តភក្តិ',
+    fragile:'易碎品 fragile ទំនិញងាយបែក',
+    restricted:'敏感货 特殊品 特殊货 禁运品 restricted goods ទំនិញហាមឃាត់',
+    guide:'寄件规范 寄件须知 packaging rules ការវេចខ្ចប់'
+  };
   function select(media,category,group,query){
     const clean=value=>String(value||'').normalize().replace(/[\s\u200b]+/g,'').toLowerCase();
     const q=clean(query);
@@ -121,7 +136,8 @@ const Collections = (() => {
       if((category===poster||category==='Video')&&group!=='all'&&group!=='zh'&&languageOf(m)==='zh')return false;
       if(!matchesGroup(m,group,isPoster))return false;
       if(byCode)return clean(m.code)===q||clean(m.alias)===q;
-      return !q||[m.code,m.alias,m.name,m.km,m.en,zhTitle(m)].some(s=>clean(s).includes(q));
+      if(!q||[m.code,m.alias,m.name,m.km,m.en,zhTitle(m)].some(s=>clean(s).includes(q)))return true;
+      return m.group==='policy'&&itemTypes(m,'policy').some(k=>clean(policyTerms[k]).includes(q));
     });
   }
   const codes=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
@@ -157,6 +173,6 @@ const Collections = (() => {
     // Keep the original order within each group, independent of the UI language.
     return rows.sort((a,b)=>Number(languageOf(b)===order)-Number(languageOf(a)===order));
   }
-  return {sections,label,title,translatedName,select,posterTypes,posterType,sortMedia,languageOf};
+  return {sections,label,title,translatedName,select,posterTypes,posterType,itemTypes,sortMedia,languageOf};
 })();
 if(typeof module!=='undefined')module.exports=Collections;

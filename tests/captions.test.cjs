@@ -436,7 +436,7 @@ test('old promotions URL opens Shopping > Free shipping and subtype links surviv
   assert.equal(nodes.empty.hidden,true);
  }
  button('S').onclick();
- assert.equal(nodes['local-all-count'].textContent,'419');
+ assert.equal(nodes['local-all-count'].textContent,'379');
  nodes.query.value='G01';nodes.query.oninput();
  assert.equal(nodes.empty.hidden,false);
  nodes.query.value='';nodes.query.oninput();
@@ -588,7 +588,7 @@ test('Air freight filters separate the two languages and exclude combined transp
  const zh=['G04','G05','G06','G07','G08','G09','G10','G11','G19','G20','G23','G24','G33','G41','G42','G43','G44','G45','H47','H48','I68','I69','I70','I72','I75','I98','I99','J01','J02','J03','J04','J05','J06','J07','J08','L38','L39','L40','L41','L42','L43','L44','L45','L46','L47','L64',...Array.from({length:30},(_,i)=>'O'+(59+i))];
  const combined=['A28','B83','B84','B93','C75','E85','E98'];
  for(const [group,expected,counts] of [
-  ['E',km,{price:52,air:28,jkv:145,guide:129,other:118,all:472}],
+  ['E',km,{price:52,air:28,jkv:145,other:88,all:313}],
   ['zh',zh,{express:169,air:76,shopping:72,live:10,local:98,jkv:192,all:617}]
  ]){
   const {nodes,context}=library('posters&group='+group+'&type=air&lang=km&sort=az',media);
@@ -648,7 +648,7 @@ test('JP/KR/VN combines all three routes under Express, with localised labels, c
   assert.equal(nodes['local-jkv']['aria-pressed'],'true');
   assert.equal(nodes['local-jkv'].hidden,false);
   assert.equal(nodes['local-jkv-count'].textContent,'145');
-  assert.equal(nodes['local-all-count'].textContent,'472');
+  assert.equal(nodes['local-all-count'].textContent,'313');
   assert.equal(params.get('type'),'jkv');
  }
  while(!nodes.more.hidden)nodes.more.onclick();
@@ -1128,12 +1128,12 @@ test('poster filters default to their first option and explicit All survives a r
  const {nodes,context}=library('posters&lang=km&theme=dark',media);
  const domOrder=Array.from(site('index.html').matchAll(/<button [^>]*id="local-(\w+)"/g),m=>m[1]);
  const groups=nodes.topics.children.map(b=>b.dataset.group);
- assert.deepEqual(groups,['L','S','E','commerce','zh','P','all']);
+ assert.deepEqual(groups,['L','S','E','commerce','policy','zh','P','all']);
  assert.equal(nodes.topics.children.at(-1)['aria-pressed'],'true');
  assert.equal(nodes.posterSort.value,'newest');
  assert.equal(nodes.status.textContent,'1888 results');
  const pick=g=>nodes.topics.children.find(b=>b.dataset.group===g).onclick();
- for(const [group,type,count,total] of [['L','packages',74,385],['S','deals',93,419],['E','price',52,472],['commerce','live',11,11],['zh','express',169,617]]){
+ for(const [group,type,count,total] of [['L','packages',74,385],['S','deals',93,379],['E','price',52,313],['commerce','live',11,11],['zh','express',169,617]]){
   pick(group);
   const link=library('posters&group='+group,media);
   for(const panel of [nodes,link.nodes]){
@@ -1172,7 +1172,7 @@ test('free shipping and keyword filters retain the old URLs in all three languag
   assert.equal(nodes['local-deals-label'].textContent,deals);
   assert.equal(nodes['local-highlights-label'].textContent,keywords);
   assert.equal(nodes['local-highlights']['aria-pressed'],'true');
-  assert.equal(nodes.status.textContent,'207 results');
+  assert.equal(nodes.status.textContent,'167 results');
  }
 });
 test('retired product and sourcing videos stay out of browsing and search without affecting tutorials',()=>{
@@ -1249,7 +1249,7 @@ test('videos open on local delivery, with All last and explicit filters preserve
 test('Shipping and payment guides have translated labels, distinct results and stable links',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  for(const [group,key,count,code,labels] of [
-  ['E','guide',129,'P77',['ការណែនាំផ្ញើឥវ៉ាន់','Shipping guide','寄件须知']],
+  ['policy','guide',25,'P78',['វិធានផ្ញើឥវ៉ាន់','Packing rules','寄件规范']],
   ['S','payment',40,'R48',['របៀបទូទាត់','Payment guide','付款说明']]
  ]){
   const {nodes,context}=library('posters&group='+group,media);
@@ -1264,7 +1264,7 @@ test('Shipping and payment guides have translated labels, distinct results and s
   assert.equal(restored['local-'+key]['aria-pressed'],'true');
   restored.query.value=code;restored.query.oninput();
   assert.equal(restored.results.children.length,1);
-  assert.equal(restored['local-other-count'].textContent,'0');
+  assert.equal(restored[group==='policy'?'local-fragile-count':'local-other-count'].textContent,'0');
  }
 });
 
@@ -1275,5 +1275,29 @@ test('Newest posters appear first on landing, on category links and in the viewe
   assert.equal(nodes.posterSort.value,'newest');
   nodes.results.children[0].children[0].onclick();
   assert.equal(nodes.imageDownload.href,'media/content/'+code+'.jpg');
+ }
+});
+
+test('Policy opens newest first, translates filters, and keeps old E/guide links usable',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters&group=E&type=guide&lang=km',media);
+ assert.equal(context.location.searchParams.get('group'),'policy');
+ assert.equal(nodes['local-all']['aria-pressed'],'true');
+ assert.equal(nodes['local-all-count'].textContent,'199');
+ assert.ok(nodes.results.children[0].children[1].textContent.startsWith('S32 '));
+ for(const [key,n,code] of [['welcome',36,'L85'],['referral',35,'P76'],['fragile',28,'P77'],['restricted',77,'P79'],['guide',25,'P78']]){
+  nodes['local-'+key].onclick();
+  assert.equal(nodes['local-'+key+'-count'].textContent,String(n));
+  assert.equal(context.location.searchParams.get('type'),key);
+  const restored=library(context.location.search,media).nodes;
+  restored.query.value=code;restored.query.oninput();
+  assert.equal(restored.results.children.length,1);
+ }
+ for(const [lang,name] of [['km','គោលការណ៍'],['zh','政策'],['en','Policies']]){
+  context.window.LodaUI.lang=lang;context.render();
+  const btn=nodes.topics.children.find(x=>x.dataset.group==='policy');
+  assert.equal(btn.textContent,name);
+  btn.onclick();
+  assert.equal(nodes['local-all-count'].textContent,'199');
  }
 });

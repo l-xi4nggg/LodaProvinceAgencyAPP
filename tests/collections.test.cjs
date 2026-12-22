@@ -44,9 +44,9 @@ test('Chinese search and titles preserve original codes and aliases',()=>{
   assert.equal(lib.label('zh','Content Poster','zh'),'中文海报');
 });
 test('every poster appears once in All and only mixed shopping rates appear in two groups',()=>{
-  assert.deepEqual(lib.sections('Content Poster'),['L','S','E','commerce','zh','P','all']);
+  assert.deepEqual(lib.sections('Content Poster'),['L','S','E','commerce','policy','zh','P','all']);
   assert.deepEqual(lib.sections('Video'),['L','S','zh','P','all']);
-  assert.deepEqual(lib.sections('all'),['all','L','S','E','commerce','P']);
+  assert.deepEqual(lib.sections('all'),['all','L','S','E','commerce','policy','P']);
   for(const category of ['Content Poster','Video','all']){
     const all=lib.select(media,category,'all','');
     const groups=lib.sections(category).filter(g=>g!=='all').map(g=>lib.select(media,category,g,''));
@@ -222,7 +222,7 @@ test('Chinese posters have six exclusive subcategories and leave the original la
   assert.deepEqual(lib.posterTypes('zh'),['express','air','shopping','live','local','jkv','all']);
   assert.deepEqual(lib.posterTypes('S'),['deals','price','highlights','payment','other','all']);
   assert.deepEqual(lib.posterTypes('commerce'),['live','ecommerce','all']);
-  assert.deepEqual(lib.posterTypes('E'),['price','air','jkv','guide','other','all']);
+  assert.deepEqual(lib.posterTypes('E'),['price','air','jkv','other','all']);
   const chinese=lib.select(media,'Content Poster','zh','');
   const counts={local:98,shopping:72,live:10,express:169,air:76,jkv:192};
   const buckets=Object.keys(counts).map(key=>{
@@ -416,4 +416,28 @@ test('Unpriced J41–J50 packages remain in the source only, with J74–J83 stil
       assert.match(priced.zh,/\$[0-9]/);
     }
   }
+});
+
+test('Policy posters are unique, exclusive to Policies and available through both offer filters when applicable',()=>{
+  const rows=lib.select(media,'Content Poster','policy','');
+  assert.equal(rows.length,199);
+  assert.equal(new Set(rows.map(x=>x.url)).size,199);
+  const types=lib.posterTypes('policy');
+  assert.deepEqual(types,['welcome','referral','fragile','restricted','guide','all']);
+  for(const item of rows){
+    assert.equal(item.category,'Content Poster');
+    assert.ok(lib.itemTypes(item,'policy').every(key=>key!=='all'&&types.includes(key)));
+  }
+  for(const group of ['L','S','E','commerce','zh','P']){
+    assert.ok(!lib.select(media,'Content Poster',group,'').some(x=>rows.includes(x)));
+  }
+  for(const code of ['L85','P76']){
+    const [item]=lib.select(media,'Content Poster','policy',code);
+    assert.deepEqual(lib.itemTypes(item,'policy'),['welcome','referral']);
+  }
+  assert.equal(lib.select(media,'Content Poster','policy','5.50').length,36);
+  assert.equal(lib.select(media,'Content Poster','policy','老推新').length,35);
+  assert.equal(lib.select(media,'Content Poster','policy','M29').length,0);
+  assert.equal(lib.select(media,'Content Poster','policy','C82').length,1);
+  assert.equal(lib.select(media,'Video','policy','').length,0);
 });

@@ -75,7 +75,11 @@ function renderSort(){
  control.value=currentOrder();
 }
 const posterTypeLabels={
- guide:{km:'ការណែនាំផ្ញើឥវ៉ាន់',en:'Shipping guide',zh:'寄件须知'},
+ welcome:{km:'អតិថិជនថ្មី $5.50',en:'New users $5.50',zh:'新客 $5.50'},
+ referral:{km:'ណែនាំមិត្ត',en:'Referrals',zh:'老推新'},
+ fragile:{km:'ទំនិញងាយបែក',en:'Fragile',zh:'易碎品'},
+ restricted:{km:'ទំនិញពិសេស',en:'Restricted goods',zh:'特殊品 / 敏感货'},
+ guide:{km:'វិធានផ្ញើឥវ៉ាន់',en:'Packing rules',zh:'寄件规范'},
  payment:{km:'របៀបទូទាត់',en:'Payment guide',zh:'付款说明'},
  all:{km:'ទាំងអស់',en:'All',zh:'全部'},
  packages:{km:'កញ្ចប់សេវា',en:'Packages',zh:'套餐'},
@@ -100,19 +104,20 @@ const emptyCommerce={
  zh:'暂无电商海报。'
 };
 const requestedGroup=initialParams.get('group');
+const legacyGuide=initialView==='posters'&&requestedGroup==='E'&&initialParams.get('type')==='guide';
 const legacyLive=initialView==='posters'&&requestedGroup==='S'&&initialParams.get('type')==='live';
 const legacyDeals=initialView==='posters'&&requestedGroup==='D';
 const legacyNotices=initialView==='posters'&&requestedGroup==='L'&&initialParams.get('type')==='notices';
 // Old Shopping / Express > Chinese links lead to the matching Chinese service.
 const legacyChinese=initialView==='posters'&&initialParams.get('type')==='zh'&&
  ['S','E'].includes(requestedGroup);
-const initialGroup=legacyLive?'commerce':legacyDeals?'S':legacyChinese?'zh':requestedGroup;
+const initialGroup=legacyGuide?'policy':legacyLive?'commerce':legacyDeals?'S':legacyChinese?'zh':requestedGroup;
 const groupedView=initialView==='posters'||initialView==='videos'||initialView==='all';
-const requestedType=legacyDeals?'deals':legacyNotices?'other':
+const requestedType=legacyGuide?'all':legacyDeals?'deals':legacyNotices?'other':
  legacyChinese?(requestedGroup==='S'?'shopping':'express'):initialParams.get('type');
 function posterSelection(group,requested){
  const types=Collections.posterTypes(group);
- return types.includes(requested)?requested:types[0]||'all';
+ return types.includes(requested)?requested:group==='policy'?'all':types[0]||'all';
 }
 const pageSize=24;
 let category=Object.hasOwn(mediaViews,initialView)?mediaViews[initialView]:
@@ -424,9 +429,10 @@ function filterPosters(items){
  panel.setAttribute('aria-label',group==='L'?t('posterTypes'):group==='zh'?name:name+' · '+t(category));
  const buckets=new Map(types.map(key=>[key,key==='all'?items:[]]));
  for(const item of items){
-  const type=Collections.posterType(item,group);
-  const bucket=type!=='all'&&buckets.has(type)?type:'other';
-  buckets.get(bucket).push(item);
+  for(const type of Collections.itemTypes(item,group)){
+   const bucket=type!=='all'&&buckets.has(type)?type:'other';
+   buckets.get(bucket)?.push(item);
+  }
  }
  for(const [key,labels] of Object.entries(posterTypeLabels)){
   const id='local-'+key;
@@ -608,5 +614,5 @@ window.lodaCatalogUpdates=snapshot=>{
  if(snapshot.next)requestUpdates(snapshot.next);
 };
 function trackVisit(page){try{let session=sessionStorage.getItem('loda:visit');if(!session){session=crypto.randomUUID();sessionStorage.setItem('loda:visit',session);}const url=new URL(sharedGalleryURL);url.searchParams.set('mode','visit');url.searchParams.set('session',session);url.searchParams.set('event',crypto.randomUUID());url.searchParams.set('page',page);const beacon=el('script');beacon.src=url.href;beacon.onload=beacon.onerror=()=>beacon.remove();document.body.append(beacon);}catch(_){} }
-if(legacyDeals||legacyNotices||legacyChinese||legacyLive)updateLibraryURL();
+if(legacyGuide||legacyDeals||legacyNotices||legacyChinese||legacyLive)updateLibraryURL();
 render();requestUpdates();trackVisit(view==='shared'?'gallery':view);
