@@ -9424,5 +9424,20 @@
     "lon": 104.218638,
     "image": "",
     "photo_status": "missing"
+  },
+  {
+    "id": "prov-777",
+    "code": "777",
+    "region_type": "prov",
+    "province_zh": "特本克蒙省",
+    "province_km": "ខេត្តត្បូងឃ្មុំ",
+    "province_en": "Tboung Khmum",
+    "name_zh": "ឃ្លាំងឃុំទួលស្នួល",
+    "postal_code": "",
+    "maps_url": "https://maps.google.com/maps?q=12.15902,105.661951&ll=12.15902,105.661951&z=16",
+    "lat": 12.15902,
+    "lon": 105.661951,
+    "image": "",
+    "photo_status": "missing"
   }
 ]
