@@ -75,6 +75,8 @@ function renderSort(){
  control.value=currentOrder();
 }
 const posterTypeLabels={
+ guide:{km:'ការណែនាំផ្ញើឥវ៉ាន់',en:'Shipping guide',zh:'寄件须知'},
+ payment:{km:'របៀបទូទាត់',en:'Payment guide',zh:'付款说明'},
  all:{km:'ទាំងអស់',en:'All',zh:'全部'},
  packages:{km:'កញ្ចប់សេវា',en:'Packages',zh:'套餐'},
  rates:{km:'តម្លៃធម្មតា',en:'Standard rates',zh:'常规报价'},
