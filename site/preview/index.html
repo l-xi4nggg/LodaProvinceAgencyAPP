@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="km">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>LODA 省代发帖助手 · 亮色新版测试站</title>
+  <link rel="icon" type="image/svg+xml" href="../agency-pin.svg">
+  <link rel="apple-touch-icon" href="../agency-pin-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="preview.css?v=20261223-bright1">
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./">
+        <img src="../Loda.png" alt="LODA">
+        <div class="brand-text">
+          <span class="brand-name">LODA</span>
+          <span class="brand-sub" data-i18n="brandSub">ភ្នាក់ងារខេត្ត</span>
+        </div>
+        <span class="preview-pill">NEW UI</span>
+      </a>
+
+      <!-- Desktop 4-Tab Nav -->
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <button type="button" class="nav-item active" data-nav="media">
+          <span class="nav-ico">🖼️</span><span data-i18n="navMedia">រូបភាព</span>
+        </button>
+        <a class="nav-item" href="../map/">
+          <span class="nav-ico">📍</span><span data-i18n="navBranches">សាខា</span>
+        </a>
+        <button type="button" class="nav-item" data-nav="community">
+          <span class="nav-ico">🤝</span><span data-i18n="navCommunity">សហគមន៍</span>
+        </button>
+        <a class="nav-item" href="../freight/">
+          <span class="nav-ico">📦</span><span data-i18n="navFreight">ថ្លៃដឹក</span>
+        </a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" id="voiceBtn" class="btn-voice" title="播放高棉语语音引导">
+          <span>🔊</span><span class="btn-voice-text" data-i18n="voiceBtn">ស្តាប់ណែនាំ</span>
+        </button>
+        <button type="button" id="langToggle" class="btn-lang">ខ្មែរ / 中文</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Compact Daily Progress + Queue Switcher (Above the fold!) -->
+    <section class="control-deck">
+      <div class="deck-top">
+        <div class="progress-box">
+          <div class="progress-title">
+            <span class="progress-dot"></span>
+            <span id="progressText">ថ្ងៃនេះផុសបាន 0 / 3 រូប</span>
+          </div>
+          <div class="progress-bar"><div id="progressFill" class="progress-fill" style="width:0%"></div></div>
+        </div>
+        <div class="deck-quick-btns">
+          <button type="button" id="continueQuickBtn" class="btn-chip-amber" hidden>
+            🔖 <span id="continueQuickText"></span>
+          </button>
+          <button type="button" id="guideOpenBtn" class="btn-chip-sky">
+            ▶ <span data-i18n="guideBtn">វីដេអូបង្រៀន</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Smart Queues -->
+      <div class="queue-tabs" role="tablist">
+        <button type="button" class="queue-tab active" data-queue="today" role="tab">
+          ✨ <span data-i18n="qToday">ផុសថ្ងៃនេះ (៣ រូប)</span>
+        </button>
+        <button type="button" class="queue-tab" data-queue="continue" role="tab">
+          ⏭️ <span data-i18n="qContinue">បន្តពីលើកមុន</span>
+        </button>
+        <button type="button" class="queue-tab" data-queue="byDate" role="tab">
+          📅 <span data-i18n="qByDate">តាមថ្ងៃថ្មីៗ</span>
+        </button>
+        <button type="button" class="queue-tab" data-queue="posted" role="tab">
+          ✅ <span data-i18n="qPosted">ផុសហើយ</span> <span id="postedCountBadge" class="mini-badge">0</span>
+        </button>
+      </div>
+
+      <!-- Search + Hot Chips + Filters (compact) -->
+      <div id="browseBar" class="browse-bar">
+        <div class="search-row">
+          <div class="search-wrap">
+            <span class="search-ico">🔍</span>
+            <input id="searchInput" type="search" placeholder="ស្វែងរកតាមកូដ ឬពាក្យ..." autocomplete="off">
+            <button type="button" id="clearSearch" class="clear-search" hidden>×</button>
+          </div>
+          <button type="button" id="shuffleBtn" class="btn-shuffle">
+            🔄 <span data-i18n="shuffleBtn">ប្តូររូបថ្មី</span>
+          </button>
+        </div>
+
+        <div class="chips-scroll" id="hotChips"></div>
+
+        <div class="filter-row">
+          <div class="chips-scroll" id="groupChips"></div>
+          <label class="toggle-pill">
+            <input type="checkbox" id="hidePostedToggle" checked>
+            <span data-i18n="hidePosted">លាក់រូបផុសហើយ</span>
+          </label>
+          <label class="toggle-pill">
+            <input type="checkbox" id="kmOnlyToggle" checked>
+            <span data-i18n="kmOnly">រូបភាសាខ្មែរ</span>
+          </label>
+        </div>
+
+        <!-- Date Buckets (shown in byDate mode) -->
+        <div id="dateBuckets" class="date-buckets" hidden></div>
+      </div>
+    </section>
+
+    <!-- Context Banner -->
+    <div id="contextBanner" class="context-banner">
+      <div id="contextMsg" class="context-msg"></div>
+      <div class="context-actions">
+        <button type="button" id="shareLinkBtn" class="btn-ghost-sm">🔗 <span data-i18n="shareLink">ចែករំលែកតំណ</span></button>
+        <button type="button" id="resetPostedBtn" class="btn-ghost-sm" hidden>↺ <span data-i18n="resetPosted">សម្អាត</span></button>
+      </div>
+    </div>
+
+    <!-- Card Grid -->
+    <section id="cardGrid" class="card-grid" aria-live="polite"></section>
+
+    <div id="emptyState" class="empty-state" hidden>
+      <div class="empty-ico">🎉</div>
+      <div id="emptyText" class="empty-text"></div>
+      <button type="button" id="emptyActionBtn" class="btn-primary-lg"></button>
+    </div>
+
+    <div id="loadMoreWrap" class="load-more-wrap" hidden>
+      <button type="button" id="loadMoreBtn" class="btn-load-more"></button>
+    </div>
+  </main>
+
+  <!-- Mobile Fixed Bottom 4-Tab Shell -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <button type="button" class="mnav-item active" data-nav="media">
+      <span class="mnav-ico">🖼️</span>
+      <span data-i18n="navMedia">រូបភាព</span>
+    </button>
+    <a class="mnav-item" href="../map/">
+      <span class="mnav-ico">📍</span>
+      <span data-i18n="navBranches">សាខា</span>
+    </a>
+    <button type="button" class="mnav-item" data-nav="community">
+      <span class="mnav-ico">🤝</span>
+      <span data-i18n="navCommunity">សហគមន៍</span>
+    </button>
+    <a class="mnav-item" href="../freight/">
+      <span class="mnav-ico">📦</span>
+      <span data-i18n="navFreight">ថ្លៃដឹក</span>
+    </a>
+  </nav>
+
+  <!-- 1-2-3 Step Modal after One-Tap Save & Copy -->
+  <dialog id="stepDialog" class="modal">
+    <div class="modal-head">
+      <h2 id="stepTitle">រួចរាល់! ផុសតាម ៣ ជំហានងាយៗ</h2>
+      <button type="button" class="modal-close" data-close="stepDialog">×</button>
+    </div>
+    <div class="modal-body">
+      <button type="button" id="stepVoiceBtn" class="btn-voice-wide">
+        🔊 <span data-i18n="listenSteps">ចុចស្តាប់ការណែនាំជាសំឡេងខ្មែរ</span>
+      </button>
+      <ol id="stepList" class="step-list"></ol>
+      <div class="caption-preview-box">
+        <div class="caption-preview-label" data-i18n="copiedCaption">អត្ថបទដែលបានចម្លង៖</div>
+        <div id="stepCaptionText" class="caption-preview-text"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="stepShareBtn" class="btn-sky-md" hidden>📤 <span data-i18n="nativeShare">ចែករំលែកទៅ FB/TG</span></button>
+      <button type="button" class="btn-primary-md" data-close="stepDialog" data-i18n="gotIt">យល់ហើយ</button>
+    </div>
+  </dialog>
+
+  <!-- Lightbox Preview Modal -->
+  <dialog id="previewDialog" class="modal modal-lg">
+    <div class="modal-head">
+      <div class="preview-head-meta">
+        <span id="previewCode" class="code-pill"></span>
+        <span id="previewDate" class="date-pill"></span>
+      </div>
+      <button type="button" class="modal-close" data-close="previewDialog">×</button>
+    </div>
+    <div class="modal-body preview-body">
+      <div id="previewMediaWrap" class="preview-media-wrap"></div>
+      <div id="previewTitle" class="preview-title"></div>
+      <textarea id="previewCaption" class="preview-caption" rows="4" readonly></textarea>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="previewCopyOnly" class="btn-outline-md">📋 <span data-i18n="copyOnly">ចម្លងអត្ថបទ</span></button>
+      <button type="button" id="previewPrimaryAct" class="btn-primary-md">✅ <span data-i18n="primaryAction">យករូប + ចម្លងអត្ថបទ</span></button>
+    </div>
+  </dialog>
+
+  <!-- 1-Min Guide Modal -->
+  <dialog id="guideDialog" class="modal">
+    <div class="modal-head">
+      <h2 data-i18n="guideTitle">របៀបប្រើប្រាស់ក្នុង ១ នាទី</h2>
+      <button type="button" class="modal-close" data-close="guideDialog">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="voice-guide-grid">
+        <button type="button" class="voice-card" data-audio="today">🔊 <span data-i18n="vToday">ស្តាប់របៀបផុស ៣ រូបថ្ងៃនេះ</span></button>
+        <button type="button" class="voice-card" data-audio="continue">🔊 <span data-i18n="vContinue">ស្តាប់របៀបបន្តពីលើកមុន</span></button>
+        <button type="button" class="voice-card" data-audio="byDate">🔊 <span data-i18n="vByDate">ស្តាប់របៀបរករូបតាមថ្ងៃ</span></button>
+        <button type="button" class="voice-card" data-audio="steps">🔊 <span data-i18n="vSteps">ស្តាប់ ៣ ជំហានផុសលើ Facebook</span></button>
+      </div>
+      <p class="guide-note" data-i18n="guideNote">
+        ចុចប៊ូតុងពណ៌បៃតងលើរូបណាមួយ ប្រព័ន្ធនឹងរក្សាទុករូប និងចម្លងអត្ថបទដោយស្វ័យប្រវត្តិ ហើយលាក់រូបដែលផុសរួច មិនបាច់ចាំកូដឡើយ។
+      </p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-primary-md" data-close="guideDialog" data-i18n="gotIt">យល់ហើយ</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="../data.js?v=20261223-preview"></script>
+  <script src="../captions.js?v=20261223-preview"></script>
+  <script src="preview.js?v=20261223-bright1"></script>
+</body>
+</html>
