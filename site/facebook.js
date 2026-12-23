@@ -1,5 +1,5 @@
 'use strict';
-window.LodaFacebook = function initFacebook({onEnter,openPhotos}){
+window.LodaFacebook = function initFacebook({onEnter,openPhotos,sortLabels}){
 const ui=window.LodaUI;
 const dict={
  saveSet:['ទាញយកជាក្រុម','Download set','下载整组'],
@@ -10,6 +10,7 @@ const dict={
  manualDownload:['ប្រសិនបើកម្មវិធីរុករកសួរ សូមអនុញ្ញាតឱ្យទាញយកឯកសារច្រើន។ ចុចរូបខាងលើដើម្បីទាញយករូបដែលខ្វះ។','Allow multiple downloads if prompted. Tap any missing image above to save it individually.','如浏览器提示，请允许下载多个文件。少了哪张，点上面的图片即可单独保存。'],
  order:['បង្ហោះរូបតាមលំដាប់លេខ រួចពិនិត្យមើលប្លង់មុនពេលផុស។','Upload in numbered order and check the layout before posting.','按编号顺序上传，发帖前确认排版。'],
 
+ sort:['តម្រៀប','Sort','排序'],
  tab:['រូបជាក្រុម Facebook','Facebook sets','Facebook 组图'],
  all:['ទាំងអស់','All','全部'],
  trio:['៣ រូប','3 photos','三图'],
@@ -72,7 +73,7 @@ const fb=$f('fb');
 const modal=$f('fbDetail');
 const picker=$f('fbDownloads');
 const params=new URL(location.href).searchParams;
-const items=window.LodaPhotoSets.slice().sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0));
+const items=window.LodaPhotoSets;
 const sizes=['3','4','5','all'], languages=['km','zh','all'], services=['local','shopping','express','live','ecommerce','policy','all'], topics=['all','branches','shops','rates','plans','cod','people','life','tips'];
 const policyTopics=['welcome','referral','fragile','restricted','guide','all'];
 const policyTerms={
@@ -88,6 +89,9 @@ const topicLabel=item=>item.policyTopics?item.policyTopics.map(t).join(' / '):t(
 let active=params.get('fb')==='sets'&&['posters',null].includes(params.get('view'));
 let filter=sizes.includes(params.get('layout'))?params.get('layout'):'all';
 let lang=languages.includes(params.get('fbLang'))?params.get('fbLang'):filter==='5'?'zh':'km';
+const orders=['newest','oldest','az','za','title'];
+const availableOrders=()=>lang==='all'?[...orders,'km','zh']:orders;
+let order=availableOrders().includes(params.get('fbSort'))?params.get('fbSort'):'newest';
 const inLanguage=i=>lang==='all'||i.artworkLang===lang;
 // Check the catalog, so typing in search never hides the selected service.
 const visibleServices=()=>services.filter(k=>
@@ -103,12 +107,13 @@ function updateURL(){
   key.set('view','posters');
   key.set('fb','sets');
   key.set('fbLang',lang);
+  if(order==='newest')key.delete('fbSort');else key.set('fbSort',order);
   if(service==='all')key.delete('fbService');else key.set('fbService',service);
   for(const k of ['group','type','sort'])key.delete(k);
   if(filter==='all')key.delete('layout');else key.set('layout',filter);
   if(topic==='all')key.delete('fbTopic');else key.set('fbTopic',topic);
  }else{
-  for(const k of ['fb','layout','fbTopic','fbLang','fbService'])key.delete(k);
+  for(const k of ['fb','layout','fbTopic','fbLang','fbService','fbSort'])key.delete(k);
  }
  history.replaceState(history.state,'',url);
 }
@@ -149,7 +154,18 @@ const layout=i=>t(({3:'trio',4:'quad',5:'five'})[i.images.length]);
 const clean=s=>String(s||'').normalize().replaceAll('េី','ើ').toLowerCase().replace(/[\s\u200b-\u200d_-]+/g,'');
 const inSize=(i,n)=>n==='all'||String(i.images.length)===n;
 function renderPage(){
+ if(!availableOrders().includes(order))order='newest';
  updateURL();
+ const heading=node('div','fb-heading-row');
+ const sort=node('select');sort.id='fbSort';
+ sort.setAttribute('aria-label',t('sort')+' · '+t('tab'));
+ for(const key of availableOrders()){
+  const option=node('option','',sortLabels[key][ui.lang]);
+  option.value=key;sort.append(option);
+ }
+ sort.value=order;
+ sort.onchange=()=>{order=sort.value;updateURL();showResults()};
+ heading.append(node('h1','fb-heading',t('tab')),sort);
 
  const bar=node('div','fb-bar'),formats=node('div','fb-segment');
  formats.setAttribute('role','group');formats.setAttribute('aria-label',t('layout'));
@@ -185,7 +201,7 @@ function renderPage(){
  }else if(topic!=='all')bar.append(button(t(topic)+' ×',()=>{topic='all';renderPage()}));
  bar.append(formats);
  const list=node('div','fb-cards');list.id='fbList';
- fb.replaceChildren(node('h1','fb-heading',t('tab')),bar,list);
+ fb.replaceChildren(heading,bar,list);
  showResults();
 }
 function showResults(){
@@ -214,7 +230,9 @@ function showResults(){
   b.disabled=num===0&&filter!==b.dataset.format;
  }
 
- const matches=sub.filter(i=>inSize(i,filter));list.replaceChildren(...matches.map(postCard));
+ const matches=sub.filter(i=>inSize(i,filter));
+ const sorted=Collections.sortMedia(matches,order,ui.lang);
+ list.replaceChildren(...sorted.map(postCard));
  if(!matches.length){
    const empty=node('div','fb-empty');empty.append(node('p','',ui.t('noResults')),button(t('clear'),()=>{filter=topic=service='all';lang='km';q='';renderPage()}));list.append(empty);
  }

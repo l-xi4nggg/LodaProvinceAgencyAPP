@@ -152,3 +152,36 @@ test('Khmer referral, welcome and special sea freight sets keep their own IDs an
   assert.equal(new Set(batch.map(post => post.copy)).size, 35);
   assert.equal(batch.flatMap(post => post.images).length, 120);
 });
+
+test('Facebook sets sort by publication without reordering same-batch sets or their photos', () => {
+  const {sortMedia} = require('../site/collections.js');
+  assert.ok(sets.every(post => Number.isFinite(Date.parse(post.publishedAt))));
+  const original = JSON.stringify(sets);
+  for (const order of ['newest','oldest']) {
+    const sorted = sortMedia(sets, order, 'km');
+    const direction = order === 'newest' ? -1 : 1;
+    for (let i=1; i<sorted.length; i++) {
+      const prev = sorted[i-1], next = sorted[i];
+      const diff = Date.parse(next.publishedAt) - Date.parse(prev.publishedAt);
+      assert.ok(diff * direction >= 0);
+      if (!diff) assert.ok(sets.indexOf(prev) < sets.indexOf(next));
+    }
+  }
+  assert.equal(JSON.stringify(sets), original);
+});
+
+test('Facebook sorting uses visible set IDs, localized titles and artwork language', () => {
+  const {sortMedia} = require('../site/collections.js');
+  const sample = [
+    {id:'KM-A3-10', alias:'FB-01', zh:'丙', en:'A', km:'ខ', artworkLang:'km'},
+    {id:'KM-A3-2', alias:'FB-02', zh:'丁', en:'B', km:'ក', artworkLang:'zh'}
+  ];
+  const first = (order,lang) => sortMedia(sample,order,lang)[0].id;
+  assert.equal(first('az','zh'), 'KM-A3-2');
+  assert.equal(first('za','km'), 'KM-A3-10');
+  assert.equal(first('title','km'), 'KM-A3-2');
+  assert.equal(first('title','en'), 'KM-A3-10');
+  assert.equal(first('km','zh'), 'KM-A3-10');
+  assert.equal(first('zh','km'), 'KM-A3-2');
+  assert.equal(sample[0].id,'KM-A3-10');
+});

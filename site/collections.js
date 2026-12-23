@@ -153,7 +153,7 @@ const Collections = (() => {
   function sortMedia(items,order,lang){
     if(order==='default'||order==='asc'||order==='desc')return items;
     const rows=items.slice();
-    const byCode=(a,b)=>codes.compare(a.code||a.name,b.code||b.name);
+    const byCode=(a,b)=>codes.compare(a.code||a.name||a.id,b.code||b.name||b.id);
     if(order==='az')return rows.sort(byCode);
     if(order==='za')return rows.sort((a,b)=>byCode(b,a));
     if(order==='title'||order==='name'){
@@ -166,6 +166,8 @@ const Collections = (() => {
       return rows.sort((a,b)=>{
         const x=Date.parse(a.publishedAt),y=Date.parse(b.publishedAt);
         if(!Number.isFinite(x)||!Number.isFinite(y))return Number.isFinite(y)-Number.isFinite(x);
+        // Keep the curated sequence within a batch of Facebook sets.
+        if(a.images&&b.images)return (x-y)*direction;
         // Captions uploaded in a single batch share a timestamp.
         return (x-y)*direction||byCode(a,b)*(a.text&&b.text?direction:1);
       });

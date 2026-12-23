@@ -481,6 +481,7 @@ const batch=window.LodaBatch?.init({
 });
 // A set is one post with ordered pictures, separate from the ordinary media picker.
 const postSets=window.LodaFacebook?.({
+ sortLabels,
  onEnter(){
   category=mediaViews.posters;selectGroup();limit=pageSize;$('query').value='';
   render();
