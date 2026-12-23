@@ -151,3 +151,15 @@ test('profiles sort numerically by warehouse code with missing codes last and no
  assert.equal(order('desc'),'acbd');
  assert.equal(order('default'),'abcd');
 });
+test('branch 777 is searchable by its Chinese and Khmer names in both the map and profile directory',()=>{
+ const profiles=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../site/data.js'),'utf8')+';catalog.media').filter(m=>m.category==='Agency Profile');
+ const index=api.profileIndex(rows);
+ const branch=all.find(b=>b.code==='777');
+ assert.equal(branch.name_zh,'空杜斯努仓');
+ assert.equal(geo.find(b=>b.code==='777').name_zh,branch.name_zh);
+ assert.equal(branch.name_km,'ឃ្លាំងឃុំទួលស្នួល');
+ for(const name of [branch.name_zh,branch.name_km]){
+  assert.ok(api.matches(branch,name));
+  assert.ok(api.profileResults(profiles,index,name).some(m=>'../'+m.url===branch.avatar));
+ }
+});
