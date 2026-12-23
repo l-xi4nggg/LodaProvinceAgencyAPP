@@ -88,7 +88,12 @@ const topicLabel=item=>item.policyTopics?item.policyTopics.map(t).join(' / '):t(
 let active=params.get('fb')==='sets'&&['posters',null].includes(params.get('view'));
 let filter=sizes.includes(params.get('layout'))?params.get('layout'):'all';
 let lang=languages.includes(params.get('fbLang'))?params.get('fbLang'):filter==='5'?'zh':'km';
-let service=services.includes(params.get('fbService'))?params.get('fbService'):'all';
+const inLanguage=i=>lang==='all'||i.artworkLang===lang;
+// Check the catalog, so typing in search never hides the selected service.
+const visibleServices=()=>services.filter(k=>
+ !['live','ecommerce'].includes(k)||items.some(i=>i.business===k&&inLanguage(i))
+);
+let service=visibleServices().includes(params.get('fbService'))?params.get('fbService'):'all';
 const initialTopics=service==='policy'?policyTopics:topics;
 let topic=initialTopics.includes(params.get('fbTopic'))?params.get('fbTopic'):'all';
 let q='',lastLanguage,currentPost,mode;
@@ -170,7 +175,7 @@ function renderPage(){
   return row;
  }
  const langs=options(languages,'languages',lang,k=>{lang=k;topic='all';if(service!=='policy')service='all'});
- const business=options(services,'services',service,k=>{service=k;topic='all'});
+ const business=options(visibleServices(),'services',service,k=>{service=k;topic='all'});
  const srch=node('div','fb-search');srch.innerHTML=icon('search');
  const query=node('input');query.type='search';query.placeholder=t('search');query.setAttribute('aria-label',t('search'));query.value=q;
  query.oninput=()=>{q=query.value;showResults()};srch.append(query);
@@ -198,7 +203,7 @@ function showResults(){
   }
  };
  count('languages',found,(i,k)=>i.artworkLang===k);
- const inLang=found.filter(i=>lang==='all'||lang===i.artworkLang);
+ const inLang=found.filter(inLanguage);
  count('services',inLang,(i,k)=>i.business===k);
  const valid=inLang.filter(i=>service==='all'||i.business===service);
  if(service==='policy')count('policies',valid,hasTopic);

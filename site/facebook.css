@@ -235,6 +235,8 @@ html[lang] body.fb-active .fb-bar{display:grid;grid-template-columns:auto minmax
  .fb-options.services button{grid-column:span 3}
  .fb-options.services [data-services=ecommerce]{grid-column:span 5}
  .fb-options.services [data-services=policy]{grid-column:span 4}
+ .fb-options.services:not(:has(> :nth-child(7))){display:flex}
+ .fb-options.services:not(:has(> :nth-child(7))) button{flex:1 1 30%}
  .fb-options.policies{grid-row:4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
  #fb .fb-bar .policies + .fb-segment{grid-row:5}
  .fb-options button{font-size:13px;padding:5px 9px;gap:4px;white-space:nowrap;flex:none}
