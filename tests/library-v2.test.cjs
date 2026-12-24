@@ -11,6 +11,20 @@ const raw=JSON.parse(read('data.js').slice('const catalog='.length,-1));
 const array=name=>JSON.parse(read(name).split(/=\s*(?=\[)/,2)[1].slice(0,-1));
 const sets=array('facebook-data.js'),captions=array('captions.js');
 
+test('V2 uses the agency pin for tab and touch icons and keeps the horizontal header logo',()=>{
+  const html=read('v2/index.html');
+  const base=new URL(html.match(/<base href="([^"]+)"/)[1],'https://example.org/LodaProvinceAgencyAPP/v2/');
+  const icons=[...html.matchAll(/<link rel="(icon|apple-touch-icon)"[^>]*href="([^"]+)"/g)]
+    .map(([,rel,href])=>[rel,new URL(href,base).pathname]);
+  assert.deepEqual(icons,[
+    ['icon','/LodaProvinceAgencyAPP/agency-pin-180.png'],
+    ['icon','/LodaProvinceAgencyAPP/agency-pin.svg'],
+    ['apple-touch-icon','/LodaProvinceAgencyAPP/agency-pin-180.png']
+  ]);
+  for(const [,url] of icons) assert.ok(fs.existsSync(path.join(site,path.basename(url))));
+  assert.match(html,/<button class="wordmark"[^>]*><img[^>]*src="Loda\.png"/);
+});
+
 test('V2 introduction respects direct links, returning accounts and browser-local dismissal',()=>{
   const source=read('v2/app.js');
   const methods=source.slice(source.indexOf('const welcomeKey='),source.indexOf('function welcome()'));
