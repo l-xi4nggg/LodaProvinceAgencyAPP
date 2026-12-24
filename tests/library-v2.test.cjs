@@ -57,6 +57,24 @@ test('V2 introduction explains optional sign-in and keeps both actions in three 
   }
   for(const lang of ['km','zh','en'])assert.match(locale.t('欢迎同步',null,lang),/Google/);
 });
+test('Card dates match the filter day across midnight in Cambodia, in every language',()=>{
+  const source=read('v2/app.js');
+  const locale=vm.runInNewContext(read('v2/languages.js')+'\nLodaLocale',
+    {URL,location:{href:'http://localhost/'},document:{documentElement:{}}});
+  const day=source.match(/a\.day=new Date\(Guest\.day\(a\.time\).*?;/)[0];
+  const markup=source.match(/<time class="asset-date".*?<\/time>/)[0];
+  assert.match(source,/!f\.date\|\|a\.day===f\.date/);
+  for(const lang of ['km','zh','en']){
+    const t=k=>locale.t(k,null,lang);
+    const render=vm.runInNewContext(read('v2/icons.js')+'\n(a)=>{'+day+'return `'+markup+'`}',{Guest,t});
+    for(const [utc,expected] of [['16:59:59','2026-12-23'],['17:00:00','2026-12-24']]){
+      const html=render({time:Date.parse('2026-12-23T'+utc+'Z')});
+      assert.ok(html.includes('datetime="'+expected+'"'));
+      assert.ok(html.includes('aria-label="'+t('上线日期')+' '+expected+'"'));
+      assert.ok(html.endsWith('</svg>'+expected+'</time>'));
+    }
+  }
+});
 function libraryOrder(ui){
   const source=read('v2/app.js');
   return vm.runInNewContext(source.match(/const byDate=.*;/)[0]+'\n'+

@@ -339,6 +339,7 @@ function card(a){
   </div>
   <div class="caption"><button class="subject" data-do="${multi?'select':'open'}">
     <strong title="${safe(coverTitle)}">${safe(coverTitle)}</strong>
+    <time class="asset-date" datetime="${a.day}" title="${t('上线日期')}" aria-label="${t('上线日期')} ${a.day}">${icon('calendar',13)}${a.day}</time>
     <span class="meta">${localized(a.type)?langFlag(a):''}${safe(shortID(a))}${(pair(a)||a.type==='set')&&page!=='history'?'':`<em>·</em>${record}`}</span>
    </button>
    ${multi?'':`<button class="quick${complete(a)?' ready':''}" aria-label="${tip} ${shortID(a)}" title="${tip}" data-do="${main}">${icon(main==='clip'?'duplicate':'download',18)}</button>`}
