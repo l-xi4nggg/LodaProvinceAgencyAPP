@@ -1,6 +1,27 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Optional, separate from the user's private synced library. One rotating
+    // document per Cambodian calendar day. Admin reporting uses server IAM.
+    match /agencyDaily/{slot} {
+      function day() { return int((request.time.toMillis() + 25200000) / 86400000); }
+      function ownSlot() {
+        return request.auth != null
+          && request.auth.token.firebase.sign_in_provider == 'google.com'
+          && slot == request.auth.uid + '-' + string(day() % 30);
+      }
+      function validCount(previous) {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['day', 'downloads', 'at'])
+          && d.day is int && d.day == day() && d.at == request.time
+          && d.downloads is int && d.downloads >= 0 && d.downloads <= 10000
+          && (d.downloads == previous || d.downloads == previous + 1);
+      }
+      allow get: if ownSlot();
+      allow create: if ownSlot() && validCount(0);
+      allow update: if ownSlot() && validCount(resource.data.day == day() ? resource.data.downloads : 0);
+      allow list, delete: if false;
+    }
     match /users/{uid}/state/{part} {
       function owner() {
         return request.auth != null

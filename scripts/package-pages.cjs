@@ -32,6 +32,8 @@ function packagePages(site,output){
   if(fs.existsSync(path.join(output,'v2/index.html'))){
     const generated=require('./library-index.cjs').build(site,catalog);
     fs.writeFileSync(path.join(output,'v2/files.js'),generated);
+    const items=require('./stats-catalog.cjs')(site,catalog);
+    fs.writeFileSync(path.join(output,'v2/public-items.json'),JSON.stringify(items));
     // Keep the entry switch and the V2 catalog, file index and client in the same release.
     if(/^[0-9a-f]{40}$/.test(process.env.GITHUB_SHA||'')){
       const stamp='?v='+process.env.GITHUB_SHA;

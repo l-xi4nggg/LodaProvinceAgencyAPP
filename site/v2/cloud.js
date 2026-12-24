@@ -20,7 +20,12 @@ const LibraryCloud=(()=>{
     const auth=authSdk.getAuth(app),fire=store.getFirestore(app);
     const provider=new authSdk.GoogleAuthProvider();
     provider.setCustomParameters({prompt:'select_account'});
+    let usage;
+    if(location.origin==='https://l-xi4nggg.github.io'&&location.pathname.startsWith('/LodaProvinceAgencyAPP/')){
+      try{usage=LibraryUsage.recorder(store,fire,()=>auth.currentUser?.uid,localStorage)}catch{}
+    }
     return {
+      usage,
       watch:fn=>authSdk.onAuthStateChanged(auth,fn),
       current:()=>auth.currentUser?.uid,
       login:lang=>{auth.languageCode=lang==='zh'?'zh-CN':lang;return authSdk.signInWithPopup(auth,provider)},
@@ -175,6 +180,7 @@ const LibraryCloud=(()=>{
         persist(){if(active(s))cache(uid,state.snapshot())}};
       const d=state.view();
       if(!d.first)guest.visit(d,Date.now());
+      sdk.usage?.mark(uid);
       swap({name:user.displayName||'Google',photo:user.photoURL},d);
       sync();
     }
@@ -194,6 +200,7 @@ const LibraryCloud=(()=>{
     }
     function resume(force=false){
       if(!current)return;
+      if(active(current))sdk.usage?.mark(current.uid);
       if(force&&failures&&retryAt-Date.now()<=900000)retryAt=0;
       if(force||Date.now()-lastSync>120000)queue(100);
     }
@@ -203,6 +210,8 @@ const LibraryCloud=(()=>{
       if(current)detach();
     }
     return {prepare,login:lang=>sdk.login(lang),logout,save,merge,resume,
+      get usage(){return active(current)?sdk.usage:null},
+      countDownload(){if(active(current))sdk.usage?.mark(current.uid,1)},
       pending:()=>!!current?.state.pending,restore:()=>returning()?prepare():Promise.resolve()};
   }
   return {open,enabled,returning,reconcile,connection};

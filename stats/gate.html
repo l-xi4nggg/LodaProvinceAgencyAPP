@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LODA · 管理员验证</title><style>
+body{margin:0;background:#f3f7f6;color:#162f36;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif;display:grid;min-height:100dvh;place-items:center}
+main{width:min(390px,80vw);background:white;padding:clamp(18px,5vw,42px);border-radius:22px;border:1px solid #dce8e4;box-shadow:0 18px 50px #16453a09}
+b{color:#00816a;letter-spacing:.12em}h1{font-size:25px;margin:15px 0}p{color:#566e71}strong{font-size:24px;color:#006951;letter-spacing:.12em;background:#e9f7f2;border-radius:12px;display:block;padding:16px;text-align:center}
+small,summary{font-size:13px;color:#4a6467}summary{cursor:pointer}code{display:block;margin:8px 0;overflow-wrap:anywhere}
+</style></head><body><main><b>LODA &nbsp; / &nbsp; 统计后台</b><h1>仅管理员可查看</h1>
+<p>这是本地预览。请由项目管理员核对本浏览器的配对码，批准后将自动打开报表。</p><strong>@code</strong>
+<p id="note" role="status">等待管理员批准 · 配对码 10 分钟有效</p>
+<details><summary>本机管理员如何授权</summary><small>在 V2 项目目录中运行以下命令，只批准本人正在使用的浏览器。</small><code>node scripts/preview-stats.cjs --allow @code</code></details></main>
+<script>
+async function check(){
+ try{
+  const r=await fetch('/pair',{method:'POST',headers:{'X-Stats':'local'}});
+  if(r.status===204)return location.reload();
+  if(r.status===403){document.getElementById('note').textContent='配对已失效，请刷新后重新申请。';return}
+ }catch{}
+ setTimeout(check,1600)
+}check();
+</script></body></html>

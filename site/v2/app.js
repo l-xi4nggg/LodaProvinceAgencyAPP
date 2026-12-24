@@ -508,10 +508,12 @@ function welcome(){
   button('learn','使用指南','guide')+button('close','开始使用','right','primary'));
 }
 function account(){
+ const usage=profile&&cloud?.usage;
  const actions=profile?`<div class="account-actions">${button('sync','立即同步','refresh') }
    ${button('ask-merge','合并本机记录','','secondary',hasGuestData()?'':'disabled')}</div>`:
    cloud?`<div class="sign-in">${button('connect','使用 Google 登录','','primary')}<p>${t('登录说明')}</p></div>`:'';
  dialog('regular','我的空间',userCard()+actions+
+ (usage?`<label class="switchline"><span>${t('参与活跃统计')}</span><input id="share-activity" type="checkbox" ${usage.enabled()?'checked':''}></label><p class="hint">${t('活跃统计说明')}</p>`:'')+
  `${['heart','history','posted','branch','guide'].map(p=>`<button class="menu-row" data-go="${p}">${icon(p)}${t(views[p])}${icon('right',16)}</button>`).join('')}
  <button class="menu-row" data-do="welcome">${icon('info')}${t('V2 功能介绍')}${icon('right',16)}</button>
  <button class="menu-row" data-do="learn">${icon('guide')}${t('使用指南')}${icon('right',16)}</button>
@@ -733,17 +735,26 @@ async function share(a){
   else{await navigator.clipboard.writeText(url.href);notify(t('链接已复制'))}
  }catch(e){if(e.name!=='AbortError')prompt(t('分享'),url.href)}
 }
+function reportDownload(mode,count,items,owner){
+ // A disabled reporting service must not change the outcome of a transfer.
+ try{
+  window.trackAssetDownload?.(mode,count);
+  LibraryUsage.report(items,metric);
+ }catch{}
+ if(profile&&owner===epoch)cloud?.countDownload();
+}
 function record(entries,confirmed=false){
  Guest.record(db,entries,confirmed);save();
 }
 async function single(a,index,refresh=true){
  if(transfer)return false;
+ const owner=epoch;
  const controller=new AbortController();transfer=controller;
  const item={a,index,...a.files[index]};
  try{
   await Transfers.one(item,controller.signal);
   if(transfer!==controller)return false;
-  record([item]);window.trackAssetDownload?.('single',1);
+  record([item]);reportDownload('single',1,[item],owner);
   render();if(refresh)refreshDetail();notify(t('已发起下载'));return true;
  }catch(e){if(e.name!=='AbortError')notify(t('下载失败，请重试'));return false}
  finally{if(transfer===controller)transfer=null}
@@ -790,10 +801,10 @@ async function startTransfer(setOnly=false){
  const list=setOnly?entriesOf([get(detail.id)]).filter(x=>el.querySelector('[data-one="'+x.index+'"]:enabled')):bulk.entries;
  if(!list.length||transfer)return;
  const controller=new AbortController();transfer=controller;
- const original=detail;let count=0;
+ const original=detail,owner=epoch,delivered=[];let count=0;
  dialog('regular','准备下载','<div class="progress"><div>'+t('本次下载')+' <span id="count">0 / '+list.length+'</span></div><progress max="'+list.length+'" value="0"></progress></div>',button('close','取消'));
  try{
-   await Transfers.run(list,controller.signal,(items,confirmed)=>{if(transfer!==controller)return;record(items,confirmed);count+=items.length},n=>{
+   await Transfers.run(list,controller.signal,(items,confirmed)=>{if(transfer!==controller)return;record(items,confirmed);count+=items.length;delivered.push(...items)},n=>{
     if(transfer!==controller)return;el.querySelector('progress').value=n;$('#count').textContent=n+' / '+list.length;
    });
    if(transfer!==controller)return;
@@ -808,7 +819,7 @@ async function startTransfer(setOnly=false){
    else close();
    notify(t(e.name==='AbortError'?'已取消':'下载失败，请重试')+' · '+count+'/'+list.length);
  }finally{
-   if(count)window.trackAssetDownload?.(setOnly?'set':'batch',count);
+   if(count)reportDownload(setOnly?'set':'batch',count,delivered,owner);
    render();
  }
 }
@@ -1102,6 +1113,11 @@ document.addEventListener('click',async e=>{
 });
 el.addEventListener('cancel',e=>{e.preventDefault();close()});
 document.addEventListener('change',e=>{if(e.target.id==='day'){draft.date=e.target.value;draft.period='';filterDialog()}});
+document.addEventListener('change',e=>{
+ if(e.target.id==='share-activity'&&!cloud?.usage?.choose(e.target.checked)){
+   e.target.checked=!!cloud?.usage?.enabled();notify(t('未能保存设置'));
+ }
+});
 document.addEventListener('change',e=>{if(e.target.id==='skip'){bulk.skip=e.target.checked;batchDialog()}});
 function refineSearch(){
  // Search starts globally from a category. Keep any explicit filters applied
