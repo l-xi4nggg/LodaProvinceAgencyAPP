@@ -4,6 +4,10 @@ The media library and agency directory support Khmer, English and Simplified Chi
 
 ## Current status
 
+The [V2 library](https://l-xi4nggg.github.io/LodaProvinceAgencyAPP/?version=v2) is the default. Guests can browse and download without signing in. [Google sync](firebase/README.md) is optional. The V1 link in the library opens [the previous version](https://l-xi4nggg.github.io/LodaProvinceAgencyAPP/?version=v1). Choose V2 in its heading to return. Shared media still uses its original backend.
+
+To roll back the default, set `defaultVersion` in `site/version.js` to `v1`, adjust the default-route assertion in `tests/library-v2.test.cjs`, run the project checks and publish the entry change. Keep the current catalog, both clients and user records. The Pages build generates `v2/files.js` from the active files.
+
 The [public website](https://l-xi4nggg.github.io/LodaProvinceAgencyAPP/) uses the puloda126@gmail.com Apps Script deployment (version 1, 2026-12-13). Web uploads are stored in the LodaProvinceAgencyAPP gallery owned by puloda126. Pending uploads use the separate private LODA-private-upload-staging folder. The two original Drive files retained their IDs. Static assets under site/media remain on GitHub Pages.
 
 The deployment runs as the owner with access set to Anyone. Keep galleryFolder and stagingFolder in Script Properties. Admin access requires the two private settings below. Never store their values in this repository.

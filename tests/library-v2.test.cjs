@@ -1,0 +1,132 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const site=path.resolve(__dirname,'../site');
+const read=name=>fs.readFileSync(path.join(site,name),'utf8').trim();
+const Guest=require('../site/v2/guest.js'),Catalog=require('../site/v2/catalog.js');
+const Transfers=require('../site/v2/transfers.js'),Index=require('../scripts/library-index.cjs');
+const C=require('../site/collections.js'),B=require('../site/branch-data.js'),zh=require('../site/content-zh.js');
+const raw=JSON.parse(read('data.js').slice('const catalog='.length,-1));
+const array=name=>JSON.parse(read(name).split(/=\s*(?=\[)/,2)[1].slice(0,-1));
+const sets=array('facebook-data.js'),captions=array('captions.js');
+
+function sessionUI(){
+  const source=read('v2/app.js');
+  const part=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
+  const ui={page:'poster',localized:p=>p==='poster',tab:'all',sort:'old',
+    multi:false,selected:new Set(),search:{value:'LODA'},render(){},top(){}};
+  vm.runInNewContext([
+    part('const filters=','let tab='),'filter=filters();',
+    part('function clear(','function navigate('),
+    part('function refineSearch(','search.addEventListener(\'input\',refineSearch)')
+  ].join('\n'),ui);
+  return ui;
+}
+test('Changing accounts keeps the public catalog and drops personal filters and selections',()=>{
+  const ui=sessionUI();
+  Object.assign(ui.filter,{business:'本土',topic:'套餐',state:'done',fav:'yes',posted:'yes',inbox:'recent'});
+  ui.multi=true;ui.selected.add('S63');ui.tab='left';
+  ui.clear(true);
+  assert.deepEqual([ui.filter.language,ui.filter.business,ui.filter.topic,ui.sort],['km','本土','套餐','old']);
+  for(const key of ['state','fav','posted','inbox'])assert.equal(ui.filter[key],'');
+  assert.equal(ui.multi,false);assert.equal(ui.selected.size,0);assert.equal(ui.tab,'all');
+});
+test('Search starts across languages and retains explicit library filters when refining a query',()=>{
+  const ui=sessionUI();
+  ui.filter.business='本土';ui.refineSearch();
+  assert.equal(ui.page,'latest');assert.equal(ui.filter.language,'');assert.equal(ui.filter.business,'');
+  Object.assign(ui.filter,{type:'poster',business:'本土',language:'km'});
+  for(const page of ['latest','grid']){
+    ui.page=page;
+    for(const value of ['LODA 本土','','S63']){
+      ui.search.value=value;ui.refineSearch();
+      assert.deepEqual([ui.filter.type,ui.filter.business,ui.filter.language],['poster','本土','km']);
+    }
+  }
+});
+function bundle(){
+  const meta=JSON.parse(Index.build(site,raw).trim().slice('const libraryFiles='.length,-1));
+  return Catalog.build(raw,sets,captions,meta,C,B,zh);
+}
+test('V2 is the default, with explicit V1 fallback, legacy views and deep links intact',()=>{
+  for(const f of fs.readdirSync(path.join(site,'v2')).filter(f=>f.endsWith('.js')))new vm.Script(read('v2/'+f),{filename:f});
+  const route=query=>{
+    let target;
+    vm.runInNewContext(read('version.js'),{URL,location:{href:'https://example.org/agency/'+query,replace:x=>{target=x}}});
+    return target;
+  };
+  for(const q of ['?version=v1','?version=v1&view=posters&group=L','?version=unknown','?version=v2&view=shared','?version=v2&view=directory','?view=shared','?view=admin','?view=directory'])assert.equal(route(q),undefined);
+  for(const q of ['','?view=videos&group=L&lang=km','?view=posters&fb=sets&fbLang=zh','?asset=S63#photo'])assert.equal(route(q),'https://example.org/agency/v2/'+q);
+  assert.match(read('index.html'),/id="openV2"[^>]*href="\?version=v2"/);
+  const q='?version=v2&view=posters&group=L&type=rates&lang=km#photo';
+  assert.equal(route(q),'https://example.org/agency/v2/'+q);
+});
+test('V2 index covers each active file once, preserves Facebook order, excludes collages and retired entries',()=>{
+  const rows=bundle(),active=raw.media.filter(x=>!x.deleted);
+  const files=rows.flatMap(a=>a.files);
+  assert.equal(rows.length,active.length+sets.length+captions.length);
+  assert.equal(new Set(rows.map(x=>x.id)).size,rows.length);
+  assert.equal(files.length,active.length+sets.reduce((n,s)=>n+s.images.length,0)+captions.length);
+  const byId=new Map(rows.map(a=>[a.id,a]));
+  for(const s of sets){
+    const a=byId.get(s.id);
+    assert.deepEqual(a.files.map(x=>x.src.split('?')[0]),s.images.map(x=>x.url));
+    assert.equal(a.copy,s.copy);
+  }
+  for(const c of captions)assert.equal(byId.get(c.code).files[0].hash,Index.hash(c.text));
+  for(const a of rows){
+    assert.ok(a.title&&a.km&&a.en&&a.group&&a.time,a.id);
+    if(['guide','video'].includes(a.type))assert.ok(a.duration>0,a.id);
+    for(const f of a.files){
+      assert.ok(f.key&&f.name&&f.bytes>0&&/^[a-f0-9]{32}$/.test(f.hash),a.id);
+      if(f.src)assert.ok(f.w>0&&f.h>0&&fs.existsSync(path.join(site,f.src.split('?')[0])),a.id);
+    }
+  }
+  assert.equal(byId.get('V85').type,'guide');
+  for(const group of C.sections('Content Poster').filter(k=>!['all','zh'].includes(k))){
+    const v1=C.select(active,'Content Poster',group,'').map(x=>x.code).sort();
+    const v2=rows.filter(a=>a.type==='poster'&&a.lang!=='zh'&&a.groups.includes(Catalog.services[group])).map(x=>x.code).sort();
+    assert.equal(v1.length,v2.length,group);
+    assert.ok(v1.every((v,i)=>v===v2[i]),group);
+  }
+});
+test('A first visit covers seven Cambodian calendar days. Reload and revisit never clear the inbox',()=>{
+  const db=Guest.initial(),now=Date.parse('2026-12-23T17:01:00Z');
+  Guest.visit(db,now);
+  assert.equal(new Date(db.baseline).toISOString(),'2026-12-17T17:00:00.000Z');
+  db.seen.a='1';Guest.visit(db,now+100,true);assert.equal(db.since,db.baseline);
+  Guest.visit(db,now+86400000);assert.equal(db.since,now+100);
+  assert.equal(db.seen.a,'1');assert.deepEqual(db.downloads,{});
+});
+test('Partial downloads survive sorting and retitling. Changed files only need downloading once',()=>{
+  const db=Guest.initial(),a={id:'x',lang:'km',type:'set',files:['a','b','c','d'].map(key=>({key,hash:key}))};
+  Guest.record(db,[0,1,2].map(index=>({index,a})));
+  assert.equal(db.downloads[Guest.fileKey(a,0)].confirmed,false);
+  assert.equal(Guest.saved(db,{...a,lang:'zh'},0),false);
+  a.files.reverse();a.title='Edited';a.group='Moved';
+  const missing=()=>a.files.filter((f,i)=>!Guest.saved(db,a,i)).map(f=>f.key);
+  assert.deepEqual(missing(),['d']);assert.equal(Guest.updated(db,a),false);
+  a.files[1].hash='changed';
+  assert.equal(Guest.updated(db,a),true);assert.deepEqual(missing(),['d','c']);
+  Guest.record(db,[{index:1,a}],true);
+  assert.equal(Guest.updated(db,a),false);assert.deepEqual(missing(),['d']);
+  Guest.undo(db,a,1);assert.equal(Guest.updated(db,a),true);
+});
+test('Only approved same-type language pairs can switch or resume',()=>{
+  const a={type:'video',duration:20,lang:'km'},b={...a,lang:'zh'},p={type:'poster',lang:'zh'};
+  const table=new Map([['k',a],['z',b],['p',p]]);
+  Catalog.linkEditions(table,[['k','p']]);assert.equal(a.family,undefined);
+  Catalog.linkEditions(table,[['k','z']]);assert.equal(b.family,'k');assert.equal(b.timeline,undefined);
+  delete a.family;delete b.family;
+  Catalog.linkEditions(table,[['k','z',true]]);assert.equal(b.timeline,'k');
+});
+test('Large batches split into bounded archives. Invalid and cancelled files are never recorded',async()=>{
+  const part={bytes:25*1024*1024};
+  assert.deepEqual(Transfers.parts([part,part,part,part,part]).map(a=>a.length),[2,2,1]);
+  const controller=new AbortController();
+  await assert.rejects(Transfers.one({text:'test',bytes:8},controller.signal),/Incomplete/);
+  controller.abort();
+  await assert.rejects(Transfers.one({text:'test',bytes:4},controller.signal),{name:'AbortError'});
+  assert.equal(Catalog.normalize('  S ០១ '),'s01');
+});

@@ -1,0 +1,107 @@
+/* V2 uses the library's existing manual, dialog and flowchart components. */
+.manual-tools button,.guide-pager button{touch-action:manipulation}
+.manual-tools .guide-print{border-color:var(--line)}
+.guide-main{min-width:0}
+.chapter-nav{max-height:calc(100dvh - 110px);overflow:auto;scrollbar-width:thin;gap:2px}
+.chapter-nav h3{font-size:13px;color:var(--deep);font-weight:650;margin:12px 9px 5px}
+.chapter-nav h3:first-child{margin-top:4px}
+.chapter-nav button{min-height:39px;padding:5px 8px;line-height:1.55}
+.chapter-nav b{min-width:31px;height:25px;font-size:12px}
+.chapter-heading h1{font-size:21px;display:flex;align-items:center;gap:12px;line-height:1.6;outline:0}
+.chapter-heading h1 span{font:650 15px/32px 'Segoe UI',sans-serif;min-width:40px;text-align:center;background:#00755b;color:#fff;border-radius:9px}
+.chapter-heading .practice-link{padding:7px 12px;background:var(--pale);border-radius:10px;min-height:38px}
+.manual-chapter>progress{display:block;margin:0;height:4px;border-radius:8px;background:var(--line)}
+.manual-chapter>progress::-webkit-progress-bar{background:var(--line)}
+.manual-chapter>progress::-webkit-progress-value{background:var(--teal)}
+.shot-stage{display:grid;place-items:center;align-self:stretch;min-width:0;border-radius:14px;padding:18px;
+ background:radial-gradient(#277e641d .9px,transparent 1px) 0 0/14px 14px,linear-gradient(130deg,#e6f6ef,#eff6f5)}
+.guide-image{width:100%;max-width:clamp(205px,28dvh,316px);position:relative;isolation:isolate;
+ box-shadow:0 6px 20px #113e3324,0 0 0 3px #ffffffb3;border-color:#c7dcd4}
+.guide-image span{display:flex;align-items:center;gap:5px;justify-content:center;padding:7px;font-size:13px;font-weight:600;background:#114b41;color:white}
+.guide-picture{aspect-ratio:390/844}
+.guide-notes aside{display:flex;gap:9px;line-height:1.7;color:#285a50;border-radius:12px;background:var(--pale);padding:13px 15px}
+.guide-notes aside svg{margin-top:3px}
+.guide-notes p{font-size:16px;line-height:1.75;overflow-wrap:anywhere}
+.guide-slide{scroll-margin-top:70px}
+.next-screen{justify-self:start;color:var(--deep);font-weight:600;min-height:40px;border-bottom:1px solid var(--line)}
+.guide-main:has(.next-screen) .guide-pager{position:static}
+.guide-notes b{background:#d9351e;margin-top:3px}
+.guide-pager{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:10px 0;border-top:1px solid var(--line);margin-top:8px}
+.guide-pager>span{font-size:14px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.screen-shot .whole-screen[aria-pressed=true]{width:max(100%,570px)}
+.screen-shot .whole-screen[aria-pressed=true] .guide-picture{max-width:none}
+.screen-shot .dlg-foot span{font-size:13px;color:var(--muted)}
+.screen-shot .dlg-body{overflow:auto;touch-action:pan-y pan-x pinch-zoom}
+.screen-shot .dlg-head h2{line-height:1.6}
+@media screen and (min-width:768px){
+ .manual-layout{grid-template-columns:clamp(210px,22vw,250px) minmax(0,1fr);gap:20px}
+ .guide-slide{grid-template-columns:minmax(0,.95fr) minmax(0,1fr);gap:26px;padding:18px 0}
+ .guide-slide:first-of-type{border-top:0}
+ dialog.screen-shot{width:min(600px,95vw)}
+ .screen-shot .whole-screen[aria-pressed=true]{width:100%}
+}
+@media screen and (min-width:768px) and (max-width:980px){
+ .manual-layout{gap:12px}
+ .manual-chapter{padding-inline:14px}
+ .guide-slide{gap:14px;grid-template-columns:48% minmax(0,1fr)}
+ .shot-stage{padding:11px}
+ .chapter-heading h1{font-size:17px}
+ .guide-notes aside{padding:10px;font-size:13px}
+}
+@media screen and (max-width:767px){
+ .learning #lesson{padding:70px 13px 0}
+ .manual-tools{margin-bottom:10px}
+ .manual-tools .guide-print,.manual-tools>div button{font-size:13px}
+ .jump-step{background:#10644f}
+ .jump-step select:focus{outline:0}
+ .jump-step select:focus-visible{outline:2px solid #82f4cf;outline-offset:-4px;border-radius:8px}
+ .jump-step select{width:0;text-overflow:ellipsis;outline-offset:1px}
+ .manual-chapter{padding:0 13px}
+ .manual-chapter>progress{height:3px;border-radius:0}
+ .shot-stage{width:100%;padding:10px;align-self:center}
+ .guide-image{max-width:clamp(174px,22dvh,253px)}
+ .guide-image span{padding:5px;font-size:12px}
+ .guide-notes aside{padding:10px;font-size:13px}
+ html:lang(km) .guide-notes aside{font-size:14px}
+ .guide-notes p{font-size:14px}
+ .guide-slide{gap:13px}
+ .guide-pager{margin-top:0;padding:9px 0 calc(9px + env(safe-area-inset-bottom))}
+ .guide-pager>span{display:none}
+ .guide-pager>button{min-height:44px}
+ .guide-pager .practice-link{padding-inline:4px}
+ .guide-pager>button:not(.practice-link){min-width:26%}
+ .screen-shot .dlg-foot{gap:8px}
+}
+@media screen and (max-width:365px){
+ .guide-pager .practice-link svg,.guide-pager .secondary svg,.manual-tools .guide-print svg{display:none}
+ .manual-tools>div button,.manual-tools .guide-print,.guide-pager button{font-size:12px;padding-inline:6px}
+}
+@media screen{
+ [data-theme=dark] :is(.chapter-nav,.manual-chapter,.manual-tools>div,.guide-image,.screen-shot .dlg-body){background:var(--panel);border-color:var(--line)}
+ [data-theme=dark] :is(.chapter-nav button,.guide-notes p,.manual-tools button,.lesson-top h1,.lesson-top p,.lesson-end>span,.guide-notes aside,.guide-note){color:var(--ink)}
+ [data-theme=dark] :is(.chapter-nav button[aria-current],.chapter-nav button:hover,.manual-tools button[aria-pressed=true],.shot-stage,.guide-note){background:var(--pale)}
+ [data-theme=dark] .chapter-nav b{background:#24423b;color:var(--ink)}
+ [data-theme=dark] .chapter-nav [aria-current] b,[data-theme=dark] .fork{background:#087c63}
+ [data-theme=dark] .guide-slide{border-color:var(--line)}
+ [data-theme=dark] .guide-image{box-shadow:0 4px 16px #0003}
+}
+@media print{
+ body.learning #lesson {max-width:none;padding:0;color:#103a30;--ink:#103a30;--deep:#00755b;--pale:#e5f6f0}
+ .learning #overlay,.guide-image span,.next-screen{display:none!important}
+ .print-step{break-inside:avoid}
+ .print-step+.print-step{break-before:page}
+ .print-step header{display:flex;justify-content:space-between;font-size:12pt;font-weight:600;color:#00735c;border-bottom:2px solid;margin-bottom:4mm;padding:2mm 0}
+ .print-step h1{font-size:19pt;line-height:1.5;margin-bottom:5mm}
+ .print-step .sheets{display:flex;gap:5mm}
+ .print-step .guide-slide{border:0;gap:5mm;display:flex;flex:1;flex-direction:column;align-items:start;min-width:0;padding:0}
+ .print-step .shot-stage{padding:0;background:none;align-self:center;width:100%;max-width:78mm}
+ .print-step .guide-image{max-width:none;box-shadow:none}
+ .print-step [data-size="1"] .guide-slide{flex-direction:row;align-items:center;gap:8mm}
+ .print-step [data-size="1"] .shot-stage{flex:none;width:91mm}
+ .print-step [data-size="3"] .shot-stage{max-width:55mm}
+ .print-step .guide-notes{gap:3mm}
+ .print-step .guide-notes p,html:lang(km) .print-step .guide-notes p{font-size:11pt;line-height:1.65}
+ .print-step .guide-notes aside{font-size:10pt;line-height:1.6;padding:3mm}
+ .print-step .guide-notes b{width:20px;height:20px;font-size:12px}
+ .print-step [data-size="3"] .guide-notes aside svg{display:none}
+}

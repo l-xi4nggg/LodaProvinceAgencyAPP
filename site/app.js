@@ -499,6 +499,12 @@ function render(){
  $('freight').textContent=t('freight');
  $('branchSearch').textContent=t('branchSearch');
  const shared=view==='shared',captions=category===mediaViews.captions;
+ const next=new URL(location.href);
+ if(shared||['shared','directory','admin'].includes(next.searchParams.get('view')))next.search='';
+ next.searchParams.set('version','v2');
+ next.searchParams.set('lang',UI.lang);
+ next.searchParams.set('theme',UI.theme);
+ $('openV2').href=next.href;
  document.title=UI.lang==='zh'?'LODA · 外省代理':'LODA · Province Agency';
  for(const key of ['library','community'])$(key).setAttribute('aria-pressed',String(view===(key==='community'?'shared':key)));
  $('heading').textContent=shared?t('communityTitle'):captions?captionLabels[UI.lang].heading:t('libraryTitle');

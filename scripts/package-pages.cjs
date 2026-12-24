@@ -29,6 +29,20 @@ function packagePages(site,output){
     const file=path.relative(site,source).split(path.sep).join('/');
     return file!=='data.js'&&!removed.has(file);
   }});
+  if(fs.existsSync(path.join(output,'v2/index.html'))){
+    const generated=require('./library-index.cjs').build(site,catalog);
+    fs.writeFileSync(path.join(output,'v2/files.js'),generated);
+    // Keep the entry switch and the V2 catalog, file index and client in the same release.
+    if(/^[0-9a-f]{40}$/.test(process.env.GITHUB_SHA||'')){
+      const stamp='?v='+process.env.GITHUB_SHA;
+      for(const page of ['index.html','v2/index.html']){
+        const filename=path.join(output,page);
+        const html=fs.readFileSync(filename,'utf8');
+        const assets=page==='index.html'?/src="version\.js(?=")/g:/(?:src|href)="[\w./-]+\.(?:js|css)(?=")/g;
+        fs.writeFileSync(filename,html.replace(assets,match=>match+stamp));
+      }
+    }
+  }
   fs.writeFileSync(path.join(output,'data.js'),sizedCatalog(output,catalog));
 }
 
