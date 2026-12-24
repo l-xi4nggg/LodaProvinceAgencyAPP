@@ -11,6 +11,38 @@ const raw=JSON.parse(read('data.js').slice('const catalog='.length,-1));
 const array=name=>JSON.parse(read(name).split(/=\s*(?=\[)/,2)[1].slice(0,-1));
 const sets=array('facebook-data.js'),captions=array('captions.js');
 
+test('V2 introduction respects direct links, returning accounts and browser-local dismissal',()=>{
+  const source=read('v2/app.js');
+  const methods=source.slice(source.indexOf('const welcomeKey='),source.indexOf('function welcome()'));
+  const store=()=>{
+    const map=new Map();
+    return {getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+  };
+  for(const localStorage of [store(),{getItem:()=>null,setItem(){throw Error('storage full')}}]){
+    const {shouldWelcome,dismissWelcome}=vm.runInNewContext(methods+'\n({shouldWelcome,dismissWelcome})',
+      {localStorage,sessionStorage:store()});
+    const auto=query=>shouldWelcome(new URLSearchParams(query),false);
+    assert.ok(auto('lang=km&theme=light'));assert.ok(auto('view=all'));
+    assert.equal(shouldWelcome(new URLSearchParams(),true),false);
+    for(const q of ['asset=S63','guide=1','view=posters','view=videos','group=L','q=COD','fb=sets','welcome=1&asset=S63']){
+      assert.equal(auto(q),false,q);
+    }
+    dismissWelcome();
+    assert.equal(auto('lang=en'),false);
+    assert.equal(auto('welcome=1&lang=zh'),true);
+  }
+});
+test('V2 introduction explains optional sign-in and keeps both actions in three languages',()=>{
+  const locale=vm.runInNewContext(read('v2/languages.js')+'\nLodaLocale',
+    {URL,location:{href:'http://localhost/'},document:{documentElement:{}}});
+  assert.match(read('v2/app.js'),/<h2 id="dialogTitle" lang="en">LODA Province Agency App V2<\/h2>/);
+  for(const k of ['欢迎使用','欢迎游客','查找素材','欢迎搜索','欢迎下载','欢迎发布','为什么需要登录？','欢迎同步','V2 功能介绍','使用指南','开始使用']){
+    assert.match(locale.t(k,null,'km'),/[\u1780-\u17ff]/);
+    assert.match(locale.t(k,null,'en'),/[A-Za-z]/);
+    assert.match(locale.t(k,null,'zh'),/[\u4e00-\u9fff]/);
+  }
+  for(const lang of ['km','zh','en'])assert.match(locale.t('欢迎同步',null,lang),/Google/);
+});
 function sessionUI(){
   const source=read('v2/app.js');
   const part=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));

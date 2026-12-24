@@ -103,3 +103,41 @@ html[data-theme=dark]{color-scheme:dark;--ink:#e3f3ed;--muted:#aac2be;--line:#31
  #hero .story .mix button{font-size:11px}
  .section-row .total{display:none}
 }
+
+/* V2 introduction. Keep language and action controls reachable on short screens. */
+dialog.welcome{width:min(500px,94vw);max-height:92dvh}
+.welcome .dlg-head{padding:14px 22px;border:0}
+.welcome-languages{display:flex;gap:3px;padding:3px;border-radius:12px;background:var(--bg)}
+.welcome-languages button{min-height:34px;padding:4px 10px;border-radius:9px;font-size:13px;gap:6px}
+.welcome-languages .country{width:19px;height:auto}
+.welcome-languages [aria-pressed=true]{background:var(--panel,white);box-shadow:0 1px 4px #123b3520;color:var(--deep);font-weight:600}
+.welcome .dlg-body{padding-top:0}
+.welcome-banner{background:var(--pale) url(collection.svg) no-repeat right center / 36% auto;border-radius:16px;padding:19px 34% 19px 17px}
+.welcome-banner>span{display:block;margin-bottom:4px;color:var(--deep);font-size:14px;line-height:1.55}
+.welcome-banner h2{font-size:21px;line-height:1.35;color:var(--deep);text-wrap:balance}
+.welcome p{font-size:14px;line-height:1.55;color:color-mix(in srgb,var(--ink) 74%,var(--muted))}
+.welcome-banner p{margin-top:6px}
+.welcome-tips{list-style:none;padding:0;margin:20px 0;display:grid;gap:15px}
+.welcome-tips li{display:flex;align-items:flex-start;gap:12px}
+.welcome-tips li>span{display:grid;place-items:center;border-radius:12px;background:var(--pale);color:var(--deep);width:38px;height:38px;flex:none}
+.welcome h3{font-size:15px;margin:0 0 3px;line-height:1.4}
+.welcome-sync{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.welcome-sync h3{display:flex;align-items:center;gap:7px;color:var(--deep);margin:0 0 6px}
+.welcome .dlg-foot button{flex:1;min-height:46px}
+.welcome .dlg-foot .primary{flex:1.2;flex-direction:row-reverse}
+html:lang(km) .welcome p{line-height:1.72}
+@media(max-width:767px){
+ dialog.welcome{width:100%;max-height:96dvh}
+ .welcome .dlg-head{padding:12px 16px}
+ .welcome-languages button{padding:3px 9px;min-height:36px}
+ .welcome-banner{padding:15px 34% 15px 14px}
+ .welcome-banner h2{font-size:18px}
+ .welcome-tips{gap:11px;margin:16px 0}
+ .welcome-tips li{gap:10px}
+ .welcome-sync{padding:12px}
+}
+@media(max-width:370px){
+ .welcome-languages button{padding-inline:6px;gap:4px}
+ .welcome-languages .country{width:16px}
+ .welcome .dlg-head{gap:4px;padding-inline:10px}
+}

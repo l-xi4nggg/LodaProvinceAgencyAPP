@@ -41,6 +41,7 @@ async function capture(browser) {
   async function go(query=''){
     await page.goto(origin+'/?version=v2&theme=light&lang=km'+query);
     await page.waitForSelector('#fallback[hidden]',{state:'attached'});
+    if(await page.locator('#overlay.welcome[open]').count())await tap('#overlay .primary');
     await page.evaluate(()=>document.fonts.ready);
   }
   async function shot(name,...selectors){

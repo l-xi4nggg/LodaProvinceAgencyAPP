@@ -251,7 +251,7 @@ function mediaURL(){
  put('art',!fb&&(localized(page)?filter.language||'all':filter.language));
  put('business',!group&&filter.business);put('topic',!sub&&filter.topic);
  put('paired',filter.paired);put('lang',locale.lang);put('theme',theme);
- put('tab',tab!=='all'&&tab);q.delete('q');put('asset',detail?.id);put('image',detail?.index?detail.index+1:'');
+ put('tab',tab!=='all'&&tab);q.delete('q');q.delete('welcome');put('asset',detail?.id);put('image',detail?.index?detail.index+1:'');
  return url;
 }
 function syncMedia(){
@@ -428,18 +428,58 @@ function stopVideo(){
  if(v&&v.currentTime>0&&detail){db.played[detail.id]=v.ended?'end':v.currentTime;save()}
 }
 function close(){
+ if(mode==='welcome')dismissWelcome();
  const wasGuide=detail&&get(detail.id)?.type==='guide';stopVideo();moveToast();if(wasGuide)render();
  if(transfer){transfer.abort();transfer=null}
  if(el.open)el.close();
  mode='';detail=null;syncMedia();el.innerHTML='';document.body.classList.remove('locked');
 }
 function dialog(type,title,body,footer=''){
+ showPanel(type,`<h2 id="dialogTitle">${t(title)}</h2>`,body,footer);
+}
+function showPanel(type,head,body,footer){
  moveToast();
  mode=type;el.className=type;
- el.innerHTML=`<div class="dlg-head"><h2 id="dialogTitle">${t(title)}</h2><button class="round" data-do="close" aria-label="${t('关闭')}">${icon('close')}</button></div>
+ el.innerHTML=`<div class="dlg-head">${head}<button class="round" data-do="close" aria-label="${t('关闭')}">${icon('close')}</button></div>
  <div class="dlg-body">${body}</div>${footer?`<div class="dlg-foot">${footer}</div>`:''}`;
  if(!el.open)el.showModal();
  document.body.classList.add('locked');el.scrollTop=0;
+}
+// This introduction belongs to the browser, never to a guest or Firebase record.
+const welcomeKey='loda.agency.v2.welcome';
+function shouldWelcome(q,returning){
+ if(!['','all','latest'].includes(q.get('view')||'')||
+   ['asset','guide','q','group','type','fb','tab','sort','topic','business','art','layout','paired'].some(k=>q.has(k)))return false;
+ if(q.get('welcome')==='1')return true;
+ if(returning)return false;
+ try{if(localStorage.getItem(welcomeKey)==='1')return false}catch{}
+ try{if(sessionStorage.getItem(welcomeKey)==='1')return false}catch{}
+ return true;
+}
+function dismissWelcome(){
+ try{localStorage.setItem(welcomeKey,'1')}catch{
+   try{sessionStorage.setItem(welcomeKey,'1')}catch{}
+ }
+}
+function welcome(){
+ const languages=Object.entries(locale.languages).map(([code,label])=>
+   `<button data-lang="${code}" lang="${code}" aria-pressed="${code===locale.lang}">${flag(code)}${label}</button>`
+ ).join('');
+ const tips=[['search','查找素材','欢迎搜索'],['download','批量下载','欢迎下载'],['posted','标记已发布','欢迎发布']];
+ const tools=`<div class="welcome-languages" role="group" aria-label="${t('切换语言')}">${languages}</div>`;
+ showPanel('welcome',tools,`
+  <div class="welcome-banner">
+   <span>${t('欢迎使用')}</span>
+   <h2 id="dialogTitle" lang="en">LODA Province Agency App V2</h2>
+   <p>${t('欢迎游客')}</p>
+  </div>
+  <ul class="welcome-tips">${tips.map(([name,label,copy])=>`
+    <li><span>${icon(name,20)}</span><div><h3>${t(label)}</h3><p>${t(copy)}</p></div></li>`).join('')}
+  </ul>
+  <section class="welcome-sync">
+   <h3>${icon('refresh',17)}${t('为什么需要登录？')}</h3><p>${t('欢迎同步')}</p>
+  </section>`,
+  button('learn','使用指南','guide')+button('close','开始使用','right','primary'));
 }
 function account(){
  const actions=profile?`<div class="account-actions">${button('sync','立即同步','refresh') }
@@ -447,6 +487,7 @@ function account(){
    cloud?`<div class="sign-in">${button('connect','使用 Google 登录','','primary')}<p>${t('登录说明')}</p></div>`:'';
  dialog('regular','我的空间',userCard()+actions+
  `${['heart','history','posted','branch','guide'].map(p=>`<button class="menu-row" data-go="${p}">${icon(p)}${t(views[p])}${icon('right',16)}</button>`).join('')}
+ <button class="menu-row" data-do="welcome">${icon('info')}${t('V2 功能介绍')}${icon('right',16)}</button>
  <button class="menu-row" data-do="learn">${icon('guide')}${t('使用指南')}${icon('right',16)}</button>
  <div class="hint">${t(profile?'账号说明':'设备说明')}<br>${t('标记提示')}</div>`,
  profile?button('logout','退出登录')+button('close','继续浏览','','primary'):
@@ -783,7 +824,9 @@ function changeLanguage(code){
  languageMenu(false);locale.set(code,!profile);metric('library_language');
  if(profile){keepLanguage=false;db.language=code;save()}
  header();render();if(!lesson.hidden)drawLesson();
-
+ if(mode==='welcome'){
+   welcome();el.querySelector('[data-lang][aria-pressed=true]').focus({preventScroll:true});return;
+ }
  langToggle.focus({preventScroll:true});
 }
 document.addEventListener('click',e=>{if(!e.target.closest('#language'))languageMenu(false)});
@@ -975,6 +1018,7 @@ document.addEventListener('click',async e=>{
    return;
  }
  switch(d.do){
+  case 'welcome':welcome();break;
   case 'news':news();break;
   case 'account':account();break;
   case 'connect':await connect();break;
@@ -1106,6 +1150,7 @@ const chosen=get(params.get('asset'));
 const showLinked=()=>preview(chosen,Math.min(chosen.files.length-1,Math.max(0,parseInt(params.get('image'),10)-1||0)));
 if(chosen&&!restoring)showLinked();
 else if(params.get('guide')==='1')showLesson(true);
+else if(shouldWelcome(params,restoring))welcome();
 $('#fallback').hidden=true;
 if(LibraryCloud.enabled(location.hostname)){
  cloud=LibraryCloud.open({guard:LibraryState.schema(assets,Guest.fileKey),guest:Guest,
