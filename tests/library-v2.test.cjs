@@ -57,11 +57,15 @@ test('V2 introduction explains optional sign-in and keeps both actions in three 
   }
   for(const lang of ['km','zh','en'])assert.match(locale.t('欢迎同步',null,lang),/Google/);
 });
-test('Latest prioritizes artwork per Cambodian day and All prioritizes it across days only in default browsing',()=>{
+function libraryOrder(ui){
   const source=read('v2/app.js');
+  return vm.runInNewContext(source.match(/const byDate=.*;/)[0]+'\n'+
+    source.slice(source.indexOf('const collator='),source.indexOf('function more()'))+
+    '\n({order,resultSections,sectionTitle})',ui);
+}
+test('Latest and All put every poster and set before videos only in default browsing',()=>{
   const ui={page:'latest',sort:'new',search:{value:''}};
-  const compare=vm.runInNewContext(source.slice(source.indexOf('const collator='),source.indexOf('function more()'))+
-    '\n'+source.match(/const grouped=.*;/)[0]+'\norder',ui);
+  const {order:compare}=libraryOrder(ui);
   const rows=[
     ['V2','video','2026-12-24T11:00:00Z'],
     ['V1','video','2026-12-24T11:00:00Z'],
@@ -71,7 +75,7 @@ test('Latest prioritizes artwork per Cambodian day and All prioritizes it across
     ['P0','poster','2026-12-23T16:59:00Z']
   ].map(([id,type,iso])=>({id,type,time:Date.parse(iso),age:Guest.day(Date.parse(iso))*-1}));
   const ids=()=>rows.slice().sort(compare).map(x=>x.id);
-  assert.deepEqual(ids(),['P2','P1','F1','V2','V1','P0']);
+  assert.deepEqual(ids(),['P2','P1','F1','P0','V2','V1']);
   ui.sort='code';assert.deepEqual(ids(),['F1','P0','P1','P2','V1','V2']);
   ui.sort='old';assert.equal(ids()[0],'P0');
   ui.sort='new';ui.page='grid';
@@ -81,6 +85,50 @@ test('Latest prioritizes artwork per Cambodian day and All prioritizes it across
   ui.sort='new';ui.search.value='LODA';assert.equal(ids()[0],'V2');
   ui.search.value='';ui.page='heart';assert.equal(ids()[0],'V2');
   ui.page='latest';ui.search.value='COD';assert.equal(ids()[0],'V2');
+});
+test('Latest keeps same-date artwork and video ranges separate for display and selection',()=>{
+  const locale=vm.runInNewContext(read('v2/languages.js')+'\nLodaLocale',
+    {URL,location:{href:'http://localhost/'},document:{documentElement:{}}});
+  const ui={page:'latest',sort:'new',search:{value:''},Guest,week:3,kinds:{video:'视频'},
+    t:key=>locale.t(key,null,'zh')};
+  const {order,resultSections,sectionTitle}=libraryOrder(ui);
+  const rows=[['video',0],['set',1],['copy',1],['poster',0],['set',4],['poster',2],['video',1]]
+    .map(([type,age],id)=>({id,type,age,time:(6-age)*86400000})).sort(order);
+  const blocks=resultSections(rows);
+  assert.deepEqual(Array.from(blocks.values(),list=>Array.from(list,a=>a.id)),[[3],[1],[5],[4],[0],[2,6]]);
+  assert.deepEqual(Array.from(blocks.values(),sectionTitle),
+    ['今天 · 图片','昨天 · 图片','本周 · 图片','更早 · 图片','今天 · 视频','昨天 · 其他素材']);
+  for(const key of ['图片','其他素材']){
+    assert.match(locale.t(key,null,'km'),/[\u1780-\u17ff]/);
+    assert.match(locale.t(key,null,'en'),/[A-Za-z]/);
+  }
+  ui.sort='old';assert.equal(resultSections(rows).get('all'),rows);
+  ui.sort='new';ui.search.value='COD';assert.equal(resultSections(rows).get('all'),rows);
+  ui.search.value='';ui.page='grid';assert.equal(resultSections(rows).get('all'),rows);
+});
+test('Loading more appends across multiple Latest sections without replacing previous cards',()=>{
+  const rows=Array.from({length:76},(_,id)=>({id,type:id<39?'poster':'video',age:id===38?1:0}));
+  const blocks=[];
+  const box={
+    replaceChildren(){blocks.length=0},
+    insertAdjacentHTML(where,html){blocks.push({key:html.match(/data-range="([^"]+)"/)[1],ids:[]})},
+    lastElementChild:{insertAdjacentHTML(where,html){blocks.at(-1).ids.push(...JSON.parse('['+html.slice(0,-1)+']'))}}
+  };
+  const ui={page:'latest',sort:'new',search:{value:''},kinds:{video:'视频'},visible:rows,limit:36,
+    $:sel=>sel==='#results'?box:{},multi:false,button:()=>'',icon:()=>'',t:k=>k,card:a=>a.id+','};
+  const source=read('v2/app.js');
+  const render=vm.runInNewContext(source.match(/const byDate=.*;/)[0]+'\n'+
+    source.slice(source.indexOf('const collator='),source.indexOf('let lastFilter;'))+
+    '\nsections=resultSections(visible);({results,extend})',ui);
+  render.results();
+  const first=blocks[0];
+  assert.equal(first.ids.length,36);
+  render.extend();
+  assert.equal(blocks[0],first);
+  assert.deepEqual(blocks.map(b=>b.ids.length),[38,1,33]);
+  render.extend();
+  assert.deepEqual(blocks.flatMap(b=>b.ids),rows.map(a=>a.id));
+  assert.equal(new Set(blocks.map(b=>b.key)).size,3);
 });
 function sessionUI(){
   const source=read('v2/app.js');

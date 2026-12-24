@@ -349,6 +349,7 @@ function card(a){
 const collator=new Intl.Collator('en',{numeric:true});
 const isArtwork=a=>a.type==='poster'||a.type==='set';
 const imageOrder=a=>a.type==='poster'?0:a.type==='set'?1:2;
+const artworkFirst=()=>sort==='new'&&(page==='latest'||page==='grid')&&!search.value.trim();
 function order(a,b){
  if(page==='guide'&&sort==='new')return Number(b.id==='V85')-Number(a.id==='V85')||b.time-a.time;
  if(page==='branch'&&sort==='new'&&(a.id===db.pin||b.id===db.pin))return Number(b.id===db.pin)-Number(a.id===db.pin);
@@ -358,12 +359,30 @@ function order(a,b){
  if(sort==='old')return a.time-b.time;
  if(sort==='km'||sort==='zh')return Number(b.lang===sort)-Number(a.lang===sort)||b.time-a.time;
  if(page==='history')return latestDownload(b)-latestDownload(a);
- // All puts the entire artwork collection first. Latest keeps its date sections.
- const artworkFirst=page==='grid'&&sort==='new'&&!search.value.trim();
- if(artworkFirst&&isArtwork(a)!==isArtwork(b))return isArtwork(a)?-1:1;
- if((artworkFirst||grouped())&&a.age===b.age)return imageOrder(a)-imageOrder(b)||b.time-a.time;
+ if(artworkFirst()){
+   if(isArtwork(a)!==isArtwork(b))return isArtwork(a)?-1:1;
+   if(a.age===b.age)return imageOrder(a)-imageOrder(b)||b.time-a.time;
+ }
  return b.time-a.time;
 }
+// A date may occur twice in Latest. Keep each section's count and selection separate.
+const sectionKey=a=>(isArtwork(a)?'art-':'other-')+byDate(a);
+function resultSections(items){
+ if(page!=='latest'||!artworkFirst())return new Map([['all',items]]);
+ const sections=new Map();
+ for(const a of items){
+   const key=sectionKey(a);
+   if(!sections.has(key))sections.set(key,[]);
+   sections.get(key).push(a);
+ }
+ return sections;
+}
+function sectionTitle(list){
+ const first=list[0];
+ const label=isArtwork(first)?'图片':list.every(a=>a.type===first.type)?kinds[first.type]:'其他素材';
+ return t(byDate(first))+' · '+t(label);
+}
+let sections=new Map();
 function more(){
  const slot=$('#more');
  slot.hidden=limit>=visible.length;
@@ -371,28 +390,28 @@ function more(){
 }
 function extend(){
  if(limit>=visible.length)return;
- const items=visible.slice(limit,limit+36);limit+=36;
- if(grouped()&&byDate(items.at(-1))!==byDate(visible[limit-37]))return results();
- $('#results .cards:last-child').insertAdjacentHTML('beforeend',items.map(card).join(''));
- more();
+ const start=limit;limit+=36;
+ results(start);
 }
-const grouped=()=>page==='latest'&&sort==='new'&&!search.value.trim();
-function results(){
+function results(start=0){
  more();
  const box=$('#results');
  if(!visible.length){
    const empty=page==='heart'?t('还没有收藏，点击图片上的爱心即可保存。'):page==='posted'?t('在素材详情里可标记已发布。'):t('试试其他关键词或调整筛选条件。');
    box.innerHTML=`<div class="empty">${icon('search',34)}<h2>${t('没有符合条件的素材')}</h2><p>${empty}</p><button class="secondary" data-do="empty">${page==='heart'||page==='posted'?t('浏览素材'):t('重置筛选')}</button></div>`;return;
  }
- const blocks=grouped()?[...new Set(visible.map(byDate))].map(k=>[k,visible.filter(a=>byDate(a)===k)]):[['all',visible]];
- let left=limit;
- box.innerHTML=blocks.map(([k,list],idx)=>{
-   if(left<=0)return '';
-   const shown=list.slice(0,left);left-=shown.length;
-   return `<div class="section-row"><h2>${k==='all'?t('共 {n} 份素材',list.length):t(k)}</h2>
+ // Append only the new slice, even when it crosses a date or artwork boundary.
+ if(!start)box.replaceChildren();
+ let offset=0;
+ for(const [k,list] of sections){
+   if(offset>=limit)break;
+   const from=Math.max(0,start-offset),end=Math.min(list.length,limit-offset);
+   if(from===0)box.insertAdjacentHTML('beforeend',`<div class="section-row"><h2>${k==='all'?t('共 {n} 份素材',list.length):sectionTitle(list)}</h2>
    ${k!=='all'?`<span class="total">${t('{n} 份',list.length)}</span>`:''}
-   ${!idx?$('#controls .actions').outerHTML:''}<button data-range="${k}">${multi?icon('select',15)+(list.every(a=>selected.has(a.id))?t('取消全选'):t('全选')):icon('select',16)+t('选择')}</button></div><div class="cards">${shown.map(card).join('')}</div>`
- }).join('');
+   ${!offset?$('#controls .actions').outerHTML:''}<button data-range="${k}">${multi?icon('select',15)+(list.every(a=>selected.has(a.id))?t('取消全选'):t('全选')):icon('select',16)+t('选择')}</button></div><div class="cards"></div>`);
+   if(from<end)box.lastElementChild.insertAdjacentHTML('beforeend',list.slice(from,end).map(card).join(''));
+   offset+=list.length;
+ }
 }
 let lastFilter;
 function render(){
@@ -402,6 +421,7 @@ function render(){
  lastFilter=signature;
  side();hero();titleBar();
  const base=source().filter(a=>matches(a));visible=base.filter(a=>inTab(a,tab)).sort(order);
+ sections=resultSections(visible);
  controls(base);results();showMulti();syncMedia();
 }
 function showMulti(){
@@ -1015,7 +1035,7 @@ document.addEventListener('click',async e=>{
    if(d.key==='business')draft.topic='';
    reconcile(draft);filterDialog();return
  }
- if(d.range){multiSelect(visible.filter(a=>d.range==='all'||byDate(a)===d.range).map(a=>a.id));return}
+ if(d.range){multiSelect(sections.get(d.range).map(a=>a.id));return}
  if(d.step){step(Number(d.step));return}
  if(d.image!=null){preview(get(detail.id),Number(d.image));return}
  const a=get(b.closest('[data-id]')?.dataset.id||detail?.id);
