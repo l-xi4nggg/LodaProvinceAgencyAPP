@@ -1,4 +1,6 @@
-@font-face{font-family:Bayon;src:url(../fonts/Bayon-Regular.ttf)}
+@font-face{font-family:Bayon;src:url(../fonts/Bayon-Regular.ttf);font-display:swap}
+/* Danh Hong, Khmer OS Battambang (2007), unmodified. See fonts/KhmerOS-Battambang-LGPL-2.1.txt. */
+@font-face{font-family:"Khmer OS Battambang";src:url(../fonts/KhmerOS_battambang.ttf) format("truetype");font-weight:400;font-display:swap;unicode-range:U+1780-17FF,U+19E0-19FF}
 :root{--ink:#182929;--muted:#718181;--line:#e3e9e7;--bg:#f6f8f8;--teal:#008568;--deep:#00775d;--pale:#e5f6f0;--head:72px;--side:218px;--pad:36px;--bottom:0px;font-family:"Inter","Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans SC",Arial,Bayon,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
 body,h1,h2,h3,p,button,input,dialog,hr{padding:0;margin:0}
@@ -359,13 +361,15 @@ progress::-webkit-progress-value{background:var(--teal)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* Interface language and demo controls */
-html:lang(km){font-family:"Segoe UI",Arial,Bayon,"Microsoft YaHei UI",sans-serif;font-synthesis:none}
+html:lang(km){font-family:"Khmer OS Battambang","Segoe UI",Arial,"Microsoft YaHei UI",sans-serif;font-synthesis:none}
+html:lang(km) :is(h1,h2,h3,.wordmark strong):not([lang="en"]){font-family:"Segoe UI",Arial,Bayon,sans-serif}
+html:lang(km) :is(.subject,.welcome p,.filter-group,.status-tabs,.chip,.menu-row,.guide-slide){font-weight:400}
 html:lang(km) :is(button,h1,h2,h3,.wordmark strong,.overline,.nav-cap,.eyebrow,.flag,.meta,.subject strong){letter-spacing:normal;text-transform:none}
 html:lang(km) :is(button,h1,h2,h3,.story h1,.hint,.toast,.copy-preview p,.muted,.associated p,.reader,.description h2,.notice p,.flag){line-height:1.65}
 html:lang(km) :is(.reader,.associated p,.copy-preview p){line-height:1.88}
 html:lang(km) :is(.overline,.nav-cap){font-size:13px}
 html:lang(km) .side-item{font-size:15px;gap:10px;padding-inline:11px}
-html:lang(km) .flag{font-family:Bayon,sans-serif;font-size:13px;font-weight:400;padding:2px 8px}
+html:lang(km) .flag{font-family:inherit;font-size:13px;font-weight:400;padding:2px 8px}
 html:lang(km) .side-foot button{gap:4px;padding-inline:2px}
 html:lang(km) .story{padding-block:17px}
 html:lang(km) .story h1{margin:0 0 5px}

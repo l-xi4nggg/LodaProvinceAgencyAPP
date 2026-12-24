@@ -455,7 +455,6 @@ function stopVideo(){
  if(v&&v.currentTime>0&&detail){db.played[detail.id]=v.ended?'end':v.currentTime;save()}
 }
 function close(){
- if(mode==='welcome')dismissWelcome();
  const wasGuide=detail&&get(detail.id)?.type==='guide';stopVideo();moveToast();if(wasGuide)render();
  if(transfer){transfer.abort();transfer=null}
  if(el.open)el.close();
@@ -474,18 +473,18 @@ function showPanel(type,head,body,footer){
 }
 // This introduction belongs to the browser, never to a guest or Firebase record.
 const welcomeKey='loda.agency.v2.welcome';
-function shouldWelcome(q,returning){
+function shouldWelcome(q){
  if(!['','all','latest'].includes(q.get('view')||'')||
    ['asset','guide','q','group','type','fb','tab','sort','topic','business','art','layout','paired'].some(k=>q.has(k)))return false;
  if(q.get('welcome')==='1')return true;
- if(returning)return false;
- try{if(localStorage.getItem(welcomeKey)==='1')return false}catch{}
- try{if(sessionStorage.getItem(welcomeKey)==='1')return false}catch{}
+ try{if(localStorage.getItem(welcomeKey)===String(today))return false}catch{}
+ try{if(sessionStorage.getItem(welcomeKey)===String(today))return false}catch{}
  return true;
 }
-function dismissWelcome(){
- try{localStorage.setItem(welcomeKey,'1')}catch{
-   try{sessionStorage.setItem(welcomeKey,'1')}catch{}
+function rememberWelcome(){
+ // Record the Cambodian day on display, even if the tab closes before dismissal.
+ try{localStorage.setItem(welcomeKey,String(today))}catch{
+   try{sessionStorage.setItem(welcomeKey,String(today))}catch{}
  }
 }
 function welcome(){
@@ -574,7 +573,7 @@ function switchAccount(person,data){
  if(person&&!manual){
   // A returning session should keep a deep link's category and position.
   const priorView=detail;
-  close();
+  if(mode!=='welcome')close();
   if(priorView)resumeDetail=priorView;
  }else{close();clear(true);search.value='';bulk=null;draft=null}
  if(person){
@@ -592,6 +591,7 @@ function switchAccount(person,data){
  if(!lesson.hidden)drawLesson();
  if(!person){notify(t('已恢复游客模式'));return}
  if(!manual){
+  if(mode==='welcome')welcome();
   if(resumeDetail)preview(get(resumeDetail.id),resumeDetail.index);
   return;
  }
@@ -1177,7 +1177,7 @@ const chosen=get(params.get('asset'));
 const showLinked=()=>preview(chosen,Math.min(chosen.files.length-1,Math.max(0,parseInt(params.get('image'),10)-1||0)));
 if(chosen&&!restoring)showLinked();
 else if(params.get('guide')==='1')showLesson(true);
-else if(shouldWelcome(params,restoring))welcome();
+else if(shouldWelcome(params)){welcome();rememberWelcome()}
 $('#fallback').hidden=true;
 if(LibraryCloud.enabled(location.hostname)){
  cloud=LibraryCloud.open({guard:LibraryState.schema(assets,Guest.fileKey),guest:Guest,

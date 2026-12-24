@@ -57,12 +57,13 @@ test('Opening Google sign-in with a restored session offers guest merge, silent 
   const switchAccount=script.slice(script.indexOf('function switchAccount('),script.indexOf('async function signOut('));
   const noop=()=>{};
   for(const [popup,connect,records,expected] of [[true,false,true,'prompt'],[false,true,true,'prompt'],
-    [false,false,true,'silent'],[false,true,false,'account']]){
+    [false,false,true,'silent'],[false,true,false,'account'],[false,false,true,'welcome']]){
     let result='silent';
     const ui={loginRequested:popup,epoch:0,guestPref:null,detail:null,search:{value:''},lesson:{hidden:true},
       locale:{lang:'km',valid:()=>false},theme:'light',params:new URLSearchParams(),
       el:{querySelector:s=>connect&&s==='[data-do="google"]'?{}:null},
-      close:noop,clear:noop,arrivals:noop,header:noop,render:noop,metric:noop,
+      mode:expected==='welcome'?'welcome':'',welcome:()=>{result='welcome'},
+      close:()=>{ui.mode=''},clear:noop,arrivals:noop,header:noop,render:noop,metric:noop,
       hasGuestData:()=>records,askMerge:()=>{result='prompt'},account:()=>{result='account'}};
     vm.runInNewContext(switchAccount+'\nswitchAccount({name:"Test"},{});',ui);
     assert.equal(result,expected);

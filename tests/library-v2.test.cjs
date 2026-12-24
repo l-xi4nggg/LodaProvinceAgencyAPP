@@ -25,7 +25,7 @@ test('V2 uses the agency pin for tab and touch icons and keeps the horizontal he
   assert.match(html,/<button class="wordmark"[^>]*><img[^>]*src="Loda\.png"/);
 });
 
-test('V2 introduction respects direct links, returning accounts and browser-local dismissal',()=>{
+test('The daily V2 introduction follows Cambodia midnight, skips deep links and survives immediate reload',()=>{
   const source=read('v2/app.js');
   const methods=source.slice(source.indexOf('const welcomeKey='),source.indexOf('function welcome()'));
   const store=()=>{
@@ -33,17 +33,23 @@ test('V2 introduction respects direct links, returning accounts and browser-loca
     return {getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
   };
   for(const localStorage of [store(),{getItem:()=>null,setItem(){throw Error('storage full')}}]){
-    const {shouldWelcome,dismissWelcome}=vm.runInNewContext(methods+'\n({shouldWelcome,dismissWelcome})',
-      {localStorage,sessionStorage:store()});
-    const auto=query=>shouldWelcome(new URLSearchParams(query),false);
+    const ui={localStorage,sessionStorage:store(),today:Guest.day(Date.parse('2026-12-24T16:59:59Z'))};
+    const {shouldWelcome,rememberWelcome}=vm.runInNewContext(methods+'\n({shouldWelcome,rememberWelcome})',ui);
+    const auto=query=>shouldWelcome(new URLSearchParams(query));
+    ui.sessionStorage.setItem('loda.agency.v2.welcome','1');
     assert.ok(auto('lang=km&theme=light'));assert.ok(auto('view=all'));
-    assert.equal(shouldWelcome(new URLSearchParams(),true),false);
     for(const q of ['asset=S63','guide=1','view=posters','view=videos','group=L','q=COD','fb=sets','welcome=1&asset=S63']){
       assert.equal(auto(q),false,q);
     }
-    dismissWelcome();
+    rememberWelcome();
     assert.equal(auto('lang=en'),false);
+    assert.equal(auto('view=latest'),false);
     assert.equal(auto('welcome=1&lang=zh'),true);
+    ui.today=Guest.day(Date.parse('2026-12-24T17:00:00Z'));
+    assert.equal(auto('view=videos'),false);
+    assert.equal(auto('lang=zh'),true);
+    rememberWelcome();
+    assert.equal(auto(''),false);
   }
 });
 test('V2 introduction explains optional sign-in and keeps both actions in three languages',()=>{
