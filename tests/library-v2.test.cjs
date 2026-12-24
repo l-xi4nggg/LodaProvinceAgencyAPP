@@ -57,7 +57,7 @@ test('V2 introduction explains optional sign-in and keeps both actions in three 
   }
   for(const lang of ['km','zh','en'])assert.match(locale.t('欢迎同步',null,lang),/Google/);
 });
-test('Latest puts posters and photo sets first per Cambodian day, without changing other views or sort options',()=>{
+test('Latest prioritizes artwork per Cambodian day and All prioritizes it across days only in default browsing',()=>{
   const source=read('v2/app.js');
   const ui={page:'latest',sort:'new',search:{value:''}};
   const compare=vm.runInNewContext(source.slice(source.indexOf('const collator='),source.indexOf('function more()'))+
@@ -74,7 +74,12 @@ test('Latest puts posters and photo sets first per Cambodian day, without changi
   assert.deepEqual(ids(),['P2','P1','F1','V2','V1','P0']);
   ui.sort='code';assert.deepEqual(ids(),['F1','P0','P1','P2','V1','V2']);
   ui.sort='old';assert.equal(ids()[0],'P0');
-  ui.sort='new';ui.page='grid';assert.equal(ids()[0],'V2');
+  ui.sort='new';ui.page='grid';
+  assert.deepEqual(ids(),['P2','P1','F1','P0','V2','V1']);
+  ui.sort='code';assert.deepEqual(ids(),['F1','P0','P1','P2','V1','V2']);
+  ui.sort='old';assert.equal(ids()[0],'P0');
+  ui.sort='new';ui.search.value='LODA';assert.equal(ids()[0],'V2');
+  ui.search.value='';ui.page='heart';assert.equal(ids()[0],'V2');
   ui.page='latest';ui.search.value='COD';assert.equal(ids()[0],'V2');
 });
 function sessionUI(){

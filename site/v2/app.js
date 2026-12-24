@@ -347,6 +347,7 @@ function card(a){
  </article>`;
 }
 const collator=new Intl.Collator('en',{numeric:true});
+const isArtwork=a=>a.type==='poster'||a.type==='set';
 const imageOrder=a=>a.type==='poster'?0:a.type==='set'?1:2;
 function order(a,b){
  if(page==='guide'&&sort==='new')return Number(b.id==='V85')-Number(a.id==='V85')||b.time-a.time;
@@ -357,8 +358,10 @@ function order(a,b){
  if(sort==='old')return a.time-b.time;
  if(sort==='km'||sort==='zh')return Number(b.lang===sort)-Number(a.lang===sort)||b.time-a.time;
  if(page==='history')return latestDownload(b)-latestDownload(a);
- // Keep newer Cambodian calendar days first in Latest, even within a weekly section.
- if(grouped()&&a.age===b.age)return imageOrder(a)-imageOrder(b)||b.time-a.time;
+ // All puts the entire artwork collection first. Latest keeps its date sections.
+ const artworkFirst=page==='grid'&&sort==='new'&&!search.value.trim();
+ if(artworkFirst&&isArtwork(a)!==isArtwork(b))return isArtwork(a)?-1:1;
+ if((artworkFirst||grouped())&&a.age===b.age)return imageOrder(a)-imageOrder(b)||b.time-a.time;
  return b.time-a.time;
 }
 function more(){
