@@ -94,11 +94,12 @@ const LibraryState=(()=>{
     let cursor=cache.cursor||null;
     function materialize(){
       const d=guest.initial();
-      for(const [key,[,,v]] of rows){
+      for(const [key,[when,op,v]] of rows){
         if(v===null||!guard.known(key,v))continue;
         if(key==='visit'){[d.first,d.baseline,d.since,d.lastVisit]=v;continue}
         if(prefs.includes(key)){d[key]=v;continue}
         const i=key.indexOf(':'),k=key.slice(0,i),id=key.slice(i+1);
+        if(k==='favorite')(d.edits??={})[key]=[when,op];
         if(Array.isArray(d[k]))d[k].push(id);
         else d[k][id]=v;
       }
@@ -114,6 +115,20 @@ const LibraryState=(()=>{
         }else if(!local&&entry[1]===old[1]&&entry[0]===old[0])dirty.delete(k);
       }
     }
+    // Other tabs can edit favorites without moving this tab's Firestore cursor.
+    // Retain pending operations until the server has acknowledged them.
+    function refreshFavorites(stored){
+      if(!stored)return false;
+      const pending=new Set(stored.dirty);
+      let changed=false;
+      for(const [key,entry] of stored.rows){
+        if(!key.startsWith('favorite:')||!guard.known(key,entry[2])||!valid('favorite',entry[2]))continue;
+        if(!newer(entry,rows.get(key)))continue;
+        receive([[key,entry]],pending.has(key));
+        changed=true;
+      }
+      return changed;
+    }
     function capture(d,at=Date.now()){
       const next=flatten(d),id=operation();
       for(const key of new Set([...previous.keys(),...next.keys()])){
@@ -121,6 +136,10 @@ const LibraryState=(()=>{
         if(JSON.stringify(previous.get(key)??null)===JSON.stringify(v))continue;
         if(!guard.known(key,v)||!valid(key.split(':',1)[0],v))continue;
         const time=Math.max(at,(rows.get(key)?.[0]||0)+1);
+        if(key.startsWith('favorite:')){
+          d.edits??={};
+          if(v)d.edits[key]=[time,id];else delete d.edits[key];
+        }
         rows.set(key,[time,id,v]);dirty.add(key);
       }
       previous=next;
@@ -172,7 +191,7 @@ const LibraryState=(()=>{
         checkpoint();
       }
     }
-    return {capture,mergeGuest,view,snapshot,sync,get pending(){return dirty.size>0}};
+    return {capture,mergeGuest,refreshFavorites,view,snapshot,sync,get pending(){return dirty.size>0}};
   }
   function combine(server,entries){
     for(const [key,value] of entries)if(newer(value,server.get(key)))server.set(key,value);

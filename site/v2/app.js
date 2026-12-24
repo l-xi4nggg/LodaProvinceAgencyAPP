@@ -360,6 +360,10 @@ function order(a,b){
  if(sort==='old')return a.time-b.time;
  if(sort==='km'||sort==='zh')return Number(b.lang===sort)-Number(a.lang===sort)||b.time-a.time;
  if(page==='history')return latestDownload(b)-latestDownload(a);
+ if(page==='heart'){
+   const added=a=>db.edits?.['favorite:'+a.id]?.[0]||0;
+   return added(b)-added(a)||b.time-a.time;
+ }
  if(artworkFirst()){
    if(isArtwork(a)!==isArtwork(b))return isArtwork(a)?-1:1;
    if(a.age===b.age)return imageOrder(a)-imageOrder(b)||b.time-a.time;
@@ -444,6 +448,7 @@ function clear(keepCatalog=false){
 function navigate(p){
  if(p==='account'){account();return}
  close();page=p;clear();search.value='';render();top();
+ if(p==='heart'&&profile)cloud.refreshFavorites();
 }
 
 
@@ -530,7 +535,7 @@ function askMerge(){
 }
 async function connect(){
  if(!cloud||profile)return;
- dialog('regular','跨设备同步',`<p class="hint">${t('授权提示')}</p><div class="google-login">
+ dialog('regular','跨设备同步',`<p class="hint">${t('授权提示')}</p><p class="hint">${t('登录统计提示')}</p><div class="google-login">
  <button data-do="google" class="secondary" disabled>${t('登录准备中')}</button></div>`,button('close','继续以游客身份使用'));
  const b=el.querySelector('[data-do="google"]');
  try{
@@ -563,6 +568,14 @@ function updateAccount(data){
  db=data;recent=arrivals();
  if(changed){header();if(!lesson.hidden)drawLesson()}
  render();
+ if(mode==='detail'&&detail){
+   const like=el.querySelector('[data-do="like"]');
+   if(like){
+     const on=favorite(get(detail.id));
+     like.classList.toggle('active',on);
+     like.lastChild.textContent=t(on?'已收藏':'收藏');
+   }
+ }
  if(changed&&el.querySelector('[data-do="sync"]'))account();
  if(changed&&el.querySelector('[data-do="merge"]'))askMerge();
 }
@@ -1119,6 +1132,10 @@ document.addEventListener('change',e=>{
  }
 });
 document.addEventListener('change',e=>{if(e.target.id==='skip'){bulk.skip=e.target.checked;batchDialog()}});
+window.addEventListener('storage',e=>{
+ const toggle=el.querySelector('#share-activity');
+ if(toggle&&profile&&(!e.key||e.key.startsWith('loda.v2.activity.optin.')))toggle.checked=!!cloud.usage?.enabled();
+});
 function refineSearch(){
  // Search starts globally from a category. Keep any explicit filters applied
  // to the whole library or search results while the query is being refined.

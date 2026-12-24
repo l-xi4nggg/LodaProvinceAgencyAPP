@@ -93,6 +93,25 @@ test('Lite adapter scopes and bounds reads, uses both cursor values, and skips a
   assert.equal(writes.length,1);
   await assert.rejects(r.commit([[id,edits]],guard,()=>false));
 });
+test('Newer favorites and removals are visible from the local cache without refreshing or replacing other state',()=>{
+  const a=build(),b=build(),d=a.view(),other=b.view();
+  d.favorite=[set.id];d.published=[set.id];a.capture(d,tick);
+  other.favorite=[guide.id];b.capture(other,tick+1);
+  const orig=a.snapshot();
+  assert.ok(b.refreshFavorites(orig));
+  const merged=b.view();
+  assert.deepEqual(merged.favorite,[guide.id,set.id]);
+  assert.equal(merged.edits['favorite:'+set.id][0],tick);
+  assert.deepEqual(merged.published,[]);
+  assert.ok(b.pending);
+  merged.favorite=[guide.id];b.capture(merged,tick+2);
+  assert.ok(a.refreshFavorites(b.snapshot()));
+  assert.deepEqual(a.view().favorite,[guide.id]);
+  assert.deepEqual(a.view().published,[set.id]);
+  assert.equal(b.refreshFavorites(orig),false);
+  assert.equal(b.refreshFavorites(null),false);
+  assert.deepEqual(b.view().favorite,[guide.id]);
+});
 test('Concurrent tab cache writes preserve newer unacknowledged operations',()=>{
   const {Cloud}=harness();
   const fresh={rows:[['pin',[tick+1,'a'.repeat(16),null]]],dirty:['pin']};

@@ -1,5 +1,5 @@
 'use strict';
-// Public material codes go to GA. Account activity stays in a separate, opt-in store.
+// Public material codes go to GA. Signed-in activity stays in a separate store.
 const LibraryUsage=(()=>{
   function report(items,emit){
     const keys=new Set();
@@ -14,7 +14,11 @@ const LibraryUsage=(()=>{
     const viewed=new Set(),blocked=new Set();
     let queue=Promise.resolve();
     function allowed(uid){
-      try{return !!uid&&storage.getItem(choices(uid))==='yes'}catch{return false}
+      if(!uid)return false;
+      try{
+        const choice=storage.getItem(choices(uid));
+        return choice==null||choice==='yes';
+      }catch{return false}
     }
     function mark(uid,delta=0){
       if(!uid||uid!==current()||!allowed(uid))return;
@@ -37,8 +41,7 @@ const LibraryUsage=(()=>{
       const uid=current();
       if(!uid)return false;
       try{
-        if(yes)storage.setItem(choices(uid),'yes');
-        else storage.removeItem(choices(uid));
+        storage.setItem(choices(uid),yes?'yes':'no');
       }catch{return false}
       if(yes)mark(uid);
       return true;

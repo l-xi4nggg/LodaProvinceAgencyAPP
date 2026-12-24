@@ -50,7 +50,7 @@ test('Batch and partial-set rankings collapse duplicate item codes without inclu
   assert.ok(Object.values(catalog).every(r=>['set','poster','video','guide'].includes(r.type)&&Object.keys(r).length===4));
   assert.deepEqual(ranking_(ga([15,5,'poster:S62'],[10,6,'set:E5-01'],[100,9,'(not set)'],[4,2,'__proto__']),catalog).map(r=>r.id),['E5-01','S62']);
 });
-test('Opt-in requests are device and account specific, rotate daily and stop on quota or revocation',async()=>{
+test('Activity defaults on after sign-in, rotates daily, remembers per-account opt-out and stops on quota',async()=>{
   const docs=new Map(),pref=new Map();
   let who='A',now=Date.parse('2026-04-30T16:59:59Z'),calls=0,fail=false;
   const sdk={doc:(db,collection,id)=>{assert.equal(collection,'agencyDaily');return id},serverTimestamp:()=>now,
@@ -59,15 +59,30 @@ test('Opt-in requests are device and account specific, rotate daily and stop on 
     })}};
   const storage={getItem:k=>pref.get(k),setItem:(k,v)=>pref.set(k,v),removeItem:k=>pref.delete(k)};
   const usage=recorder(sdk,{},()=>who,storage,()=>now);
-  await usage.mark(who);await usage.mark(who,1);assert.equal(calls,0);
-  usage.choose(true);await usage.mark(who,1);await usage.mark(who,1);
+  assert.equal(usage.enabled(),true);
+  await usage.mark(who);await usage.mark(who,1);await usage.mark(who,1);
   assert.equal(calls,3);assert.equal(docs.size,1);assert.equal([...docs.values()][0].downloads,2);
   assert.deepEqual(Object.keys([...docs.values()][0]).sort(),['at','day','downloads']);
   now+=1000;await usage.mark(who);await usage.mark(who);assert.equal(calls,4);assert.equal(docs.size,2);
-  who='B';await usage.mark(who,1);assert.equal(calls,4);
-  who='A';usage.choose(false);await usage.mark('A',1);assert.equal(calls,4);
-  usage.choose(true);fail=true;await usage.mark('A',1);await usage.mark('A',1);assert.equal(calls,5);
+  usage.choose(false);await usage.mark('A',1);assert.equal(calls,4);
+  const next=recorder(sdk,{},()=>who,storage,()=>now);
+  assert.equal(next.enabled(),false);await next.mark(who);assert.equal(calls,4);
+  who='B';assert.equal(next.enabled(),true);await next.mark('A',1);assert.equal(calls,4);
+  await next.mark(who,1);assert.equal(calls,5);
+  who='A';assert.equal(next.enabled(),false);next.choose(true);await next.mark('A');await next.mark('A',1);
+  assert.equal(calls,7);assert.equal(usage.enabled(),true);
+  fail=true;await usage.mark('A',1);await usage.mark('A',1);assert.equal(calls,8);
   who=null;assert.equal(usage.enabled(),false);assert.equal(usage.choose(true),false);
+  await usage.mark(null);await usage.mark('A',1);assert.equal(calls,8);
+});
+test('Turning off while the activity transaction is reading prevents a queued write',async()=>{
+  const settings=new Map(),storage={getItem:k=>settings.get(k),setItem:(k,v)=>settings.set(k,v)};
+  let release,writes=0;
+  const f={doc:()=>({}),runTransaction:(_,fn)=>fn({get:()=>new Promise(r=>{release=r}),set:()=>writes++})};
+  const usage=recorder(f,{},()=>'A',storage);
+  const pending=usage.mark('A',1);await Promise.resolve();usage.choose(false);
+  release({data:()=>null});await pending;assert.equal(writes,0);
+  assert.equal(recorder(f,{},()=>'A',{getItem(){throw Error('blocked')}}).enabled(),false);
 });
 test('Agent totals use one latest document per account per day and no identifying credentials',()=>{
   const range=range_('week','2026-05-01');

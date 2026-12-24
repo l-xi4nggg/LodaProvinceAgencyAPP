@@ -177,8 +177,8 @@ function daily(){
 }
 function empty(section){
   const hot=section==='popular';
-  return `<div class="empty"><span>${icon(hot?'bars':'group',26)}</span><h3>${hot?'暂无可排名的素材':'暂无参与统计的代理'}</h3>
-  <p>${hot?'按素材编号采集后，这里将显示下载人数最多的海报、组图和视频。历史下载无法拆分到具体素材。':'仅统计主动开启分享的账号。游客和未参与的用户可正常浏览、下载。'}</p>
+  return `<div class="empty"><span>${icon(hot?'bars':'group',26)}</span><h3>${hot?'暂无可排名的素材':'暂无代理活跃记录'}</h3>
+  <p>${hot?'按素材编号采集后，这里将显示下载人数最多的海报、组图和视频。历史下载无法拆分到具体素材。':'登录后默认统计活跃度。游客和已关闭统计的设备不会产生新记录。'}</p>
   ${preview?'<button class="export" data-show-demo>查看演示排行</button>':''}</div>`;
 }
 function popular(){
@@ -200,7 +200,7 @@ function agents(){
   ${data.accounts!=null?`<p class="account-note">快照中共有 ${data.accounts} 个 Google 账号，可能包含测试账号。登录不代表已参与统计。</p>`:''}
   ${rows.length?`<div class="scroll"><table><thead><tr>${hdr.map(t=>`<th>${t}</th>`).join('')}</tr></thead><tbody>
   ${rows.map(a=>`<tr><td>${esc(a.alias)}</td><td>${a.active}</td><td>${a.downloads}</td><td>${esc(a.last)}</td></tr>`).join('')}</tbody></table></div>`:empty('agents')}
-  <p class="note">按账号代号汇总最近 30 天内自愿分享的活动，不显示个人姓名、邮箱或搜索内容。</p></section>`;
+  <p class="note">按账号代号汇总最近 30 天内开启统计时的活动，不显示个人姓名、邮箱或搜索内容。</p></section>`;
 }
 function draw(){
   surface.innerHTML=tab==='overview'?cards()+`<div class="charts">${trend()}${ratio()}</div>`+daily():tab==='daily'?daily():tab==='popular'?popular():agents();

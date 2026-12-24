@@ -78,7 +78,7 @@ const LibraryCloud=(()=>{
     }
     return {rows:[...rows],dirty:[...dirty],cursor:next.cursor};
   }
-  function accountCache(onFailure){
+  function accountCache(onFailure,onFavorites){
     let opening;
     async function access(uid,value,signout=false){
       try{
@@ -93,10 +93,18 @@ const LibraryCloud=(()=>{
           const tx=db.transaction('accounts',value?'readwrite':'readonly');
           const store=tx.objectStore('accounts'),req=store.get(uid);
           tx.onabort=reject;
-          tx.oncomplete=()=>resolve(req.result);
+          let changed=false;
+          tx.oncomplete=()=>{
+            resolve(req.result);
+            if(changed)onFavorites(uid);
+          };
           req.onsuccess=()=>{
             if(!value)return;
             const record=reconcile(req.result,value);
+            if(!signout){
+              const before=new Map(req.result?.rows);
+              changed=record.rows.some(([key,entry])=>key.startsWith('favorite:')&&LibraryState.newer(entry,before.get(key)));
+            }
             if(signout){
               // A fresh login pulls a fresh copy. Keep only offline edits,
               // scoped to this UID so logout never loses an unsent download.
@@ -112,8 +120,21 @@ const LibraryCloud=(()=>{
     }
     return access;
   }
-  function open({guard,guest,swap,update,status,storageFailed,connect=client,cache=accountCache(storageFailed)}){
+  function open({guard,guest,swap,update,status,storageFailed,connect=client,cache}){
     let sdk,loading,current,epoch=0,timer,retryAt=0,failures=0,lastSync=0;
+    // Announce a committed local change, never broadcast account data or ids.
+    let channel;
+    cache??=accountCache(storageFailed,uid=>{
+      if(current?.uid===uid)channel?.postMessage('favorites');
+    });
+    async function refreshFavorites(){
+      const s=current;
+      if(!active(s))return;
+      const stored=await cache(s.uid);
+      if(!active(s)||!s.state.refreshFavorites(stored))return;
+      update(s.state.view());
+      if(s.state.pending&&!s.busy)queue();
+    }
     function active(s){return !!s&&s===current&&s.uid===sdk?.current()}
     function queue(ms=2500){
       if(!current)return;
@@ -163,6 +184,7 @@ const LibraryCloud=(()=>{
     }
     function detach(){
       ++epoch;clearTimeout(timer);retryAt=failures=lastSync=0;
+      channel?.close();channel=null;
       const old=current;
       current=null;
       if(old){cache(old.uid,old.state.snapshot(),true);swap(null)}
@@ -178,6 +200,12 @@ const LibraryCloud=(()=>{
       const state=LibraryState.create(guard,guest,stored);
       const s=current={uid,state,remote:sdk.connection(uid),busy:false,visited:false,
         persist(){if(active(s))cache(uid,state.snapshot())}};
+      if(typeof BroadcastChannel!=='undefined'){
+        try{
+          channel=new BroadcastChannel('loda.agency.v2.favorites');
+          channel.onmessage=refreshFavorites;
+        }catch{} // Also recheck IndexedDB on focus or opening Favorites.
+      }
       const d=state.view();
       if(!d.first)guest.visit(d,Date.now());
       sdk.usage?.mark(uid);
@@ -200,6 +228,7 @@ const LibraryCloud=(()=>{
     }
     function resume(force=false){
       if(!current)return;
+      refreshFavorites();
       if(active(current))sdk.usage?.mark(current.uid);
       if(force&&failures&&retryAt-Date.now()<=900000)retryAt=0;
       if(force||Date.now()-lastSync>120000)queue(100);
@@ -209,7 +238,7 @@ const LibraryCloud=(()=>{
       remember(false);
       if(current)detach();
     }
-    return {prepare,login:lang=>sdk.login(lang),logout,save,merge,resume,
+    return {prepare,login:lang=>sdk.login(lang),logout,save,merge,resume,refreshFavorites,
       get usage(){return active(current)?sdk.usage:null},
       countDownload(){if(active(current))sdk.usage?.mark(current.uid,1)},
       pending:()=>!!current?.state.pending,restore:()=>returning()?prepare():Promise.resolve()};

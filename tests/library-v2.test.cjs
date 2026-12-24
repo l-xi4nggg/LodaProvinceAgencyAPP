@@ -88,7 +88,7 @@ function libraryOrder(ui){
     '\n({order,resultSections,sectionTitle})',ui);
 }
 test('Latest and All put every poster and set before videos only in default browsing',()=>{
-  const ui={page:'latest',sort:'new',search:{value:''}};
+  const ui={page:'latest',sort:'new',search:{value:''},db:{}};
   const {order:compare}=libraryOrder(ui);
   const rows=[
     ['V2','video','2026-12-24T11:00:00Z'],
@@ -108,6 +108,9 @@ test('Latest and All put every poster and set before videos only in default brow
   ui.sort='old';assert.equal(ids()[0],'P0');
   ui.sort='new';ui.search.value='LODA';assert.equal(ids()[0],'V2');
   ui.search.value='';ui.page='heart';assert.equal(ids()[0],'V2');
+  ui.db.edits={'favorite:P0':[9],'favorite:V1':[8]};
+  assert.deepEqual(ids().slice(0,2),['P0','V1']);
+  ui.sort='code';assert.equal(ids()[0],'F1');ui.sort='new';
   ui.page='latest';ui.search.value='COD';assert.equal(ids()[0],'V2');
 });
 test('Latest keeps same-date artwork and video ranges separate for display and selection',()=>{
