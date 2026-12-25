@@ -106,14 +106,15 @@ function source(){
 const groups=[['本土','网购','快递','直播与电商','直播','电商','政策','产品','网点','文案','其它'],[...new Set([...Object.values(LibraryCatalog.topics),'一般快递'])]];
 const textFor=a=>[a.id,a.alias,a.title,a.en,a.km,a.copy,...a.search,...a.files.map(f=>f.name),
   ...['zh','km','en'].flatMap(lang=>[...a.groups,...a.subs,kinds[a.type],labels[a.lang]].map(k=>t(k,null,lang)))].map(normalize).join(' ');
-let words=[];
+let words=[],exactPoster;
 function matches(a,f=filter){
  return (!f.type||a.type===f.type)&&(!f.paired||pair(a))&&(!f.business||a.groups.includes(f.business))&&
    (!f.language||a.lang===f.language)&&(!f.topic||a.subs.includes(f.topic))&&(!f.period||a.age<Number(f.period))&&
    (!f.format||a.type==='set'&&String(a.files.length)===f.format)&&(!f.ext||a.files.some(x=>x.ext===f.ext))&&
    (!f.ratio||a.ratio===f.ratio||a.files.some(x=>x.ratio===f.ratio))&&(!f.date||a.day===f.date)&&
    (!f.state||inTab(a,f.state))&&(!f.fav||favorite(a))&&(!f.posted||published(a))&&
-   (!f.inbox||(f.inbox==='recent'?a.time>=db.since&&a.time<=now:pending(a)))&&words.every(word=>a.hay.includes(word));
+   (!f.inbox||(f.inbox==='recent'?a.time>=db.since&&a.time<=now:pending(a)))&&
+   (exactPoster?a===exactPoster:words.every(word=>a.hay.includes(word)));
 }
 function inTab(a,v){
  return v==='all'||(v==='left'&&!complete(a))||(v==='done'&&complete(a)&&!confirmed(a))||(v==='verified'&&confirmed(a))||(v==='update'&&updated(a))||
@@ -421,6 +422,9 @@ function results(start=0){
 let lastFilter;
 function render(){
  words=search.value.trim().split(/\s+/).map(normalize).filter(Boolean);
+ // A01 is a different poster from AA01. Keep partial and keyword searches broad.
+ const candidate=words.length===1&&/^[a-z]{1,2}\d{2}$/.test(words[0])&&get(words[0].toUpperCase());
+ exactPoster=candidate?.type==='poster'?candidate:null;
  const signature=JSON.stringify([page,tab,sort,words,filter]);
  if(signature!==lastFilter)limit=36;
  lastFilter=signature;
