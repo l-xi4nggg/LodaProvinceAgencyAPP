@@ -10,6 +10,22 @@ test('all source locations are retained and IDs are unique',()=>{
  for(const g of geo)assert.ok(all.some(b=>b.id===g.id));
  assert.equal(new Set(all.map(x=>x.province_zh)).size,25);
 });
+test('navigation for 144 and 220 opens the verified pin in both map and catalog',()=>{
+ for(const [code,point] of [['144','12.073028,106.419111'],['220','11.110778,104.821917']]){
+  const pin=geo.find(b=>b.code===code);
+  const profile=rows.find(b=>b.code===code);
+  const [result]=all.filter(b=>api.matches(b,code));
+  assert.equal(result.id,'prov-'+code);
+  assert.equal([pin.lat,pin.lon].join(','),point);
+  assert.equal([result.lat,result.lon].join(','),point);
+  assert.equal(profile.map,pin.maps_url);
+  assert.equal(result.maps_url,pin.maps_url);
+  const url=new URL(result.maps_url);
+  assert.equal(url.origin,'https://maps.google.com');
+  assert.equal(url.searchParams.get('q'),point);
+  assert.equal(url.searchParams.get('ll'),point);
+ }
+});
 test('relocated branch uses its new position without the old storefront',()=>{
  const branch=all.find(x=>x.code==='612');
  assert.equal(branch.salesman,'ឃុំកកោះ-548');
