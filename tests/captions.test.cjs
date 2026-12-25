@@ -77,8 +77,8 @@ test('search from the default view spans all posters until a visitor pins a filt
  search('');
  assert.equal(chosen(),'all');
  assert.equal(nodes.localTypes.hidden,true);
- assert.equal(nodes.status.textContent,'3057 results');
- assert.equal(library(context.location.search,media).nodes.status.textContent,'3057 results');
+ assert.equal(nodes.status.textContent,'3050 results');
+ assert.equal(library(context.location.search,media).nodes.status.textContent,'3050 results');
  nodes.topics.children.find(b=>b.dataset.group==='L').onclick();
  search('G40');
  assert.equal(chosen(),'L');
@@ -338,8 +338,8 @@ test('Branches links and search show the 99 local branch posters in all language
   assert.equal(nodes['local-branches-label'].textContent,label);
   assert.equal(nodes['local-branches']['aria-pressed'],'true');
   assert.equal(nodes['local-branches-count'].textContent,'99');
-  assert.equal(nodes['local-other-count'].textContent,'226');
-  assert.equal(nodes['local-all-count'].textContent,'697');
+  assert.equal(nodes['local-other-count'].textContent,'223');
+  assert.equal(nodes['local-all-count'].textContent,'690');
  }
  const codes=()=>nodes.results.children.map(tile=>tile.children[1].textContent.split(' ')[0]);
  assert.equal(codes().length,24);
@@ -1099,7 +1099,7 @@ test('Chinese is a top-level poster filter with stable links, search, preview an
  assert.equal(nodes.status.textContent,'225 results');
  button('zh').onclick();assert.equal(params.get('type'),'express');
  button('all').onclick();assert.equal(params.get('group'),'all');
- assert.equal(nodes.status.textContent,'3057 results');
+ assert.equal(nodes.status.textContent,'3050 results');
 });
 
 test('Chinese video tab keeps its URL, translated label and download while changing languages',()=>{
@@ -1137,9 +1137,9 @@ test('poster filters default to their first option and explicit All survives a r
  assert.deepEqual(groups,['L','S','E','commerce','policy','zh','P','all']);
  assert.equal(nodes.topics.children.at(-1)['aria-pressed'],'true');
  assert.equal(nodes.posterSort.value,'newest');
- assert.equal(nodes.status.textContent,'3057 results');
+ assert.equal(nodes.status.textContent,'3050 results');
  const pick=g=>nodes.topics.children.find(b=>b.dataset.group===g).onclick();
- for(const [group,type,count,total] of [['L','packages',165,697],['S','deals',117,544],['E','price',76,517],['commerce','live',22,34],['zh','express',292,975]]){
+ for(const [group,type,count,total] of [['L','packages',163,690],['S','deals',117,544],['E','price',76,517],['commerce','live',22,34],['zh','express',292,975]]){
   pick(group);
   const link=library('posters&group='+group,media);
   for(const panel of [nodes,link.nodes]){
@@ -1160,11 +1160,11 @@ test('poster filters default to their first option and explicit All survives a r
  assert.equal(nodes.localTypes.hidden,true);
  assert.equal(context.location.searchParams.has('type'),false);
  pick('all');
- assert.equal(nodes.status.textContent,'3057 results');
+ assert.equal(nodes.status.textContent,'3050 results');
  assert.equal(context.location.searchParams.get('group'),'all');
  assert.equal(context.location.searchParams.has('type'),false);
  const all=library(context.location.search,media).nodes;
- assert.equal(all.status.textContent,'3057 results');
+ assert.equal(all.status.textContent,'3050 results');
  assert.equal(all.topics.children.at(-1)['aria-pressed'],'true');
  assert.equal(all.localTypes.hidden,true);
 });
@@ -1210,19 +1210,19 @@ test('Local standard rates link, translated labels, paging and search isolate K3
   context.window.LodaUI.lang=lang;context.render();
   assert.equal(nodes['local-rates-label'].textContent,label);
   assert.equal(nodes['local-rates']['aria-pressed'],'true');
-  assert.equal(nodes['local-rates-count'].textContent,'107');
-  assert.equal(nodes['local-other-count'].textContent,'226');
-  assert.equal(nodes['local-all-count'].textContent,'697');
+  assert.equal(nodes['local-rates-count'].textContent,'105');
+  assert.equal(nodes['local-other-count'].textContent,'223');
+  assert.equal(nodes['local-all-count'].textContent,'690');
  }
  const codes=()=>nodes.results.children.map(tile=>tile.children[1].textContent.split(' ')[0]);
- const rates=Array.from({length:41},(_,i)=>'K'+(i+31)).concat(['L18','L78','N28','N29','N30','N31','N32','N33','P58','P59','P60','T83','T84','T85','T86','T87','U04','U05','U06','U07','U08','U80','U81','U82','U86','U87','U88','U89','U90','U91','W38','W39','W40','W44','W45','W46','W47','W48','W49','Z27','Z28','Z29','Z30','Z31','Z47','Z48','Z49','Z50','Z51','AB28','AB29','AB30','AB31','AB32','AB38','AB39','AB40','AB41','AB42','AB43','AB44','AB45','AB46','AB47','AF36','AF38']).sort();
+ const rates=Array.from({length:41},(_,i)=>'K'+(i+31)).concat(['L18','L78','N28','N29','N30','N31','N32','N33','P58','P59','P60','T83','T84','T85','T86','T87','U04','U05','U06','U07','U08','U80','U81','U82','U86','U87','U88','U89','U90','U91','W38','W39','W40','W44','W45','W46','W47','W48','W49','Z27','Z28','Z29','Z30','Z31','Z47','Z48','Z49','Z50','Z51','AB28','AB29','AB30','AB31','AB32','AB38','AB39','AB40','AB41','AB42','AB43','AB44','AB45','AB46','AB47']).sort();
  assert.deepEqual(codes(),rates.slice(0,24));
  while(!nodes.more.hidden)nodes.more.onclick();
  assert.deepEqual(codes(),rates);
  assert.equal(nodes.more.hidden,true);
  nodes['local-other'].onclick();
  while(!nodes.more.hidden)nodes.more.onclick();
- assert.equal(codes().length,226);
+ assert.equal(codes().length,223);
  assert.ok(codes().every(c=>!rates.includes(c)));
  nodes.query.value='K71';nodes.query.oninput();
  assert.equal(nodes.empty.hidden,false);
@@ -1276,7 +1276,7 @@ test('Shipping and payment guides have translated labels, distinct results and s
 
 test('Newest posters appear first on landing, on category links and in the viewer',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- for(const [link,code] of [[null,'AF36'],['posters&sort=bad','AF36'],['posters&group=L&type=packages','AF37'],['posters&group=S&type=payment','AA17']]){
+ for(const [link,code] of [[null,'AA14'],['posters&sort=bad','AA14'],['posters&group=L&type=packages','AB33'],['posters&group=S&type=payment','AA17']]){
   const {nodes}=library(link,media);
   assert.equal(nodes.posterSort.value,'newest');
   nodes.results.children[0].children[0].onclick();

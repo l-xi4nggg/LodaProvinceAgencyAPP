@@ -189,7 +189,7 @@ test('V77–V84 appear once in App tutorials and stay out of regular videos',()=
 
 test('100 new vertical posters follow their service, preserve translated prices and use consecutive codes across G99',()=>{
   const posters=lib.select(media,'Content Poster','all','');
-  assert.equal(posters.length,3057);
+  assert.equal(posters.length,3050);
   assert.equal(posters.filter(m=>m.artworkLang==='zh').length,975);
   for(let i=0;i<100;i++){
     const code=i<54?'G'+(46+i):'H'+String(i-53).padStart(2,'0');
@@ -405,10 +405,17 @@ test('K31–L12 are individual Khmer posters with full-size downloads and search
   }
 });
 
-test('Unpriced J41–J50 packages remain in the source only, with J74–J83 still public',()=>{
+test('AF36–AF42 sheets and unpriced J41–J50 packages remain in the source only, with J74–J83 still public',()=>{
   const retired=Array.from(media.filter(m=>m.category==='Content Poster'&&m.deleted),m=>m.code).sort();
-  assert.deepEqual(retired,Array.from({length:10},(_,i)=>'J'+(i+41)));
-  for(const code of retired){
+  const packages=Array.from({length:10},(_,i)=>'J'+(i+41));
+  const sheets=Array.from({length:7},(_,i)=>'AF'+(i+36));
+  assert.deepEqual(retired,[...sheets,...packages]);
+  for(const code of sheets){
+    const sheet=media.find(m=>m.code===code);
+    assert.ok(fs.existsSync(path.join(root,sheet.url))&&fs.existsSync(path.join(root,sheet.thumbnail)));
+    for(const group of ['L','all'])assert.equal(lib.select(media,'Content Poster',group,code).length,0,code);
+  }
+  for(const code of packages){
     const old=media.find(m=>m.code===code);
     const current='J'+(Number(code.slice(1))+33);
     assert.equal(old.localType,'packages');
