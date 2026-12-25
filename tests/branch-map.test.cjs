@@ -83,6 +83,16 @@ test('map photos are present, no prohibited contact or delivery fields',()=>{
  }
 });
 
+test('mobile map and list share one search form outside the switchable panes',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../site/map/index.html'),'utf8');
+ assert.equal(html.match(/id="searchInput"/g).length,1);
+ const shared=html.slice(html.indexOf('<main'),html.indexOf('<aside'));
+ assert.match(shared,/<form id="branchSearch"[^>]+role="search">/);
+ assert.match(shared,/id="searchInput"[^>]+type="search"/);
+ assert.match(shared,/id="btnSearch" type="submit"/);
+ assert.match(html,/id="mapSearchStatus"[^>]+role="status"/);
+});
+
 test('map follows the shared language without losing the current branch search',async()=>{
  const read=file=>fs.readFileSync(path.join(__dirname,'../site/map',file),'utf8');
  const html=read('index.html');
@@ -122,6 +132,18 @@ test('map follows the shared language without losing the current branch search',
   assert.ok(nodes.branchList.innerHTML.includes((lang==='zh'?branch.name_zh:branch.name_km)+'-769'));
   assert.equal(nodes.searchInput.value,'769');
  }
+ nodes.searchInput.value='៩៩៩៩៩';
+ nodes.searchInput.dispatchEvent(new Event('input'));
+ assert.ok(nodes.mapSearchStatus.textContent);
+ nodes.searchInput.value='៧៦៩';
+ nodes.searchInput.dispatchEvent(new Event('input'));
+ assert.equal(nodes.mapSearchStatus.textContent,'');
+ assert.ok(nodes.branchList.innerHTML.includes(branch.name_km+'-769'));
+ assert.ok(!nodes.branchList.innerHTML.includes('-770'));
+ nodes.searchInput.focus=()=>{};
+ nodes.btnClearSearch.dispatchEvent(new Event('click'));
+ assert.equal(nodes.searchInput.value,'');
+ assert.ok(nodes.branchList.innerHTML.includes('-770'));
 });
 
 test('profile search matches warehouse codes and supports Khmer digits, name and salesperson',()=>{

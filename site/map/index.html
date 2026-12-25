@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./vendor/leaflet.markercluster/dist/MarkerCluster.Default.css" crossorigin="" />
 
   <link rel="stylesheet" href="../theme.css?v=20261216-zh" />
-  <link rel="stylesheet" href="./styles.css?v=20261218-nocount" />
+  <link rel="stylesheet" href="./styles.css?v=20261225-search" />
   <link rel="stylesheet" href="../language-flags.css?v=1" />
 </head>
 <body>
@@ -54,26 +54,30 @@
 
     <!-- Main Workspace -->
     <main class="workspace">
-      <!-- Left Sidebar List -->
-      <aside id="sidebar" class="sidebar">
-        <div class="search-wrap">
-          <div class="search-box">
-            <span class="search-icon">🔍</span>
-            <input id="searchInput" type="search" autocomplete="off" placeholder="ស្វែងរកឈ្មោះឃ្លាំង / លេខឃ្លាំង…" />
-            <button id="btnClearSearch" class="clear-btn hidden" type="button" aria-label="Clear search">✕</button>
-          </div>
-          <div id="listMeta" class="list-meta hidden">
-            <span id="resultCount" class="hidden"></span>
-            <span id="refStatus" class="ref-status hidden"></span>
-          </div>
+      <div class="search-wrap">
+        <form id="branchSearch" class="search-box" role="search">
+          <input id="searchInput" type="search" autocomplete="off" enterkeyhint="search" placeholder="ឈ្មោះ កូដ ភ្នាក់ងារ ឬទូរស័ព្ទ…" />
+          <button id="btnClearSearch" class="clear-btn hidden" type="button" aria-label="សម្អាតការស្វែងរក">✕</button>
+          <button id="btnSearch" type="submit" class="search-submit" aria-label="ស្វែងរកសាខា">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>
+            </svg>
+          </button>
+        </form>
+        <div id="listMeta" class="list-meta hidden">
+          <span id="resultCount" class="hidden"></span>
+          <span id="refStatus" class="ref-status hidden"></span>
         </div>
+      </div>
 
+      <aside id="sidebar" class="sidebar">
         <div id="branchList" class="branch-list"></div>
       </aside>
 
       <!-- Map Viewport -->
       <section id="mapPane" class="map-pane active-pane">
         <div id="map"></div>
+        <div id="mapSearchStatus" class="map-search-status" role="status"></div>
 
         <!-- Pick Mode Banner -->
         <div id="pickBanner" class="pick-banner hidden">
@@ -139,6 +143,6 @@
   <script src="./vendor/leaflet.markercluster/dist/leaflet.markercluster.js" crossorigin=""></script>
   <script src="../preferences.js?v=20261216-zh"></script>
   <script src="../config.js"></script><script src="../data.js?v=bed7ae895ce2"></script><script src="../branch-data.js?v=0aabf20e61bc"></script>
-  <script src="./app.js?v=20261218-773"></script>
+  <script src="./app.js?v=20261225-search"></script>
 </body>
 </html>
