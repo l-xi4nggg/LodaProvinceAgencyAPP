@@ -10,14 +10,29 @@ test('all source locations are retained and IDs are unique',()=>{
  for(const g of geo)assert.ok(all.some(b=>b.id===g.id));
  assert.equal(new Set(all.map(x=>x.province_zh)).size,25);
 });
-test('navigation for 144 and 220 opens the verified pin in both map and catalog',()=>{
- for(const [code,point] of [['144','12.073028,106.419111'],['220','11.110778,104.821917']]){
+test('reviewed navigation links open the exact verified pin in both map and catalog',()=>{
+ const reviewed=[
+  ['15','13.354694,103.863417'],
+  ['43','12.249222,104.664833'],
+  ['121','11.509173,105.053315'],
+  ['144','12.073028,106.419111'],
+  ['220','11.110778,104.821917'],
+  ['241','11.802331,106.120545'],
+  ['321','10.995014,104.974840'],
+  ['518','10.584617,103.765564'],
+  ['534','13.491468,104.023535'],
+  ['543','11.501409,104.739933'],
+  ['681','10.645029,104.263221'],
+  ['706','11.334472,104.653289'],
+  ['746','12.037071,105.724382'],
+ ];
+ for(const [code,point] of reviewed){
   const pin=geo.find(b=>b.code===code);
   const profile=rows.find(b=>b.code===code);
   const [result]=all.filter(b=>api.matches(b,code));
   assert.equal(result.id,'prov-'+code);
-  assert.equal([pin.lat,pin.lon].join(','),point);
-  assert.equal([result.lat,result.lon].join(','),point);
+  assert.equal([pin.lat,pin.lon].map(v=>v.toFixed(6)).join(','),point);
+  assert.equal([result.lat,result.lon].map(v=>v.toFixed(6)).join(','),point);
   assert.equal(profile.map,pin.maps_url);
   assert.equal(result.maps_url,pin.maps_url);
   const url=new URL(result.maps_url);
