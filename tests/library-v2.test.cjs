@@ -241,9 +241,41 @@ test('A first visit covers seven Cambodian calendar days. Reload and revisit nev
   const db=Guest.initial(),now=Date.parse('2026-12-23T17:01:00Z');
   Guest.visit(db,now);
   assert.equal(new Date(db.baseline).toISOString(),'2026-12-17T17:00:00.000Z');
+  assert.equal(Guest.arrivalStart(db,now,[]),db.baseline);
   db.seen.a='1';Guest.visit(db,now+100,true);assert.equal(db.since,db.baseline);
   Guest.visit(db,now+86400000);assert.equal(db.since,now+100);
   assert.equal(db.seen.a,'1');assert.deepEqual(db.downloads,{});
+});
+test('Returning during the day counts every batch since Cambodia midnight in both the banner and its filters',()=>{
+  const midnight=Date.parse('2026-12-24T17:00:00Z'),hour=3600000;
+  const db=Guest.initial(),now=midnight+15*hour;
+  Guest.visit(db,midnight+12*hour);
+  Guest.visit(db,now);
+  const assets=[-1,0,11*hour,14*hour,15*hour+1].map((offset,i)=>({id:i,time:midnight+offset,type:i===3?'set':'poster'}));
+  const ui={Guest,assets,db,now,today:Guest.day(now),words:[],exactPoster:null};
+  const app=read('v2/app.js');
+  const run=vm.runInNewContext('let recent,recentFrom;\n'+
+    app.slice(app.indexOf('const recentLabel='),app.indexOf('function metric('))+
+    app.slice(app.indexOf('function matches('),app.indexOf('function inTab('))+
+    '()=>{refreshArrivals();return {label:recentLabel(),recent,filtered:assets.filter(a=>matches(a,{inbox:"recent"})),posters:assets.filter(a=>matches(a,{inbox:"recent",type:"poster"}))}}',ui);
+  for(const reload of [false,true]){
+    if(reload)Guest.visit(db,now+1,true);
+    const {label,recent,filtered,posters}=run();
+    assert.equal(label,'今天');
+    assert.deepEqual(recent,assets.slice(1,4));
+    assert.deepEqual(filtered,recent);
+    assert.deepEqual(posters,assets.slice(1,3));
+    assert.equal(db.since,midnight+12*hour);
+  }
+});
+test('A new Cambodia day only carries over a previous release day if a later batch was missed',()=>{
+  const db=Guest.initial(),midnight=Date.parse('2026-12-25T17:00:00Z');
+  Guest.visit(db,midnight-60000);
+  Guest.visit(db,midnight+1000,true);
+  const assets=[{time:midnight-90000},{time:midnight}];
+  assert.equal(Guest.arrivalStart(db,midnight+1000,assets),midnight);
+  assets.push({time:midnight-1000});
+  assert.equal(Guest.arrivalStart(db,midnight+1000,assets),midnight-86400000);
 });
 test('Partial downloads survive sorting and retitling. Changed files only need downloading once',()=>{
   const db=Guest.initial(),a={id:'x',lang:'km',type:'set',files:['a','b','c','d'].map(key=>({key,hash:key}))};

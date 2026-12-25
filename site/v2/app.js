@@ -14,14 +14,19 @@ const now=Date.now(),today=Guest.day(now),week=today-(today+3)%7;
 const normalize=LibraryCatalog.normalize;
 const byDate=a=>a.age<=0?'今天':a.age===1?'昨天':Guest.day(a.time)>=week?'本周':'更早';
 const fileKey=Guest.fileKey;
-let db,toastTimer,recent,limit=36;
+let db,toastTimer,recent,recentFrom,limit=36;
 let profile=null,guestData,guestValues,guestPref,cloud,loginRequested=false,epoch=0,syncLabel='',keepTheme,keepLanguage;
 function save(){
  if(profile){cloud.save(db);return}
  guestValues=LibraryState.trackGuest(db,guestValues);
  guestData=db;storage.write(db);
 }
-const recentLabel=()=>db.since===db.baseline?'最近 7 天':'自上次访问以来';
+const recentLabel=()=>db.since===db.baseline?'最近 7 天':Guest.day(recentFrom)===today?'今天':'自上次访问以来';
+const isRecent=a=>a.time>=recentFrom&&a.time<=now;
+function refreshArrivals(){
+ recentFrom=Guest.arrivalStart(db,now,assets);
+ recent=assets.filter(isRecent);
+}
 // Anonymous counters are only connected by the existing production GA4 gate.
 function metric(event,fields={}){
  if(!window.trackAssetDownload||!window.dataLayer)return;
@@ -113,7 +118,7 @@ function matches(a,f=filter){
    (!f.format||a.type==='set'&&String(a.files.length)===f.format)&&(!f.ext||a.files.some(x=>x.ext===f.ext))&&
    (!f.ratio||a.ratio===f.ratio||a.files.some(x=>x.ratio===f.ratio))&&(!f.date||a.day===f.date)&&
    (!f.state||inTab(a,f.state))&&(!f.fav||favorite(a))&&(!f.posted||published(a))&&
-   (!f.inbox||(f.inbox==='recent'?a.time>=db.since&&a.time<=now:pending(a)))&&
+   (!f.inbox||(f.inbox==='recent'?isRecent(a):pending(a)))&&
    (exactPoster?a===exactPoster:words.every(word=>a.hay.includes(word)));
 }
 function inTab(a,v){
@@ -569,7 +574,7 @@ function updateAccount(data){
  const changed=!!(data.language&&data.language!==db.language||data.theme&&data.theme!==db.theme);
  if(data.language&&data.language!==db.language&&!keepLanguage)locale.set(data.language,false);
  if(data.theme&&data.theme!==db.theme&&!keepTheme)setTheme(data.theme,false);
- db=data;recent=arrivals();
+ db=data;refreshArrivals();
  if(changed){header();if(!lesson.hidden)drawLesson()}
  render();
  if(mode==='detail'&&detail){
@@ -606,7 +611,7 @@ function switchAccount(person,data){
   profile=null;db=guestData;
   locale.set(guestPref.language,false);setTheme(guestPref.theme,false);
  }
- recent=arrivals();header();render();
+ refreshArrivals();header();render();
  if(!lesson.hidden)drawLesson();
  if(!person){notify(t('已恢复游客模式'));return}
  if(!manual){
@@ -1088,7 +1093,7 @@ document.addEventListener('click',async e=>{
   case 'pending':navigate('grid');filter.inbox='pending';render();break;
   case 'verify':db.downloads[fileKey(a,detail.index)].confirmed=true;save();render();refreshDetail();break;
   case 'reset':dialog('regular','清除本机记录','<p class="hint">'+t('清除说明')+'</p>',button('close','取消')+button('restore','确认清除','','primary'));break;
-  case 'restore':if(!profile){db=Guest.initial();Guest.visit(db,Date.now());recent=arrivals();save();navigate('latest')}break;
+  case 'restore':if(!profile){db=Guest.initial();Guest.visit(db,Date.now());refreshArrivals();save();navigate('latest')}break;
   case 'close':close();break;
   case 'sort':sortDialog();break;
   case 'filter':draft={...filter};filterDialog();break;
@@ -1192,10 +1197,9 @@ if(restoring){
 }
 setTheme(theme,!restoring);
 if(locale.valid(params.get('lang')))locale.set(params.get('lang'),!restoring);
-const arrivals=()=>assets.filter(a=>a.time>=db.since&&a.time<=now);
 db=await storage.open(data=>{
  guestData=data;guestValues=LibraryState.trackGuest(data);
- if(!profile){db=data;recent=arrivals();render()}
+ if(!profile){db=data;refreshArrivals();render()}
 });
 guestValues=LibraryState.trackGuest(db);
 // The version redirect creates a new navigation entry even on reload.
@@ -1207,7 +1211,7 @@ try{
 }catch{}
 Guest.visit(db,now,sameVisit);
 save();
-recent=arrivals();
+refreshArrivals();
 restoreMedia();header();render();
 if('IntersectionObserver' in window)new IntersectionObserver(([r])=>{if(r.isIntersecting&&!el.open)extend()},{rootMargin:'300px'}).observe($('#more'));
 const chosen=get(params.get('asset'));
