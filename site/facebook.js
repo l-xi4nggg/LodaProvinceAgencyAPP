@@ -74,6 +74,9 @@ const modal=$f('fbDetail');
 const picker=$f('fbDownloads');
 const params=new URL(location.href).searchParams;
 const items=window.LodaPhotoSets;
+for(const item of items)for(const file of [...item.images,item.fixed]){
+ if(file?.hosted)file.url=file.hosted;
+}
 const sizes=['3','4','5','all'], languages=['km','zh','all'], services=['local','shopping','express','live','ecommerce','policy','all'], topics=['all','branches','shops','rates','plans','cod','people','life','tips'];
 const policyTopics=['welcome','referral','fragile','restricted','guide','all'];
 const policyTerms={
@@ -283,17 +286,21 @@ function saveSet(item){
  picker.replaceChildren(top,status,grid,node('p','fb-note',t('manualDownload')));
  picker.showModal();
  window.trackAssetDownload?.("set", links.length);
- function next(index){
+ const batch=links.some(link=>typeof ImageHost!=='undefined'&&ImageHost.isHosted(link.href))?new AbortController():null;
+ picker.onclose=()=>{clearTimeout(pending);batch?.abort()};
+ async function next(index){
   if(!picker.open)return;
   status.textContent=t('requesting')+' '+(index+1)+' / '+links.length;
-  links[index].click();
+  if(batch&&ImageHost.isHosted(links[index].href)){
+   try{await ImageHost.save(links[index].href,links[index].download,batch.signal)}
+   catch{status.textContent=t('manualDownload');return}
+  }else links[index].click();
   if(index+1<links.length)pending=setTimeout(()=>next(index+1),450);
   else status.textContent=t('sent');
  }
  // Request the first file during the original user gesture.
  next(0);
 }
-picker.onclose=()=>clearTimeout(pending);
 function downloadSetButton(item){
  return button(t('saveSet'),()=>saveSet(item),'primary fb-save-set','download');
 }

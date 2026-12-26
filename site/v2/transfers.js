@@ -21,8 +21,15 @@ const Transfers=(()=>{
  }
  async function one(item,signal){
    let blob;
+   const host=typeof ImageHost!=='undefined'?ImageHost:null;
    if(typeof item.text==='string')blob=new Blob([item.text],{type:'text/plain;charset=utf-8'});
-   else{
+   else if(host?.isHosted(item.src))blob=await host.load(item.src,signal);
+   else if(host?.isHosted(item.mirror)){
+     // The pilot keeps its original GitHub Pages path even during an outage.
+     try{blob=await host.load(item.mirror,AbortSignal.any([signal,AbortSignal.timeout(6000)]))}
+     catch{signal.throwIfAborted()}
+   }
+   if(!blob){
      const response=await fetch(item.src,{signal,mode:'same-origin',credentials:'omit'});
      if(!response.ok||response.headers.get('Content-Type')?.includes('text/html'))throw Error('Unavailable');
      blob=await response.blob();

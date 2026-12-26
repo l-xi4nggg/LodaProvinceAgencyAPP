@@ -30,6 +30,11 @@
   async function load(entry, signal) {
     if (typeof entry.text === 'string') return new Blob([entry.text]);
     if (!entry.url) throw new Error('Missing media URL');
+    if (typeof ImageHost !== 'undefined' && ImageHost.isHosted(entry.url)) {
+      const blob = await ImageHost.load(entry.url, signal);
+      if (entry.size > 0 && entry.size !== blob.size) throw new Error('Incomplete media');
+      return blob;
+    }
     const response = await fetch(entry.url, {mode: 'same-origin', credentials: 'omit', signal});
     const type = response.headers.get('content-type') || '';
     if (response.status !== 200 || (type && !/^(image\/|video\/|application\/octet-stream)/i.test(type))) {

@@ -24,7 +24,7 @@ const LibraryCatalog=(()=>{
       const info=meta[f.url];
       if(!info)throw Error('File index needs a refresh: '+f.url);
       const name=f.file||f.name;
-      return {...info,key:f.fileId||key,name,src:f.url+'?v='+info.hash,ratio:ratio(info.w,info.h),
+      return {...info,key:f.fileId||key,name,src:f.hosted||f.url+'?v='+info.hash,mirror:f.mirror,ratio:ratio(info.w,info.h),
         ext:f.url.split('.').pop().toUpperCase().replace('JPEG','JPG')};
     }
     const rows=[];

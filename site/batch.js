@@ -67,7 +67,8 @@
     if (!item.url) return null;
     let url;
     try { url = new URL(item.download || item.url,base); } catch { return null; }
-    if (url.origin !== new URL(base).origin || !/^https?:$/.test(url.protocol)) return null;
+    if (!/^https?:$/.test(url.protocol)) return null;
+    if (url.origin !== new URL(base).origin && !(typeof ImageHost !== 'undefined' && ImageHost.isHosted(url.href))) return null;
     const file = item.file || url.pathname.split('/').pop();
     const name = item.code && !file.startsWith(item.code) ? item.code + '_' + file : file;
     return {name, url:url.href, size:item.bytes};

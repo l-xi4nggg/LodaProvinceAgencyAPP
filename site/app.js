@@ -8,7 +8,19 @@ const originalMedia=catalog.media.filter(item=>!item.deleted).map(item=>{
   entry.url+=version;
   if(entry.thumbnail)entry.thumbnail+=version;
  }
+ if(item.hosted)entry.url=item.hosted;
  return entry;
+});
+// Browsers ignore <a download> across origins. Keep native links for all old files.
+if(typeof ImageHost!=='undefined')document.addEventListener('click',event=>{
+ const link=event.target.closest?.('a[download]');
+ if(!link||event.defaultPrevented||!ImageHost.isHosted(link.href))return;
+ event.preventDefault();
+ ImageHost.save(link.href,link.download).catch(()=>alert({
+  km:'មិនអាចទាញយករូបភាពបានទេ។ សូមព្យាយាមម្ដងទៀត។',
+  en:'Could not download the image. Please try again.',
+  zh:'图片下载失败，请重试。'
+ }[UI.lang]));
 });
 const mediaViews={
  all:'all',posters:'Content Poster',covers:'Facebook Cover',videos:'Video',tutorials:'Video ការប្រើប្រាស់ APP LODA',

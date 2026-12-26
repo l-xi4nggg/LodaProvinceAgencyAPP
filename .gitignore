@@ -1,4 +1,5 @@
 .local/
+.wrangler/
 *.log
 node_modules/
 /site_backup_20261212_branchmap/

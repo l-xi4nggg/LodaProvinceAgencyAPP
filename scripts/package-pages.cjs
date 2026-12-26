@@ -12,7 +12,7 @@ function sizedCatalog(site,catalog){
   return 'const catalog='+JSON.stringify(catalog)+';\n';
 }
 
-function packagePages(site,output){
+function packagePages(site,output,manifest){
   const data=fs.readFileSync(path.join(site,'data.js'),'utf8').trim();
   const catalog=JSON.parse(data.slice('const catalog='.length,-1));
   const removed=new Set();
@@ -25,10 +25,16 @@ function packagePages(site,output){
     for(const file of [item.url,item.poster,item.thumbnail])removed.delete(file);
   }
   if(fs.existsSync(output))throw Error('Pages output directory already exists');
+  const images=require('./pages-images.cjs');
+  const hasSets=fs.existsSync(path.join(site,'facebook-data.js'));
+  const sets=hasSets?images.setsFor(site):[];
+  const routes=manifest??(hasSets?require('./pages-images.json'):{files:{},mirrors:{}});
+  const hosted=images.attach(site,catalog,sets,routes);
   fs.cpSync(site,output,{recursive:true,filter:source=>{
     const file=path.relative(site,source).split(path.sep).join('/');
-    return file!=='data.js'&&!removed.has(file);
+    return file!=='data.js'&&!removed.has(file)&&!hosted.has(file);
   }});
+  if(hasSets)fs.writeFileSync(path.join(output,'facebook-data.js'),'window.LodaPhotoSets = '+JSON.stringify(sets)+';\n');
   if(fs.existsSync(path.join(output,'v2/index.html'))){
     const generated=require('./library-index.cjs').build(site,catalog);
     fs.writeFileSync(path.join(output,'v2/files.js'),generated);
@@ -39,13 +45,14 @@ function packagePages(site,output){
       const stamp='?v='+process.env.GITHUB_SHA;
       for(const page of ['index.html','v2/index.html']){
         const filename=path.join(output,page);
-        const html=fs.readFileSync(filename,'utf8');
-        const assets=page==='index.html'?/src="version\.js(?=")/g:/(?:src|href)="[\w./-]+\.(?:js|css)(?=")/g;
+        let html=fs.readFileSync(filename,'utf8');
+        const assets=page==='index.html'?/src="(?:version|image-host)\.js(?=")/g:/(?:src|href)="[\w./-]+\.(?:js|css)(?=")/g;
+        if(page==='index.html')html=html.replace(/(src="(?:facebook-data|facebook|batch-zip|batch)\.js)\?v=[^"]+/g,'$1'+stamp);
         fs.writeFileSync(filename,html.replace(assets,match=>match+stamp));
       }
     }
   }
-  fs.writeFileSync(path.join(output,'data.js'),sizedCatalog(output,catalog));
+  fs.writeFileSync(path.join(output,'data.js'),sizedCatalog(site,catalog));
 }
 
 if(require.main===module){
