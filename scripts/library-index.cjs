@@ -58,7 +58,9 @@ function build(site,catalog){
     if(!data.length||!w||!h||(file.video&&!seconds))throw Error('Missing metadata: '+file.url);
     files[file.url]={hash:hash(data),bytes:data.length,w,h,...(seconds?{seconds}:{})};
   }
-  for(const c of captions)files[c.code]={hash:hash(c.text),bytes:Buffer.byteLength(c.text)};
+  // TXT downloads validate their byte count against the displayed caption.
+  const PostCopy=require('../site/post-copy.js');
+  for(const c of PostCopy.captions(captions))files[c.code]={hash:hash(c.text),bytes:Buffer.byteLength(c.text)};
   return 'const libraryFiles='+JSON.stringify(files)+';\n';
 }
 module.exports={build,hash,geometry};

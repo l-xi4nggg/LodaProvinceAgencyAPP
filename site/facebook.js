@@ -207,7 +207,7 @@ function renderPage(){
 function showResults(){
  const list=$f('fbList'),search=clean(q);
  const found=search?items.filter(i=>{
-  const words=[i.id,i.alias,i.branch,i.place,i.branchName,i.km,i.zh,i.en,i.copy,...dict[i.topic],...dict[i.business]];
+  const words=[i.id,i.alias,i.branch,i.place,i.branchName,i.km,i.zh,i.en,PostCopy.clean(i.copy),...dict[i.topic],...dict[i.business]];
   for(const k of i.policyTopics||[])words.push(...dict[k],policyTerms[k]);
   return words.some(s=>clean(s).includes(search));
  }):items;
@@ -240,7 +240,7 @@ function showResults(){
 function copyButton(item){
  const b=button(t('copy'),async()=>{
    try{
-     await navigator.clipboard.writeText(item.copy);
+     await navigator.clipboard.writeText(PostCopy.withTags(item.copy));
      b.innerHTML=icon('ok');b.append(node('span','',t('copied')));
      clearTimeout(b.timer);b.timer=setTimeout(()=>{b.innerHTML=icon('copy');b.append(node('span','',t('copy')))},1700);
    }catch{
@@ -349,7 +349,7 @@ function details(i,selected){
  if(i.branch)right.append(node('div','fb-check',t('check')));
  if(i.copy){
    const bar=node('div','fb-caption-head');bar.append(node('strong','',t(i.artworkLang==='zh'?'chineseCopy':'post')),copyButton(i));
-   const copy=node('div','fb-body',i.copy);copy.lang=i.artworkLang;right.append(bar,copy);
+   const copy=node('div','fb-body',PostCopy.withTags(i.copy));copy.lang=i.artworkLang;right.append(bar,copy);
  }
  const saveArea=node('div','fb-savearea');
  const fileSize=i.images.reduce((v,f)=>v+f.size,0);

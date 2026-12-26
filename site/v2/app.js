@@ -7,7 +7,7 @@ const langName=a=>t(labels[a.lang]);
 const pluralFile=(n)=>t('{n} 个文件',n);
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 if(typeof libraryFiles==='undefined'||typeof Transfers==='undefined')throw Error('Missing V2 files');
-const assets=LibraryCatalog.build(catalog,window.LodaPhotoSets,captionLibrary,libraryFiles,Collections,BranchData,contentTitleZh);
+const assets=LibraryCatalog.build(catalog,window.LodaPhotoSets,PostCopy.captions(captionLibrary),libraryFiles,Collections,BranchData,contentTitleZh);
 const index=new Map(assets.map(a=>[a.id,a])),get=id=>index.get(id);
 const storage=Guest.store(()=>{$('#temporary').hidden=false});
 const now=Date.now(),today=Guest.day(now),week=today-(today+3)%7;
@@ -112,7 +112,7 @@ function source(){
  }
 }
 const groups=[['本土','网购','快递','直播与电商','直播','电商','政策','产品','网点','文案','其它'],[...new Set([...Object.values(LibraryCatalog.topics),'一般快递'])]];
-const textFor=a=>[a.id,a.alias,a.title,a.en,a.km,a.copy,...a.search,...a.files.map(f=>f.name),
+const textFor=a=>[a.id,a.alias,a.title,a.en,a.km,PostCopy.clean(a.copy),...a.search,...a.files.map(f=>f.name),
   ...['zh','km','en'].flatMap(lang=>[...a.groups,...a.subs,kinds[a.type],labels[a.lang]].map(k=>t(k,null,lang)))].map(normalize).join(' ');
 let words=[],exactPoster;
 function matches(a,f=filter){
@@ -340,10 +340,12 @@ function card(a){
  const tip=t(a.type==='set'?'组图选择':pair(a)?editionDownload(a,complete(a)):main==='clip'?'复制文案':main==='open'?'选择图片':complete(a)?'重新下载':'下载');
  const record=a.type==='guide'&&db.played[a.id]?(db.played[a.id]==='end'?t('已看完'):t('续播')+' '+lengthText(db.played[a.id])):page==='history'&&latestDownload(a)?stamp(latestDownload(a)):db.copied[a.id]===a.version&&a.type==='copy'?t('已复制'):mediaLabel(a);
  const type=a.type==='video'||a.type==='guide';
+ const post=!multi&&a.type!=='copy'&&a.postText?`<button class="post-link" data-do="post" title="${t('查看并复制文案')}" aria-label="${t('查看并复制文案')} · ${safe(coverTitle)}">${icon('copy',14)}${t('查看文案')}</button>`:'';
  const badge=updated(a)?t('已更新'):published(a)?t('已发布'):a.age===0&&!downloads(a)?t('新上'):'';
  return `<article class="card ${a.type}${check?' selected':''}" data-id="${safe(a.id)}">
   <div class="photo">
    <button class="cover" data-do="${multi?'select':'open'}" aria-label="${multi?t('选择'):t('预览')} ${safe(coverTitle)}">${cover}${typeTag}${bilingual}</button>
+   ${post}
    ${multi?`<button class="pick" data-do="select" aria-label="${t('勾选')}" aria-pressed="${check}">${check?icon('check',17):''}</button>`:`${badge?`<span class="flag ${updated(a)?'blue':published(a)?'green':''}">${badge}</span>`:''}<button class="like${active(favorite(a))}" data-do="like" aria-pressed="${favorite(a)}" aria-label="${favorite(a)?t('取消收藏'):t('收藏')}">${icon('heart',18)}</button>`}
   </div>
   <div class="caption"><button class="subject" data-do="${multi?'select':'open'}">
@@ -695,7 +697,7 @@ function preview(a,pos=0,origin=a.id,resume=null){
  syncMedia();
  const file=a.files[pos], many=a.files.length>1, group=a.type==='set', isText=a.type==='copy',movie=!!a.duration;
  const mark=saved(a,pos),count=downloads(a),missing=a.files.length-count;
- const caption=a.copy;
+ const caption=a.postText;
  const adjacent=visible.some(x=>x.id===detail.origin)&&visible.length>1;
  let media='';
  if(movie)media=`<video playsinline controls preload="metadata" poster="${a.thumb}" src="${file.src}"></video>`;
@@ -703,9 +705,13 @@ function preview(a,pos=0,origin=a.id,resume=null){
  else media=`<button data-do="zoom" class="zoom" aria-label="${t('放大图片')}"><img src="${file.src}" alt="${safe(title(a))}">${icon('zoom')}</button>`;
  const thumbs=many?`<div class="thumbnails">${a.files.map((x,i)=>`<button data-image="${i}" class="${active(i===pos)}" aria-label="${t('第 {n} 张',i+1)}"><img src="${x.src}" alt=""><span>${x.label||i+1}</span>${saved(a,i)?icon('check',14):''}</button>`).join('')}</div>`:'';
  const main=many?button('missing',missing?(count?t('补下载 {n} 张',missing):group?'下载整组':'下载全部款式'):'重新下载全部','download','primary'):isText?button('clip',db.copied[a.id]===a.version?'再次复制':'复制文案','duplicate','primary'):button('quick',pair(a)?editionDownload(a,mark):mark?'重新下载':updated(a)?'下载新版':'下载','download','primary');
- const second=many?button('quick',mark?'重下当前':'下载单张','download'):isText?button('quick','下载 TXT','download'):caption?button('clip','复制文案','duplicate'):'';
+ const second=many?button('quick',mark?'重下当前':'下载单张','download'):isText?button('quick','下载 TXT','download'):'';
+ const copyAction=caption&&!isText?button('clip','复制文案','duplicate','secondary post-action'):'';
  const tools=`<div class="detail-btns">${button('share','分享','arrow')}${button('like',favorite(a)?'已收藏':'收藏','heart','secondary'+active(favorite(a)))}${button('published',published(a)?'已发布':'标记已发布',published(a)?'done':'posted','secondary'+active(published(a)))}</div>`;
- const copyArea=caption&&!isText?`<div class="associated"><div><b>${group?t('配套文案'):t('相关文案')}</b>${button('clip',db.copied[a.id]===a.version?'已复制':'复制文案','duplicate','text-btn')}</div><p>${safe(caption)}</p></div>`:'';
+ const copyArea=caption&&!isText?`<section class="associated" aria-label="${t('发帖文案')}">
+  <div><b>${icon('copy',16)}${t('发帖文案')}</b><span>${a.lang==='und'?t('柬文'):langName(a)}</span></div>
+  <p lang="${a.lang==='und'?'km':a.lang}">${safe(caption.slice(0,-PostCopy.tags.length))}<span lang="en">${PostCopy.tags}</span></p>
+ </section>`:'';
 
  const branch=a.type==='branch'?button('pin',db.pin===a.id?'已设为我的网点':'设为我的网点','pin','menu-row'):'';
  const recorded=mark?`<div class="record">${icon('done',15)} ${t(db.downloads[fileKey(a,pos)].confirmed?'已下载':'已发起下载')} · ${stamp(db.downloads[fileKey(a,pos)].time)}${db.downloads[fileKey(a,pos)].confirmed?'':button('verify','确认已保存','','text-btn')}<button data-do="forget">${t('撤销记录')}</button></div>`:'';
@@ -717,11 +723,11 @@ function preview(a,pos=0,origin=a.id,resume=null){
  ${updated(a)?'<div class="update-tip">'+t('旧版已下载，本次有新版可用。')+'</div>':''}
  ${editionButtons(a)}
  ${many?`<div class="progress"><div><b>${group?t('组图'):t('同系列款式')} · ${t('{n} 张',a.files.length)}</b><span>${t(statusOf(a))} ${count}/${a.files.length}</span></div><progress max="${a.files.length}" value="${count}"></progress><small>${file.label?safe(title(a,file)):t('发帖顺序')+' · '+t('第 {n} 张',pos+1)}</small></div>`:''}
- ${recorded}${tools}${branch}${copyArea}
+ ${recorded}${copyArea}${tools}${branch}
 
  </div></div>`;
  const position=old?el.querySelector('.dlg-body').scrollTop:0;
- dialog('detail',many?(group?t('Facebook 组图'):t('同系列海报'))+' · '+(pos+1)+' / '+a.files.length:'素材预览',body,second+main);
+ dialog('detail',many?(group?t('Facebook 组图'):t('同系列海报'))+' · '+(pos+1)+' / '+a.files.length:'素材预览',body,copyAction+second+main);
  el.querySelector('.dlg-body').scrollTop=position;
  const v=el.querySelector('video');
  if(v){
@@ -749,15 +755,23 @@ function alter(list,id){
  save();render();
 }
 async function clip(a){
- const text=a.copy,owner=epoch;
+ const text=a.postText,owner=epoch;
  if(!text)return;
- try{await navigator.clipboard.writeText(text);if(owner!==epoch)return;db.copied[a.id]=a.version;metric('library_copy',{asset_type:a.type});save();render();refreshDetail();notify(t('文案已复制'))}
- catch{if(owner!==epoch)return;dialog('regular','请长按或全选复制',`<textarea readonly class="copyable">${safe(text)}</textarea>`);el.querySelector('textarea').select()}
+ try{await navigator.clipboard.writeText(text)}
+ catch{
+  if(owner!==epoch)return;
+  dialog('regular','请长按或全选复制',`<textarea readonly class="copyable">${safe(text)}</textarea>`);
+  el.querySelector('textarea').select();return;
+ }
+ if(owner!==epoch)return;
+ db.copied[a.id]=a.version;metric('library_copy',{asset_type:a.type});save();
+ if(a.type==='copy'){render();refreshDetail()}
+ notify(t('文案已复制'));
 }
 async function share(a){
  const url=mediaURL();url.searchParams.delete('q');
  try{
-  if(navigator.share)await navigator.share({title:title(a),text:a.copy||title(a),url:url.href});
+  if(navigator.share)await navigator.share({title:title(a),text:a.postText||title(a),url:url.href});
   else{await navigator.clipboard.writeText(url.href);notify(t('链接已复制'))}
  }catch(e){if(e.name!=='AbortError')prompt(t('分享'),url.href)}
 }
@@ -1121,6 +1135,11 @@ document.addEventListener('click',async e=>{
   case 'open':{
    preview(a);break
   }
+  case 'post':{
+   preview(a);
+   el.querySelector('.detail-wrap').classList.add('post-view');
+   el.querySelector('.post-action').focus({preventScroll:true});break
+  }
   case 'zoom':el.querySelector('.stage').classList.toggle('zoomed');break;
   case 'pin':db.pin=db.pin===a.id?'':a.id;save();render();refreshDetail();notify(db.pin?t('已保存我的网点'):t('已取消置顶'));break;
   case 'like':alter('favorite',a.id);if(favorite(a))metric('library_favorite',{asset_type:a.type});refreshDetail();notify(favorite(a)?t('已加入我的收藏'):t('已取消收藏'));break;
@@ -1188,6 +1207,7 @@ for(const a of assets){
  a.age=today-Guest.day(a.time);
  a.day=new Date(Guest.day(a.time)*86400000).toISOString().slice(0,10);
  a.hay=textFor(a);
+ a.postText=PostCopy.forItem(a);
 }
 const restoring=LibraryCloud.enabled(location.hostname)&&LibraryCloud.returning();
 if(restoring){

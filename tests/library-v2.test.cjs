@@ -7,6 +7,7 @@ const read=name=>fs.readFileSync(path.join(site,name),'utf8').trim();
 const Guest=require('../site/v2/guest.js'),Catalog=require('../site/v2/catalog.js');
 const Transfers=require('../site/v2/transfers.js'),Index=require('../scripts/library-index.cjs');
 const C=require('../site/collections.js'),B=require('../site/branch-data.js'),zh=require('../site/content-zh.js');
+const PostCopy=require('../site/post-copy.js');
 const raw=JSON.parse(read('data.js').slice('const catalog='.length,-1));
 const array=name=>JSON.parse(read(name).split(/=\s*(?=\[)/,2)[1].slice(0,-1));
 const sets=array('facebook-data.js'),captions=array('captions.js');
@@ -193,8 +194,45 @@ test('Search starts across languages and retains explicit library filters when r
 });
 function bundle(){
   const meta=JSON.parse(Index.build(site,raw).trim().slice('const libraryFiles='.length,-1));
-  return Catalog.build(raw,sets,captions,meta,C,B,zh);
+  return Catalog.build(raw,sets,PostCopy.captions(captions),meta,C,B,zh);
 }
+test('Remove the LODA homepage from post copy and plain TXT without removing unrelated links',()=>{
+  const body='看图搜同款\n\nhttps://example.com/ #购物';
+  for(const url of ['www.loda.com.kh','https://www.loda.com.kh/','HTTP://WWW.LODA.COM.KH','https://loda.com.kh']){
+    const copy=body+'\n\n'+url;
+    for(const type of ['set','poster','video'])assert.equal(PostCopy.forItem({type,copy}),body+'\n\n'+PostCopy.tags);
+    assert.equal(PostCopy.forItem({type:'copy',copy}),body);
+    assert.equal(PostCopy.captions([{text:copy}])[0].text,body);
+  }
+  assert.equal(PostCopy.clean('A\n\nwww.loda.com.kh\n\nB'),'A\n\nB');
+  const other='info@loda.com.kh https://www.loda.com.kh/help https://www.loda.com.kh.example.org';
+  assert.equal(PostCopy.clean(other),other);
+});
+test('Post captions have one brand footer without rewriting other hashtags, links or text-only assets',()=>{
+  const tags='#lodaprovinceagency #lodaexpress';
+  const text='មើលទំនិញ #购物\nhttps://example.org/#lodaexpress #lodaexpressVIP';
+  assert.equal(PostCopy.withTags('   '),'');
+  assert.equal(PostCopy.withTags(text+'\n#LODAExpress #LodaProvinceAgency #lodaexpress'),text+'\n\n'+tags);
+  assert.equal(PostCopy.withTags(PostCopy.withTags(text)),text+'\n\n'+tags);
+  assert.equal(PostCopy.forItem({type:'copy',copy:text}),text);
+  assert.equal(PostCopy.forItem({type:'set',copy:''}),'');
+  for(const page of ['index.html','v2/index.html']){
+    const html=read(page);
+    assert.ok(html.includes('src="post-copy.js'));
+    assert.ok(html.indexOf('src="post-copy.js')<html.indexOf(page==='index.html'?'src="facebook.js':'src="v2/app.js'));
+  }
+});
+test('Drafts respect the artwork language and avoid borrowing personal or promotional details',()=>{
+  const branch={type:'branch',lang:'km',stations:[{name:'ឃ្លាំង',phone:'012345678',sale:'Agent A'}]};
+  assert.equal(PostCopy.forItem(branch),'');
+  assert.equal(PostCopy.forItem({...branch,copy:'Agent A'}),'');
+  const poster={type:'poster',group:'快递',lang:'zh',title:'中国小包运费 $0.17'};
+  const small=PostCopy.forItem(poster);
+  assert.match(small,/金边.*外省/);assert.doesNotMatch(small,/\$|0\.17/);
+  assert.match(PostCopy.forItem({...poster,postTopic:'air'}),/空运/);
+  assert.match(PostCopy.forItem({...poster,lang:'km',postTopic:'fragile'}),/ងាយបែក/);
+  assert.equal(PostCopy.forItem({...poster,copy:'已经配好的正文'}),'已经配好的正文\n\n'+PostCopy.tags);
+});
 test('V2 is the default, with explicit V1 fallback, legacy views and deep links intact',()=>{
   for(const f of fs.readdirSync(path.join(site,'v2')).filter(f=>f.endsWith('.js')))new vm.Script(read('v2/'+f),{filename:f});
   const route=query=>{
@@ -215,12 +253,37 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   assert.equal(new Set(rows.map(x=>x.id)).size,rows.length);
   assert.equal(files.length,active.length+sets.reduce((n,s)=>n+s.images.length,0)+captions.length);
   const byId=new Map(rows.map(a=>[a.id,a]));
+  const clips=rows.filter(a=>a.type==='guide'||a.type==='video');
+  const bodies=clips.map(a=>a.copy?.trim());
+  assert.ok(bodies.every(Boolean),'supply captions for new clips and tutorials');
+  assert.equal(new Set(bodies).size,clips.length,'write an individual post for each clip');
+  assert.match(byId.get('V85').copy,/代理 App/);
+  assert.match(byId.get('V110').title,/磨毛器/);
+  assert.match(byId.get('V110').copy,/ជម្រុះរោម/);
+  for(const n of [140,144,145,148,150])assert.match(byId.get('V'+n).copy,/ឆ្មា|🐱/u);
+  for(const n of [152,153,154,155,156])assert.match(byId.get('V'+n).copy,/ដំណើររបស់កញ្ចប់មួយ/);
+  const future=PostCopy.forItem({type:'video',lang:'zh',group:'产品',title:'包裹在路上'});
+  assert.match(future,/包裹在路上/);
+  assert.doesNotMatch(future,/同款|保存图片/);
+  for(const x of active.filter(x=>x.copy))assert.equal(byId.get(x.libraryId||x.code).copy,x.copy);
+  for(const a of rows){
+    const post=PostCopy.forItem(a);
+    assert.doesNotMatch(post,/www\.loda\.com\.kh\b/i,a.id);
+    if(a.type==='copy'){assert.equal(post,a.files[0].text);continue}
+    if(a.type==='branch'){assert.equal(post,'',a.id);continue}
+    assert.ok(post.endsWith('\n\n'+PostCopy.tags),a.id);
+    assert.equal(PostCopy.withTags(post),post,a.id);
+    assert.doesNotMatch(post,/undefined|\[object Object\]/,a.id);
+    if(a.lang==='km')assert.match(post,/[\u1780-\u17ff]/,a.id);
+    if(a.lang==='zh')assert.match(post,/[\u4e00-\u9fff]/,a.id);
+    if(a.copy)assert.equal(post,PostCopy.withTags(a.copy),a.id);
+  }
   for(const s of sets){
     const a=byId.get(s.id);
     assert.deepEqual(a.files.map(x=>x.src.split('?')[0]),s.images.map(x=>x.url));
     assert.equal(a.copy,s.copy);
   }
-  for(const c of captions)assert.equal(byId.get(c.code).files[0].hash,Index.hash(c.text));
+  for(const c of PostCopy.captions(captions))assert.equal(byId.get(c.code).files[0].hash,Index.hash(c.text));
   for(const a of rows){
     assert.ok(a.title&&a.km&&a.en&&a.group&&a.time,a.id);
     if(['guide','video'].includes(a.type))assert.ok(a.duration>0,a.id);

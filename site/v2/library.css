@@ -21,6 +21,18 @@
 .dated input{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .card{display:flex;flex-direction:column}
 .card .photo{flex:none}
+.card .photo:has(.post-link){overflow:visible}
+.post-link{position:absolute;z-index:2;right:12px;bottom:-14px;gap:5px;min-height:28px;padding:3px 10px 3px 8px;font-size:12px;font-weight:600;line-height:1.4;color:var(--deep);background:var(--panel,#fff);border:1px solid var(--line);box-shadow:0 2px 6px #063b2d20;border-radius:18px}
+.post-link:hover,.post-link:focus-visible{background:#006d56;color:#fff;border-color:white}
+.card:has(.post-link) .caption{padding-top:20px}
+.description .associated{background:#f2faf7;border:1px solid #d8ece5;padding:15px 16px}
+.associated b{display:flex;align-items:center;gap:6px;color:var(--deep);line-height:1.6}
+.associated>div>span{font-size:12px;color:var(--deep);background:var(--pale);padding:2px 8px;border-radius:6px}
+.description .associated p{font-size:14px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;color:var(--ink);max-height:min(32dvh,300px);scrollbar-width:thin;user-select:text}
+.description .associated p:lang(km){font-family:"Khmer OS Battambang","Segoe UI",sans-serif;line-height:1.95}
+.associated p span{color:var(--deep);font:600 13px/1.6 "Segoe UI",Arial,sans-serif}
+.detail .post-action{background:var(--pale);border-color:#bce5d7;color:var(--deep)}
+.detail .post-action:hover{background:#d5f3e9}
 .card .caption{flex-grow:1}
 .card .subject{display:flex;flex-direction:column;align-items:stretch;align-self:stretch;justify-content:flex-start;gap:0}
 #results .subject strong{height:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -41,6 +53,23 @@
  .side-foot a{font-size:13px;padding-inline:7px;gap:6px}
 }
 @media(max-width:767px){
+ .post-link{bottom:-16px;right:7px;gap:3px;padding:2px 7px;font-size:11px;min-height:26px}
+ .card:has(.post-link) .caption{padding-top:21px}
+ .card:has(.post-link) .quick{margin-top:12px}
+ .post-link svg{width:12px}
+ .description .associated p{max-height:none}
+ .post-view .viewer{padding-block:10px}
+ .post-view .stage:not(.zoomed){min-height:0}
+ .post-view .stage:not(.zoomed) img{min-height:0;max-height:19dvh}
+ .post-view .stage video{max-height:clamp(19dvh,100dvh - 560px,32dvh)}
+ .post-view .description{padding-top:14px}
+ .post-view .description h2{margin:4px 0}
+ .post-view .progress{padding:10px 12px}
+ .detail .dlg-foot:has(button:nth-child(3)){gap:6px;padding-inline:10px}
+ .detail .dlg-foot:has(button:nth-child(3)) button{padding:4px;gap:4px;font-size:13px;flex:1}
+ .detail .dlg-foot:has(button:nth-child(3)) button:not(.post-action) svg{display:none}
+ html:lang(km) .post-link{font-size:12px;font-weight:400}
+ html:lang(km) .detail .dlg-foot:has(button:nth-child(3)) .post-action svg{display:none}
  .asset-date{font-size:11px;gap:4px;margin-top:3px}
  #results .card .subject .meta{padding-top:3px}
  #shortcuts{display:flex;align-items:center;gap:4px;margin:0 0 11px;justify-content:space-between;overflow-x:auto;scrollbar-width:none}

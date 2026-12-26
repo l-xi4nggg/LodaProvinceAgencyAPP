@@ -24,12 +24,36 @@ function library(view='captions',media=[],IntersectionObserver,state=null){
  const context=vm.createContext({window,URL,URLSearchParams,location,
   history:{state,replaceState(next,title,url){this.state=next;context.location.href=url.href;}},document:{createElement:element,getElementById:id=>nodes[id]},
   catalog:{media,branches:[]},sharedGalleryURL:'',BranchData:require('../site/branch-data.js'),
-  Collections:require('../site/collections.js'),setTimeout(){},clearTimeout(){},
+  Collections:require('../site/collections.js'),PostCopy:require('../site/post-copy.js'),setTimeout(){},clearTimeout(){},
   navigator:{clipboard:{writeText:async text=>clipboard.push(text)}}});
  const items=vm.runInContext(site('captions.js')+';captionLibrary',context);
  vm.runInContext(site('app.js'),context);
  return {nodes,context,items,clipboard,buttons:i=>nodes.results.children[i].children.at(-1).children};
 }
+test('video and guide readers copy the post in the clip language without replacing the player',async()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ for(const [code,view,lang] of [['V140','videos&group=P','km'],['V85','tutorials','zh']]){
+  const movie=media.find(x=>x.code===code);
+  const {nodes,context,buttons,clipboard}=library(view,[movie]);
+  const player=nodes.results.children[0].children[0];
+  const [download,share,viewText]=buttons(0);
+  assert.equal(download.download,movie.file);
+  assert.equal(viewText.textContent,'View caption');
+  viewText.onclick();
+  assert.equal(nodes.captionBody.lang,lang);
+  const text=movie.copy+'\n\n#lodaprovinceagency #lodaexpress';
+  assert.equal(nodes.captionBody.textContent,text);
+  await nodes.captionCopy.onclick();
+  assert.equal(clipboard.pop(),text);
+  nodes.captionClose.onclick();
+  assert.equal(nodes.results.children[0].children[0],player);
+  let shared;
+  context.navigator.share=payload=>{shared=payload;};
+  await share.onclick();
+  assert.equal(shared.text,text);
+  assert.equal(shared.url,'https://example.org/'+movie.url);
+ }
+});
 test('the homepage starts on the newest posters across categories and puts agency profiles last',()=>{
  const media=[
   {name:'Branch',category:'Agency Profile',url:'branch.jpg'},

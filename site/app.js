@@ -277,7 +277,7 @@ viewer.onclose=()=>{
  preview=activeImage=null;
  imageSequence=[];imageIndex=-1;swipeStart=null;
 };
-async function share(name,url){try{if(navigator.share)await navigator.share({title:name,url});else{await navigator.clipboard.writeText(url);$('status').textContent=t('copied');}}catch(error){if(error.name!=='AbortError')prompt(t('share'),url);}}
+async function share(name,url,text){try{if(navigator.share)await navigator.share({title:name,url,text});else{await navigator.clipboard.writeText(url);$('status').textContent=t('copied');}}catch(error){if(error.name!=='AbortError')prompt(t('share'),url);}}
 function card(item){
  const box=el('article');
  item={...item,name:Collections.title(item,UI.lang)};
@@ -294,23 +294,34 @@ function card(item){
     }
   }
   const actions=el('div');actions.className='media-actions';
-  const download=link('↓ '+t('download'),item.download||item.url);download.download=item.file;actions.append(download,actionButton(t('share'),()=>share(item.name,mediaURL(item))));box.append(actions);
+  const text=item.video&&item.code&&item.id?.startsWith('static:')?PostCopy.forItem({
+    type:item.category===mediaViews.videos?'video':'guide',lang:Collections.languageOf(item),
+    km:item.km,en:item.en,title:item.zh,copy:item.copy
+  }):'';
+  const download=link('↓ '+t('download'),item.download||item.url);download.download=item.file;
+  actions.append(download,actionButton(t('share'),()=>share(item.name,mediaURL(item),text||undefined)));
+  if(text){
+    const read=actionButton(captionLabels[UI.lang].view,()=>readCaption({...item,text}));
+    read.setAttribute('aria-haspopup','dialog');
+    actions.append(read);
+  }
+  box.append(actions);
  return box;
 }
 const captionLabels={
  km:{
   heading:'អត្ថបទសម្រាប់ផុស',intro:'អានអត្ថបទពេញ ឬចម្លងអត្ថបទទាំងមូលដើម្បីផុស។',
-  search:'ស្វែងរកតាមកូដ ឬពាក្យក្នុងអត្ថបទ…',read:'អានបន្ថែម',close:'បិទ',
+  search:'ស្វែងរកតាមកូដ ឬពាក្យក្នុងអត្ថបទ…',read:'អានបន្ថែម',view:'មើលអត្ថបទ',close:'បិទ',
   copy:'ចម្លងអត្ថបទ',copied:'បានចម្លង',manual:'សូមចម្លងអត្ថបទដែលបានជ្រើសរើសដោយដៃ។'
  },
  en:{
   heading:'Post captions',intro:'Read a caption or copy the full text to use in your post.',
-  search:'Search by code or caption text…',read:'Read more',close:'Close',
+  search:'Search by code or caption text…',read:'Read more',view:'View caption',close:'Close',
   copy:'Copy caption',copied:'Copied',manual:'Copy the selected text manually.'
  },
  zh:{
   heading:'发布文案',intro:'查看完整文案，或一键复制原文用于发布。',
-  search:'搜索文案编号、标题或正文…',read:'阅读全文',close:'关闭',
+  search:'搜索文案编号、标题或正文…',read:'阅读全文',view:'查看文案',close:'关闭',
   copy:'复制文案',copied:'已复制',manual:'请手动复制已选中的文案。'
  }
 };
@@ -322,6 +333,7 @@ function readCaption(item){
  const labels=captionLabels[UI.lang];
  $('captionTitle').textContent=item.code+' · '+Collections.translatedName(item,UI.lang);
  $('captionClose').setAttribute('aria-label',labels.close);
+ $('captionBody').lang=item.artworkLang||'km';
  $('captionBody').textContent=item.text;
  $('captionHelp').textContent='';
  const button=$('captionCopy');
@@ -370,7 +382,7 @@ function captionCard(item){
  return box;
 }
 function findCaptions(query){
- return captionLibrary.filter(item=>[item.code,item.km,item.en,Collections.translatedName(item,'zh'),item.text].some(s=>norm(s).includes(query)));
+ return PostCopy.captions(captionLibrary).filter(item=>[item.code,item.km,item.en,Collections.translatedName(item,'zh'),item.text].some(s=>norm(s).includes(query)));
 }
 const backTop=$('backTop');
 function toggleBackTop(){backTop.hidden=window.scrollY<Math.min(400,window.innerHeight/2);}
