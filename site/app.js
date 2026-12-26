@@ -11,10 +11,10 @@ const originalMedia=catalog.media.filter(item=>!item.deleted).map(item=>{
  return entry;
 });
 const mediaViews={
- all:'all',posters:'Content Poster',videos:'Video',tutorials:'Video ការប្រើប្រាស់ APP LODA',
+ all:'all',posters:'Content Poster',covers:'Facebook Cover',videos:'Video',tutorials:'Video ការប្រើប្រាស់ APP LODA',
  captions:'Caption',profiles:'Agency Profile'
 };
-const categories=[mediaViews.posters,mediaViews.videos,mediaViews.tutorials,mediaViews.captions,mediaViews.profiles];
+const categories=[mediaViews.posters,mediaViews.covers,mediaViews.videos,mediaViews.tutorials,mediaViews.captions,mediaViews.profiles];
 let profileIndex=BranchData.profileIndex(catalog.branches);
 const initialParams=new URLSearchParams(location.search);
 const profileOrders=['default','asc','desc','name','km','zh','newest','oldest'];
@@ -37,9 +37,11 @@ const sortLabels={
  oldest:{km:'កាលបរិច្ឆេទ · ចាស់មុន',zh:'上线日期 · 最早优先',en:'Date · Oldest first'}
 };
 const mediaOrders=['km','zh','az','za','newest','oldest'];
+const posterOrders=['newest',...mediaOrders.filter(order=>order!=='newest')];
 const ordersByCategory=new Map([
  [mediaViews.profiles,profileOrders],
- [mediaViews.posters,['newest',...mediaOrders.filter(order=>order!=='newest')]],
+ [mediaViews.posters,posterOrders],
+ [mediaViews.covers,posterOrders],
  [mediaViews.videos,mediaOrders],
  [mediaViews.tutorials,['default',...mediaOrders]],
  [mediaViews.captions,['default','az','za','title','newest','oldest']],

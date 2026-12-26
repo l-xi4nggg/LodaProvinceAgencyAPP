@@ -72,6 +72,7 @@ const words = {
  '全部素材':['មេឌៀទាំងអស់','All media'],
  '海报':['ផ្ទាំងផ្សាយ','Posters'],
  'Facebook 组图':['កម្រងរូប Facebook','Facebook sets'],
+ 'Facebook Cover':['រូបគម្រប Facebook','Facebook Cover'],
  '组图':['កម្រងរូប','Sets'],
  '视频':['វីដេអូ','Videos'],
  '使用教程':['វីដេអូណែនាំ','Tutorials'],

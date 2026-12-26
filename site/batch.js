@@ -79,6 +79,8 @@
   }
 
   function init({UI,mediaViews,categories,posterTypeLabels,captionLabels,current,rows,warehouses}) {
+    // Covers are a second view of existing posters, not additional files.
+    const distinctCategories = categories.filter(k => k !== mediaViews.covers);
     const $ = id => document.getElementById('batch'+id);
     const dialog = $('Dialog'), open = $('Open'), tab = $('Category'), group = $('Group'), type = $('Type');
     if (!dialog?.showModal || !window.LodaZip) return;
@@ -127,7 +129,7 @@
       search.value = state.query;
     }
     function results() {
-      if (tab.value === '*') return categories.flatMap(k => rows(k,'all',search.value));
+      if (tab.value === '*') return distinctCategories.flatMap(k => rows(k,'all',search.value));
       const items = rows(tab.value,group.value || 'all',search.value);
       if (!type.value || type.value === 'all') return items;
       const types = Collections.posterTypes(group.value);
@@ -345,7 +347,7 @@
       $('OpenLabel').textContent = labels[UI.lang].open;
       if (!dialog.open) return;
       // A late catalogue response can withdraw an item while the picker is open.
-      const fresh = new Map(categories.flatMap(k => rows(k,'all','')).map(item => [key(item),item]));
+      const fresh = new Map(distinctCategories.flatMap(k => rows(k,'all','')).map(item => [key(item),item]));
       let changed = false;
       for (const [id,item] of chosen) {
         const next = fresh.get(id);

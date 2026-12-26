@@ -42,7 +42,9 @@ const stamp=ms=>locale.lang==='km'?new Date(ms+7*3600000).toISOString().slice(0,
 const dateText=n=>locale.lang==='km'?new Date((today-n)*86400000).toISOString().slice(0,10):new Intl.DateTimeFormat(document.documentElement.lang,{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'}).format((today-n)*86400000);
 const lengthText=s=>num(Math.floor(s/60))+':'+num(Math.floor(s%60));
 const kinds={poster:'海报',set:'Facebook 组图',video:'视频',guide:'使用教程',copy:'文案',branch:'网点头像'};
-const views={latest:'最新素材',grid:'全部素材',...kinds,heart:'我的收藏',history:'下载记录',posted:'已发布'};
+// The cover collection shares poster IDs, files and history. Keep type totals disjoint.
+const libraryPages=['grid','poster','set','covers','video','guide','copy','branch'];
+const views={latest:'最新素材',grid:'全部素材',...kinds,covers:'Facebook Cover',heart:'我的收藏',history:'下载记录',posted:'已发布'};
 const sizeText=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1)+' MB';
 function notify(msg){
  const t=$('#toast');clearTimeout(toastTimer);
@@ -78,12 +80,12 @@ function sideItem(p){
  return `<button data-go="${p}" class="side-item${active(page===p)}" ${page===p?'aria-current="page"':''}>${icon(p)}${t(views[p])}${n!==''?`<span>${n}</span>`:''}</button>`;
 }
 function side(){
- $('#side').innerHTML=`<div class="side-inner"><div class="nav-cap">${t('浏览素材')}</div>${['latest','grid',...Object.keys(kinds)].map(sideItem).join('')}
+ $('#side').innerHTML=`<div class="side-inner"><div class="nav-cap">${t('浏览素材')}</div>${['latest',...libraryPages].map(sideItem).join('')}
  <hr><div class="nav-cap">${t('个人空间')}</div>${['heart','history','posted'].map(sideItem).join('')}</div>
  <div class="side-foot">${links()}</div>`;
  $('#shortcuts').innerHTML=links();
  const nav=[['latest','最新'],['grid','素材库'],['heart','收藏夹'],['history','下载区'],['account','我的']];
- $('#bottom').innerHTML=nav.map(([p,label])=>`<button data-go="${p}" class="${active(p===page||(p==='grid'&&kinds[page])||(p==='account'&&page==='posted'))}">${icon(p,23)}${t(label)}</button>`).join('');
+ $('#bottom').innerHTML=nav.map(([p,label])=>`<button data-go="${p}" class="${active(p===page||(p==='grid'&&libraryPages.includes(page))||(p==='account'&&page==='posted'))}">${icon(p,23)}${t(label)}</button>`).join('');
  $('.bell').classList.toggle('unread',assets.some(a=>(a.time>=db.baseline||updated(a))&&db.seen[a.id]!==a.version));
 }
 function hero(){
@@ -105,6 +107,7 @@ function source(){
   case 'history':return assets.filter(a=>downloads(a)||updated(a));
   case 'posted':return assets.filter(published);
   case 'grid':return assets;
+  case 'covers':return assets.filter(a=>a.facebookCover);
   default:return assets.filter(a=>a.type===page);
  }
 }
@@ -282,15 +285,15 @@ function titleBar(){
  const pairs=languageTabs&&source().some(pair)?`<button data-do="paired" aria-pressed="${!!filter.paired}" class="paired-filter${active(filter.paired)}">${icon(filter.paired?'check':'globe',16)}${t('双语同款')}</button>`:'';
  const p=page==='latest'&&q?'搜索全部素材':views[page];
  const seq=source();
- const btns=page==='grid'||kinds[page]?['grid',...Object.keys(kinds)].map(k=>pill('go',k,k==='set'?'组图':views[k],page)).join(''):'';
+ const btns=libraryPages.includes(page)?libraryPages.map(k=>pill('go',k,k==='set'?'组图':views[k],page)).join(''):'';
  const cats=seq.map(a=>a.group);
- const picker=kinds[page]&&!['branch','guide'].includes(page)?
+ const picker=(kinds[page]||page==='covers')&&!['branch','guide'].includes(page)?
  [pill('business','','全部',filter.business),...groups[0].filter(c=>cats.includes(c)).map(c=>pill('business',c,c,filter.business))].join(''):'';
  $('#topline').innerHTML=(page!=='latest'||q?`<div class="page-title"><h1>${t(p)}</h1>${pairs}${page==='history'?'<span>'+t(profile?'账号下载记录':'记录本机发起的下载，可手动修正')+'</span>':''}</div>`:'')+
  (btns?`<div class="chips top-chips${page==='grid'?'':' on-small'}">${btns}</div>`:'')+
  (languageTabs?artworkBar(seq):picker?`<div class="chips top-chips">${picker}</div>`:'')+
  (page==='branch'&&get(db.pin)?`<button class="pinned" data-id="${db.pin}" data-do="open">${icon('pin',16)} ${t('我的网点')} · ${safe(title(get(db.pin)))} ${icon('right',16)}</button>`:'');
- if(languageTabs)$$('#topline .top-chips').forEach((node,i)=>{
+ if(languageTabs||page==='covers')$$('#topline .top-chips').forEach((node,i)=>{
    node.scrollLeft=older[i]||0;
    const chosen=node.querySelector('.active');
    if(!chosen)return;
@@ -434,6 +437,7 @@ function render(){
  if(signature!==lastFilter)limit=36;
  lastFilter=signature;
  side();hero();titleBar();
+ $('#results').classList.toggle('facebook-covers',page==='covers');
  const base=source().filter(a=>matches(a));visible=base.filter(a=>inTab(a,tab)).sort(order);
  sections=resultSections(visible);
  controls(base);results();showMulti();syncMedia();
@@ -665,7 +669,7 @@ function filterDialog(){
  const previous=mode==='filters'?el.querySelector('.dlg-body').scrollTop:0;
  const n=src.filter(a=>matches(a,draft)&&inTab(a,tab)).length;
  dialog('filters','筛选素材',
-  (!kinds[page]?area('type','素材类型',Object.entries(kinds).filter(([k])=>src.some(a=>a.type===k))):'')+
+  (!kinds[page]&&page!=='covers'?area('type','素材类型',Object.entries(kinds).filter(([k])=>src.some(a=>a.type===k))):'')+
   (facets?area('language',byLanguage[page].language,choicesFor(page).slice(0,2).filter(([k])=>src.some(a=>a.lang===k))):'')+
   (business.length?area('business','业务分类',business):'')+
   (topics.length?area('topic','主题',topics):'')+

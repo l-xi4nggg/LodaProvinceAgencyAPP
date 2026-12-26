@@ -230,6 +230,16 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
     }
   }
   assert.equal(byId.get('V85').type,'guide');
+  const covers=C.select(active,'Facebook Cover','all','');
+  assert.deepEqual(rows.filter(a=>a.facebookCover).map(a=>a.id),covers.map(a=>a.code));
+  for(const [code,service,topic] of [['AF43','本土','套餐'],['AF44','政策','新客优惠'],['AF45','政策','新客优惠']]){
+    const cover=byId.get(code);
+    assert.equal(cover.facebookCover,true);
+    assert.equal(cover.type,'poster');
+    assert.ok(cover.groups.includes(service)&&cover.subs.includes(topic));
+    assert.equal(cover.files.length,1);
+    assert.equal(cover.files[0].name,covers.find(item=>item.code===code).file);
+  }
   for(const group of C.sections('Content Poster').filter(k=>!['all','zh'].includes(k))){
     const v1=C.select(active,'Content Poster',group,'').map(x=>x.code).sort();
     const v2=rows.filter(a=>a.type==='poster'&&a.lang!=='zh'&&a.groups.includes(Catalog.services[group])).map(x=>x.code).sort();

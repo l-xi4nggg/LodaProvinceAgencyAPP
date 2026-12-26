@@ -23,6 +23,7 @@
       download_mode: mode,
       item_count: count,
       asset_type: mode === 'set' || new URLSearchParams(location.search).get('fb') === 'sets' ? 'facebook' :
+        view === 'covers' ? 'posters' :
         ['profiles','posters','videos','tutorials','facebook','captions'].includes(view) ? view : 'other'
     });
   };

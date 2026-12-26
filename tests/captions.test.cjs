@@ -40,7 +40,7 @@ test('the homepage starts on the newest posters across categories and puts agenc
  for(const link of [null,'','posters','?lang=zh&theme=dark','?lang=en']){
   const {nodes,context}=library(link,media);
   assert.deepEqual(nodes.filters.children.map(b=>b.textContent),[
-   'Content Poster','Video','Video ការប្រើប្រាស់ APP LODA','Caption','Agency Profile'
+   'Content Poster','Facebook Cover','Video','Video ការប្រើប្រាស់ APP LODA','Caption','Agency Profile'
   ]);
   assert.equal(nodes.filters.children[0]['aria-pressed'],'true');
   assert.equal(nodes.posterSort.hidden,false);
@@ -1272,6 +1272,26 @@ test('Shipping and payment guides have translated labels, distinct results and s
   assert.equal(restored.results.children.length,1);
   assert.equal(restored[group==='policy'?'local-fragile-count':'local-other-count'].textContent,'0');
  }
+});
+
+test('Facebook Cover tab uses the original poster files and keeps its own search and URL',()=>{
+ const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const {nodes,context}=library('posters',media);
+ selectTab(nodes,'Facebook Cover');
+ assert.equal(context.location.searchParams.get('view'),'covers');
+ assert.equal(nodes.topics.hidden,true);
+ assert.equal(nodes.localTypes.hidden,true);
+ for(const code of ['AF43','AF44','AF45']){
+  nodes.query.value=code.toLowerCase();nodes.query.oninput();
+  assert.equal(nodes.results.children.length,1);
+  nodes.results.children[0].children[0].onclick();
+  assert.equal(nodes.imageDownload.href,'media/content/'+code+'.jpg');
+ }
+ const reopened=library(context.location.search,media).nodes;
+ assert.equal(reopened.filters.children.find(b=>b['aria-pressed']==='true').textContent,'Facebook Cover');
+ assert.equal(reopened.status.textContent,media.filter(m=>m.facebookCover&&!m.deleted).length+' results');
+ reopened.query.value='AA42';reopened.query.oninput();
+ assert.equal(reopened.results.children.length,0);
 });
 
 test('Newest posters appear first on landing, on category links and in the viewer',()=>{

@@ -8,6 +8,7 @@ const shapes = {
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   poster:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.2" cy="8.3" r="1.6"/><path d="m3.5 18 4.3-4.3q1-1 2 0l1.7 1.7 4.4-5q1-1 2 0l3 3.2"/>',
   set:'<rect x="7" y="3" width="14" height="14" rx="2.5"/><path d="M3 7v11a3 3 0 0 0 3 3h11M8 14l4-4 2.8 2.8 2-2 4 4"/><circle cx="16.7" cy="6.9" r=".65" fill="currentColor"/>',
+  covers:'<rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="M2 14h20M6 17h3m3 0h6M8 14l5-5 5 5"/><circle cx="6.5" cy="8.5" r="1"/>',
   video:'<rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m10 9 5 3-5 3Z"/>',
   copy:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M8 12h8m-8 4h6"/>',
   guide:'<path d="M3 5q4.5-2.5 9 0 4.5-2.5 9 0v14q-4.5-2.5-9 0-4.5-2.5-9 0ZM12 5v14"/>',

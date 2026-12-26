@@ -131,6 +131,8 @@ const Collections = (() => {
       const isPoster=m.category===poster||m.category===products;
       if(category==='all'){
         if(!isPoster&&!m.video)return false;
+      }else if(category==='Facebook Cover'){
+        if(!isPoster||!m.facebookCover)return false;
       }else if(category===poster?!isPoster:m.category!==category)return false;
       // Poster and video tabs reserve Chinese content for their own filter and All.
       if((category===poster||category==='Video')&&group!=='all'&&group!=='zh'&&languageOf(m)==='zh')return false;

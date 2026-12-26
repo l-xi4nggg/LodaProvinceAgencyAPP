@@ -53,6 +53,7 @@ const LibraryCatalog=(()=>{
       const station=stations.map(s=>s.code).join(' / ');
       const title=branch?x.name:zh(x);
       rows.push({id,code:x.code,alias:x.alias,lang,type,groups,subs,station,stations,title,km:x.km||x.name,en:x.en||x.name,
+        facebookCover:type==='poster'&&x.facebookCover===true,
         thumb:(x.thumbnail||x.poster||raw.url)+'?v='+f.hash,files:[f],publishedAt:x.publishedAt,duration:f.seconds,
         pinned:x.pinnedTutorial,search:[station,...stations.flatMap(s=>[s.name,s.name_zh,s.sale,s.province,s.province_zh])]});
     }
