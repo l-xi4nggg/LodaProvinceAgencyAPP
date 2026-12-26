@@ -76,13 +76,15 @@ async function optimize(files,sets,added){
     if(!added.has(file.url))continue;
     if(added.has(preview)&&/^media\/(content|facebook)\/thumbs\/[\w.-]+\.webp$/i.test(preview)){
       const dest=path.join(site,preview),old=fs.statSync(dest).size;
-      const buf=await sharp(path.join(site,file.url)).rotate().resize({width:480,height:640,fit:'inside',withoutEnlargement:true}).webp({quality:78}).toBuffer();
+      // Decode from memory. libvips can keep a file handle cached on Windows,
+      // preventing replacement of a generated collage used as the thumbnail source.
+      const buf=await sharp(fs.readFileSync(path.join(site,file.url))).rotate().resize({width:480,height:640,fit:'inside',withoutEnlargement:true}).webp({quality:78}).toBuffer();
       if(buf.length<old){fs.writeFileSync(dest,buf);saved+=old-buf.length}
     }
     // Only generated collage previews, never the individual downloads.
     if(covers.has(file.url)&&/-fixed\.jpg$/.test(file.url)&&file.size>300000){
       const dest=path.join(site,file.url);
-      const {data,info}=await sharp(dest).jpeg({quality:84,mozjpeg:true}).toBuffer({resolveWithObject:true});
+      const {data,info}=await sharp(fs.readFileSync(dest)).jpeg({quality:84,mozjpeg:true}).toBuffer({resolveWithObject:true});
       if(info.width!==file.width||info.height!==file.height)throw Error('Unexpected preview dimensions '+file.url);
       if(data.length<file.size*0.85){
         saved+=file.size-data.length;
