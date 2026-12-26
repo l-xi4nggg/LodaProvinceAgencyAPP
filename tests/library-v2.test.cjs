@@ -232,7 +232,7 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   assert.equal(byId.get('V85').type,'guide');
   const covers=C.select(active,'Facebook Cover','all','');
   assert.deepEqual(rows.filter(a=>a.facebookCover).map(a=>a.id),covers.map(a=>a.code));
-  for(const [code,service,topic] of [['AF43','本土','套餐'],['AF44','政策','新客优惠'],['AF45','政策','新客优惠']]){
+  for(const [code,service,topic] of [['AF43','本土','套餐'],['AF44','政策','新客优惠'],['AF45','政策','新客优惠'],['AF46','本土','COD'],['AF47','本土','COD']]){
     const cover=byId.get(code);
     assert.equal(cover.facebookCover,true);
     assert.equal(cover.type,'poster');

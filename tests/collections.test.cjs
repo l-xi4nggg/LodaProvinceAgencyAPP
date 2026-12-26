@@ -5,9 +5,9 @@ const lib=require('../site/collections.js');
 const root=path.join(__dirname,'../site');
 const media=vm.runInNewContext(fs.readFileSync(path.join(root,'data.js'),'utf8')+';catalog.media');
 const additions=media.filter(x=>x.url.startsWith('media/content/'));
-test('all 3168 source codes keep their files and only published items appear in search',()=>{
-  assert.equal(additions.length,3168);
-  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',99],['G',99],['H',99],['I',99],['J',99],['K',99],['L',99],['M',99],['N',99],['O',99],['P',99],['Q',99],['R',99],['S',99],['T',99],['U',99],['V',156],['W',99],['X',99],['Y',99],['Z',99],['AA',99],['AB',99],['AC',99],['AD',99],['AE',99],['AF',45]]){
+test('all 3170 source codes keep their files and only published items appear in search',()=>{
+  assert.equal(additions.length,3170);
+  for(const [prefix,count] of [['A',99],['B',99],['C',99],['D',99],['E',99],['F',99],['G',99],['H',99],['I',99],['J',99],['K',99],['L',99],['M',99],['N',99],['O',99],['P',99],['Q',99],['R',99],['S',99],['T',99],['U',99],['V',156],['W',99],['X',99],['Y',99],['Z',99],['AA',99],['AB',99],['AC',99],['AD',99],['AE',99],['AF',47]]){
     for(let i=1;i<=count;i++){
       const code=prefix+String(i).padStart(2,'0');
       const originals=additions.filter(m=>m.code===code||m.alias===code);
@@ -189,7 +189,7 @@ test('V77–V84 appear once in App tutorials and stay out of regular videos',()=
 
 test('100 new vertical posters follow their service, preserve translated prices and use consecutive codes across G99',()=>{
   const posters=lib.select(media,'Content Poster','all','');
-  assert.equal(posters.length,3053);
+  assert.equal(posters.length,3055);
   assert.equal(posters.filter(m=>m.artworkLang==='zh').length,975);
   for(let i=0;i<100;i++){
     const code=i<54?'G'+(46+i):'H'+String(i-53).padStart(2,'0');
