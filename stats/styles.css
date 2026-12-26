@@ -86,6 +86,25 @@ tbody tr:last-child td{border-bottom:none}
 tbody tr:hover{background:#f8fcfb}
 .tag{margin-left:9px;padding:2px 7px;background:var(--mint);border-radius:6px;vertical-align:1px;font-size:11px}
 .note{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;margin-top:3px}
+.agents :is(td,th):nth-child(2){text-align:left}
+.agents td:first-child,.agents td:nth-child(2){white-space:normal;overflow-wrap:anywhere;max-width:22em}
+.agents td small{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.agent-email{color:var(--green);padding:6px 8px;margin-left:-8px;text-align:left;white-space:normal;min-height:36px;max-width:100%}
+.agent-email[aria-expanded=true]{background:var(--mint)}
+.agent-email bdi{direction:ltr;overflow-wrap:anywhere;min-width:0}
+@media(max-width:960px){
+ .agents .line{flex-wrap:wrap}
+ .agents .scroll{margin-inline:0}
+ .agents table,.agents tbody{display:block}
+ .agents thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .agents tr{display:grid;grid-template-columns:1fr 1fr 1.8fr;gap:0 4px;border-top:1px solid var(--line);padding:13px 0}
+ .agents tr td{border:0;padding:0;text-align:left;white-space:normal;font-size:13px}
+ .agents tr td:nth-child(-n+2){grid-column:1/-1;max-width:none}
+ .agents tr td:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:15px}
+ .agents td small{margin:0}
+ .agents td[data-label]::before{content:attr(data-label);display:block;color:var(--muted);font-size:12px;margin:4px 0 2px}
+ .agents .agent-email{min-height:42px}
+}
 footer{color:var(--muted);margin-top:14px;font-size:12px}
 .empty,.placeholder{text-align:center;padding:64px 12px;color:var(--muted)}
 .empty span{background:var(--mint);color:var(--green);width:58px;height:58px;border-radius:18px;display:grid;place-items:center;margin:auto}

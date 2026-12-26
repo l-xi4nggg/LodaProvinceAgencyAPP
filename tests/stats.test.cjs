@@ -102,9 +102,12 @@ test('Private script rejects missing admins and non-owners before querying or re
     HtmlService:{createHtmlOutputFromFile:()=>({setTitle(){return this},addMetaTag(){return 'ok'}})}};
   vm.runInNewContext(read('stats/Reports.gs')+'\n'+read('stats/Server.gs'),ctx);
   assert.throws(()=>ctx.doGet(),/管理员/);
+  assert.throws(()=>ctx.readAgentEmail('week','AG-123456ACDE'),/管理员/);
   admin=user;user='other@example.test';
+  assert.throws(()=>ctx.readAgentEmail('week','AG-123456ACDE'),/管理员/);
   for(const s of ['overview','popular','agents'])assert.throws(()=>ctx.readStats('week',s),/管理员/);
   user=admin;owner='another@example.test';assert.throws(()=>ctx.doGet(),/管理员/);
+  assert.throws(()=>ctx.readAgentEmail('week','AG-123456ACDE'),/管理员/);
   owner=admin;assert.equal(ctx.doGet(),'ok');assert.throws(()=>ctx.readStats('bad','overview'),/日期/);
   const prod=build();
   assert.match(prod,/const preview=false/);
@@ -113,7 +116,7 @@ test('Private script rejects missing admins and non-owners before querying or re
 });
 test('Production reads the fixed GA4 property and activity collection, never returns a raw UID, and caches server queries',()=>{
   const admin='admin@example.test',identity=()=>({getEmail:()=>admin});
-  const props=new Map([['STATS_ADMIN',admin]]),cache=new Map(),calls=[];
+  const props=new Map([['STATS_ADMIN',admin]]),cache=new Map(),calls=[],lookups=[];
   const today=dateKey_(Date.now());
   const ctx={
     Session:{getActiveUser:identity,getEffectiveUser:identity},
@@ -130,6 +133,16 @@ test('Production reads the fixed GA4 property and activity collection, never ret
       return ga([3,2,'poster:S62']);
     }}},
     UrlFetchApp:{fetch:(url,params)=>{
+      if(url.startsWith('https://identitytoolkit.googleapis.com/v1/projects/loda-province-agency-app/accounts:lookup?fields=')){
+        lookups.push(JSON.parse(params.payload).localId);
+        assert.equal(params.followRedirects,false);
+        assert.equal(params.headers['X-Goog-User-Project'],'loda-province-agency-app');
+        return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({users:[
+          {localId:'private-uid',providerUserInfo:[
+            {providerId:'password',displayName:'wrong identity',email:'unrelated@example.test'},
+            {providerId:'google.com',displayName:'សុខ',email:'agent123@example.test'}]}
+        ]})};
+      }
       if(url.endsWith('/v2/public-items.json')){
         assert.equal(params.headers,undefined);
         return {getContentText:()=>JSON.stringify({'poster:S62':{id:'S62',type:'poster',title:'Example'}})};
@@ -146,10 +159,57 @@ test('Production reads the fixed GA4 property and activity collection, never ret
   assert.equal(ctx.readStats('today','popular').items[0].id,'S62');
   const result=ctx.readStats('today','agents');
   assert.equal(result.agents[0].downloads,2);
-  assert.doesNotMatch(JSON.stringify(result),/private-uid|@example/);
+  assert.equal(result.agents[0].name,'សុខ');
+  assert.equal(result.agents[0].maskedEmail,'age***@example.test');
+  assert.doesNotMatch(JSON.stringify(result),/private-uid|agent123|unrelated|wrong identity/);
+  assert.equal(ctx.readStats('today','agents').agents[0].name,'សុខ');
+  const alias=result.agents[0].alias;
+  assert.throws(()=>ctx.readAgentEmail('week',alias),/过期/);
+  assert.throws(()=>ctx.readAgentEmail('today','private-uid'),/无效/);
+  assert.throws(()=>ctx.readAgentEmail('today','AG-9876543210'),/过期/);
+  assert.throws(()=>ctx.readAgentEmail('__proto__',alias),/日期/);
+  assert.equal(lookups.length,1);
+  assert.equal(ctx.readAgentEmail('today',alias),'agent123@example.test');
+  assert.deepEqual(lookups,[['private-uid'],['private-uid']]);
+  assert.ok(![...cache.values()].join('').includes('agent123@example.test'));
   assert.deepEqual(calls,['date','eventName','customEvent:material_key']);
   props.set('STATS_ADMIN','');
+  assert.throws(()=>ctx.readAgentEmail('today',alias),/管理员/);
   assert.throws(()=>ctx.readStats('today','agents'),/管理员/);
+});
+test('Google provider lookup limits results to active IDs and never presents an email as the nickname',()=>{
+  const batches=[];
+  const ctx={ScriptApp:{getOAuthToken:()=>''},UrlFetchApp:{fetch:(_,p)=>{
+    const ids=JSON.parse(p.payload).localId;
+    batches.push(ids.length);
+    return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({users:[
+      {localId:'0',providerUserInfo:[{providerId:'google.com',displayName:'me@domain.test',email:'me@domain.test'}]},
+      {localId:'1',disabled:true,providerUserInfo:[{providerId:'google.com',displayName:'not available'}]},
+      {localId:'2',providerUserInfo:[{providerId:'password',email:'hidden@domain.test'}]},
+      {localId:'other',providerUserInfo:[{providerId:'google.com',displayName:'unexpected'}]}
+    ]})};
+  }}};
+  vm.runInNewContext(read('stats/Reports.gs')+'\n'+read('stats/Server.gs'),ctx);
+  const profiles=ctx.googleProfiles_(Array.from({length:204},(_,i)=>String(i)));
+  assert.deepEqual(batches,[100,100,4]);
+  assert.equal(profiles.size,1);
+  assert.equal(profiles.get('0').name,'');
+  assert.equal(ctx.maskEmail_('x@domain.test'),'***@domain.test');
+  assert.equal(ctx.maskEmail_('ab@domain.test'),'a***@domain.test');
+  assert.equal(ctx.maskEmail_('abc@domain.test'),'ab***@domain.test');
+  assert.equal(ctx.maskEmail_(''),'');
+});
+test('If the provider is unavailable, stats still work without identity fields or disclosure',()=>{
+  const ctx={ScriptApp:{getOAuthToken:()=>''},Utilities:{DigestAlgorithm:{SHA_256:1},computeDigest:()=>[1,2,3,4,5]},
+    UrlFetchApp:{fetch:url=>url.includes('firestore.googleapis.com')?
+      {getResponseCode:()=>200,getContentText:()=>JSON.stringify([{document:{name:'agencyDaily/demo-uid-1',
+         fields:{at:{timestampValue:'2026-05-01T10:00:00Z'},downloads:{integerValue:'4'}}}}])}:
+      {getResponseCode:()=>403}}};
+  vm.runInNewContext(read('stats/Reports.gs')+'\n'+read('stats/Server.gs'),ctx);
+  const result=ctx.getActivity_(range_('week','2026-05-01'),'week','2026-05-01');
+  assert.equal(result.profilesUnavailable,true);
+  assert.equal(result.agents[0].downloads,4);
+  assert.doesNotMatch(JSON.stringify(result),/demo-uid|maskedEmail|name/);
 });
 test('Preview checks the browser session server-side, protects media, rejects cross-site actions and expires',async t=>{
   const grants=fs.mkdtempSync(path.join(os.tmpdir(),'loda-grant-'));

@@ -2,6 +2,8 @@
 (()=>{
 const $=s=>document.querySelector(s);
 const paths={
+ eye:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+ hide:'M3 3l18 18M9.5 5.4A10 10 0 0 1 12 5c6.5 0 10 7 10 7a22 22 0 0 1-3 4M6 7a20 20 0 0 0-4 5s3.5 7 10 7a10 10 0 0 0 5-1.4M10 10a3 3 0 0 0 4 4',
  home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  download:'M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5',
  bars:'M4 20V9h3v11zM11 20V4h3v16zM18 20v-7h3v7z',
@@ -56,6 +58,7 @@ function toolbar(){
   $('#privacy').textContent=preview?'本机已授权':'仅限本人查看';
 }
 async function load(){
+  hideEmail();
   const current=++seq,section=tab==='daily'?'overview':tab,key=[demo,section,period].join('.');
   toolbar();
   $('#dates').textContent='';$('#stamp').textContent='';
@@ -192,17 +195,63 @@ function popular(){
     <div class="bar"><span><i style="width:${100*a.people/Math.max(1,list[0].people)}%"></i></span><b>${fmt(a.people)}</b></div><span>${fmt(a.count)}</span></div>`).join(''):empty('popular')}
     <p class="note">以发起下载的人数排名。一次下载整套组图只算一次。</p></section>`;
 }
+let openEmail=null;
+function hideEmail(){
+  if(!openEmail)return;
+  const {button,mask,timer}=openEmail;
+  openEmail=null;
+  clearTimeout(timer);
+  button.innerHTML='<bdi>'+esc(mask)+'</bdi>'+icon('eye',16);
+  button.title='查看完整邮箱';
+  button.setAttribute('aria-label',button.title);
+  button.setAttribute('aria-expanded','false');
+  button.removeAttribute('aria-busy');
+}
+async function toggleEmail(button){
+  const same=openEmail?.button===button;
+  hideEmail();
+  if(same||preview||tab!=='agents')return;
+  const alias=button.dataset.email;
+  const mask=data.agents.find(a=>a.alias===alias)?.maskedEmail;
+  if(!mask)return;
+  const pending=openEmail={button,mask};
+  button.setAttribute('aria-busy','true');
+  button.textContent='读取中…';
+  try{
+    const email=await new Promise((resolve,reject)=>google.script.run
+      .withSuccessHandler(resolve).withFailureHandler(reject).readAgentEmail(period,alias));
+    if(openEmail!==pending||!button.isConnected)return;
+    if(document.hidden)return hideEmail();
+    button.innerHTML='<bdi>'+esc(email)+'</bdi>'+icon('hide',16);
+    button.title='隐藏邮箱';
+    button.setAttribute('aria-label',button.title);
+    button.setAttribute('aria-expanded','true');
+    button.removeAttribute('aria-busy');
+    pending.timer=setTimeout(hideEmail,30000);
+  }catch{
+    if(openEmail!==pending)return;
+    button.removeAttribute('aria-busy');
+    button.textContent='读取失败，请刷新后重试';
+    pending.timer=setTimeout(hideEmail,4000);
+  }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hideEmail()});
+window.addEventListener('pagehide',hideEmail);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideEmail()});
 function agents(){
   const rows=[...data.agents].sort((a,b)=>b[agentSort]-a[agentSort]||b.last.localeCompare(a.last));
   const hdr=['代理代号','活跃天数','下载次数','最近活动时间'];
   downloadRows=rows.length?[hdr,...rows.map(a=>[a.alias,a.active,a.downloads,a.last])]:[];
+  const email=a=>a.maskedEmail&&!preview?`<button class="agent-email" type="button" data-email="${esc(a.alias)}" aria-label="查看完整邮箱" aria-expanded="false" title="查看完整邮箱"><bdi>${esc(a.maskedEmail)}</bdi>${icon('eye',16)}</button>`:'—';
   return `<section class="panel agents"><div class="line"><h2>代理使用排行</h2><div class="segments mini">${buttons({active:'按天数',downloads:'按下载'},'order',agentSort)}</div></div>
+  ${data.profilesUnavailable?'<p class="account-note" role="status">暂时无法读取 Google 资料，当前仅显示代理代号。</p>':''}
   ${data.accounts!=null?`<p class="account-note">快照中共有 ${data.accounts} 个 Google 账号，可能包含测试账号。登录不代表已参与统计。</p>`:''}
-  ${rows.length?`<div class="scroll"><table><thead><tr>${hdr.map(t=>`<th>${t}</th>`).join('')}</tr></thead><tbody>
-  ${rows.map(a=>`<tr><td>${esc(a.alias)}</td><td>${a.active}</td><td>${a.downloads}</td><td>${esc(a.last)}</td></tr>`).join('')}</tbody></table></div>`:empty('agents')}
-  <p class="note">按账号代号汇总最近 30 天内开启统计时的活动，不显示个人姓名、邮箱或搜索内容。</p></section>`;
+  ${rows.length?`<div class="scroll"><table><thead><tr>${['Google 昵称 / 代理代号','邮箱',...hdr.slice(1)].map(t=>`<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>
+  ${rows.map(a=>`<tr><td><strong><bdi>${esc(a.name||a.alias)}</bdi></strong>${a.name?`<small>${esc(a.alias)}</small>`:''}</td><td>${email(a)}</td><td data-label="活跃天数">${a.active}</td><td data-label="下载次数">${a.downloads}</td><td data-label="最近活动时间">${esc(a.last)}</td></tr>`).join('')}</tbody></table></div>`:empty('agents')}
+  <p class="note">仅统计近 30 天内已开启统计的活动。点击邮箱可查看完整地址，30 秒后自动隐藏。导出的 CSV 只保留代号和统计数字。</p></section>`;
 }
 function draw(){
+  hideEmail();
   surface.innerHTML=tab==='overview'?cards()+`<div class="charts">${trend()}${ratio()}</div>`+daily():tab==='daily'?daily():tab==='popular'?popular():agents();
   $('#export').disabled=!downloadRows.length;
   drawPlot();
@@ -219,6 +268,8 @@ function csv(){
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  const d=b.dataset;
+ if(d.email)return toggleEmail(b);
+ hideEmail();
  if(d.tab){tab=d.tab;window.scrollTo(0,0);return load()}
  if(d.period){period=d.period;return load()}
  if(d.chart){chart=d.chart;return draw()}

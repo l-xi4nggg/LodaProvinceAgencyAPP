@@ -341,9 +341,9 @@ Object.assign(words,{
  '登录失败':['មិនអាចភ្ជាប់ទៅ Google បានទេ។ អ្នកអាចបន្តជាភ្ញៀវ។','Google sign-in unavailable. You can continue as a guest.','暂时无法使用 Google 登录，可以继续以游客身份使用。'],
  '已取消登录':['បានបោះបង់ការចូល','Sign-in cancelled'],
  '允许登录弹窗':['សូមអនុញ្ញាតបង្អួចលេចឡើង ហើយសាកម្ដងទៀត។','Allow pop-ups for this page and retry.','请允许此页面弹出 Google 登录窗口，再试一次。'],
- '登录统计提示':['ក្រោយពេលចូលគណនី ស្ថិតិសកម្មភាពត្រូវបានបើកដោយស្វ័យប្រវត្តិ។ អ្នកអាចបិទបាននៅក្នុងផ្នែក «គណនីរបស់ខ្ញុំ»។','Activity statistics are on by default after sign-in. You can turn them off in My space.','登录后默认开启活跃度统计，可在「我的空间」随时关闭。'],
+ '登录统计提示':['ពេលចូលគណនី ស្ថិតិសកម្មភាពបើកដោយស្វ័យប្រវត្តិ។ មានតែអ្នកគ្រប់គ្រងប៉ុណ្ណោះដែលអាចមើលឈ្មោះ និងអ៊ីមែល Google របស់អ្នក រួមជាមួយចំនួនថ្ងៃសកម្ម ចំនួនដងទាញយក និងពេលសកម្មចុងក្រោយ។ អ្នកអាចបិទបានក្នុង «គណនីរបស់ខ្ញុំ»។','Activity statistics are on by default after sign-in. Only the administrator can see your Google name and email alongside active days, download counts and last activity. You can turn this off in My space.','登录后默认开启活跃度统计。仅管理员可查看你的 Google 昵称、邮箱、活跃天数、下载次数和最近活动时间。可在「我的空间」关闭。'],
  '参与活跃统计':['ស្ថិតិសកម្មភាព','Activity statistics','活跃度统计'],
- '活跃统计说明':['អ្នកគ្រប់គ្រងអាចមើលចំនួនថ្ងៃសកម្ម ចំនួនដងទាញយក និងពេលសកម្មចុងក្រោយ តាមលេខកូដគណនី។ បិទដើម្បីឈប់ផ្ញើទិន្នន័យពីគណនីនេះលើឧបករណ៍នេះ។','The administrator sees active days, download counts and last activity under an account code. Turn off to stop future reporting for this account on this device.','管理员可通过账号代号查看活跃天数、下载次数和最近活动时间。关闭后，本设备上的这个账号将停止上报新活动。'],
+ '活跃统计说明':['មានតែអ្នកគ្រប់គ្រងប៉ុណ្ណោះដែលអាចមើលឈ្មោះ និងអ៊ីមែល Google របស់អ្នក ចំនួនថ្ងៃសកម្ម ចំនួនដងទាញយក និងពេលសកម្មចុងក្រោយ។ បិទដើម្បីឈប់ផ្ញើសកម្មភាពថ្មីពីឧបករណ៍នេះ។ ទិន្នន័យចាស់នៅតែអាចមើលបានក្នុងរបាយការណ៍ ៣០ ថ្ងៃ។','Only the administrator can view your Google name, email, active days, download counts and last activity. Turning this off stops new reports from this device. Previous activity remains visible in the 30-day report.','仅管理员可查看你的 Google 昵称、邮箱、活跃天数、下载次数和最近活动时间。关闭后，本设备上的此账号停止上报新活动，已有记录仍可在近 30 天的报表中查看。'],
  '未能保存设置':['មិនអាចរក្សាទុកការកំណត់បានទេ','Could not save your preference'],
  '已标记为发布':['បានសម្គាល់ថាបានបង្ហោះ','Marked as posted'],
  '账号下载记录':['ប្រវត្តិទាញយកពីគ្រប់ឧបករណ៍របស់អ្នក។','Download history across your devices.','这里显示同一账号在各设备发起的下载。']
