@@ -71,7 +71,7 @@
     if (url.origin !== new URL(base).origin && !(typeof ImageHost !== 'undefined' && ImageHost.isHosted(url.href))) return null;
     const file = item.file || url.pathname.split('/').pop();
     const name = item.code && !file.startsWith(item.code) ? item.code + '_' + file : file;
-    return {name, url:url.href, size:item.bytes};
+    return {name, url:url.href, size:item.bytes,...(item.mirror?{mirror:item.mirror}:{})};
   }
 
   function readable(bytes) {

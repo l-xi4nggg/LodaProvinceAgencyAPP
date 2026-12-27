@@ -27,14 +27,44 @@ const ImageHost=(()=>{
     signal?.throwIfAborted();
     return blob;
   }
-  async function save(src,name,signal){
-    const blob=await load(src,signal);
-    const link=document.createElement('a');
-    link.href=URL.createObjectURL(blob);
-    link.download=name;
-    document.body.append(link);
-    try{link.click()}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)}
+  let retryAfter=0;
+  async function preferred(mirror,signal){
+    signal?.throwIfAborted();
+    if(!match(mirror)||Date.now()<retryAfter)return null;
+    const request=new AbortController();
+    const cancel=()=>request.abort();
+    signal?.addEventListener('abort',cancel,{once:true});
+    const timer=setTimeout(cancel,6000);
+    try{
+      const blob=await load(mirror,request.signal);
+      signal?.throwIfAborted();
+      return blob;
+    }catch{
+      // Do not turn a cancelled download into a new request. During an
+      // outage, let the rest of a batch use the original site immediately.
+      signal?.throwIfAborted();
+      retryAfter=Date.now()+30000;
+      return null;
+    }finally{
+      clearTimeout(timer);
+      signal?.removeEventListener('abort',cancel);
+    }
   }
-  return {url,origin,limit,isHosted:src=>!!match(src),load,save};
+  function handles(link){
+    return !!(match(link.href)||match(link.dataset?.mirror));
+  }
+  async function saveLink(anchor,signal){
+    // Snapshot before awaiting. A user can navigate to another photo midway.
+    const {href,download}=anchor;
+    const blob=match(href)?await load(href,signal):await preferred(anchor.dataset.mirror,signal);
+    signal?.throwIfAborted();
+    if(!blob&&new URL(href).origin!==location.origin)throw Error('Invalid fallback');
+    const link=document.createElement('a');
+    link.href=blob?URL.createObjectURL(blob):href;
+    link.download=download;
+    document.body.append(link);
+    try{link.click()}finally{link.remove();if(blob)setTimeout(()=>URL.revokeObjectURL(link.href),60000)}
+  }
+  return {url,origin,limit,isHosted:src=>!!match(src),load,preferred,handles,saveLink};
 })();
 if(typeof module!=='undefined')module.exports=ImageHost;

@@ -8,6 +8,53 @@ const bytes=fs.readFileSync(path.join(__dirname,'../site/media/content/AA14.jpg'
 const hash=crypto.createHash('sha256').update(bytes).digest('hex');
 const key='media/content/NEW.jpg',url=image.url(key,hash);
 const media={category:'Content Poster',thumbnail:'media/content/thumbs/NEW.webp',url:key};
+test('Legacy routes cover the old poster folders without admitting agency images or hiding direct links',()=>{
+  const old={category:'មុខទំនិញដែលអាចផុស',url:'media/571.webp'};
+  const poster={...media,url:'media/615.webp'};
+  const rows=[old,poster,{...poster,category:'Agency Profile'},{...media,url:'media/616.webp'},
+    {...old,deleted:true},{...old,video:true},{...old,url:'media/../571.webp'}];
+  assert.deepEqual(eligible({media:rows},[]),[old,poster]);
+  const routes={files:{[old.url]:hash},mirrors:{}};
+  assert.throws(()=>require('../scripts/pages-images.cjs').attach('.', {media:[old]},[],routes),/retain/);
+});
+test('The V1 and V2 ZIP path uses verified mirrors, retries on the original host and respects cancellation',async t=>{
+  const {fileFor}=require('../site/batch.js'),zip=require('../site/batch-zip.js');
+  globalThis.ImageHost=image;
+  t.after(()=>delete globalThis.ImageHost);
+  const base='https://example.com/',entry=fileFor({url:key,mirror:url,bytes:bytes.length},base);
+  const requests=[];
+  let now=1000;
+  t.mock.method(Date,'now',()=>now);
+  let corrupt=false;
+  const download=async(src,opts)=>{
+    requests.push(src);
+    assert.equal(opts.mode,src===url?'cors':'same-origin');
+    const data=corrupt&&src===url?'wrong bytes':bytes;
+    return new Response(data,{headers:{'content-type':'image/jpeg'}});
+  };
+  const fetch=t.mock.method(globalThis,'fetch',download);
+  const cancelled=new AbortController();cancelled.abort();
+  await assert.rejects(image.preferred(url,cancelled.signal),{name:'AbortError'});
+  const active=new AbortController();
+  fetch.mock.mockImplementationOnce((src,{signal})=>new Promise((resolve,reject)=>{
+    signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+  }));
+  const pending=image.preferred(url,active.signal);
+  active.abort();
+  await assert.rejects(pending,{name:'AbortError'});
+  const ok=await zip.create([entry]);
+  assert.deepEqual(requests,[url]);
+  corrupt=true;
+  const recovered=await zip.create([entry]);
+  assert.deepEqual(requests,[url,url,base+key]);
+  assert.deepEqual(Buffer.from(await ok.arrayBuffer()),Buffer.from(await recovered.arrayBuffer()));
+  await zip.create([entry]);
+  assert.deepEqual(requests,[url,url,base+key,base+key]);
+  now+=30001;
+  corrupt=false;
+  await zip.create([entry]);
+  assert.deepEqual(requests,[url,url,base+key,base+key,url]);
+});
 test('Only new approved downloads leave the Pages artifact. Retain mirror, source, thumbnails and records',t=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'loda-cf-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));

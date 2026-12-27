@@ -30,6 +30,10 @@
   async function load(entry, signal) {
     if (typeof entry.text === 'string') return new Blob([entry.text]);
     if (!entry.url) throw new Error('Missing media URL');
+    if (entry.mirror && typeof ImageHost !== 'undefined') {
+      const blob = await ImageHost.preferred(entry.mirror, signal);
+      if (blob && (!entry.size || blob.size === entry.size)) return blob;
+    }
     if (typeof ImageHost !== 'undefined' && ImageHost.isHosted(entry.url)) {
       const blob = await ImageHost.load(entry.url, signal);
       if (entry.size > 0 && entry.size !== blob.size) throw new Error('Incomplete media');

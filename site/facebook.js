@@ -256,6 +256,7 @@ function copyButton(item){
 function imageLink(file,label,style){
  const link=node('a',style);
  link.href=file.url;
+ if(file.mirror)link.dataset.mirror=file.mirror;
  link.download=file.name;
  link.innerHTML=icon('download');
  link.append(node('span','',label));
@@ -286,13 +287,13 @@ function saveSet(item){
  picker.replaceChildren(top,status,grid,node('p','fb-note',t('manualDownload')));
  picker.showModal();
  window.trackAssetDownload?.("set", links.length);
- const batch=links.some(link=>typeof ImageHost!=='undefined'&&ImageHost.isHosted(link.href))?new AbortController():null;
+ const batch=typeof ImageHost!=='undefined'&&links.some(ImageHost.handles)?new AbortController():null;
  picker.onclose=()=>{clearTimeout(pending);batch?.abort()};
  async function next(index){
   if(!picker.open)return;
   status.textContent=t('requesting')+' '+(index+1)+' / '+links.length;
-  if(batch&&ImageHost.isHosted(links[index].href)){
-   try{await ImageHost.save(links[index].href,links[index].download,batch.signal)}
+  if(batch&&ImageHost.handles(links[index])){
+   try{await ImageHost.saveLink(links[index],batch.signal)}
    catch{status.textContent=t('manualDownload');return}
   }else links[index].click();
   if(index+1<links.length)pending=setTimeout(()=>next(index+1),450);
@@ -342,7 +343,7 @@ function details(i,selected){
  const show=n=>{
    const f=files[n];main.replaceChildren(pic(f,i[ui.lang],true));
    main.dataset.name=f.name;
-   if(single){single.href=f.url;single.download=f.name;single.querySelector('span').textContent=t('one')+' 0'+(n+1);}
+   if(single){single.href=f.url;single.download=f.name;single.dataset.mirror=f.mirror||'';single.querySelector('span').textContent=t('one')+' 0'+(n+1);}
    for(const [k,child] of Array.from(thumbs.children).entries())child.setAttribute('aria-pressed',String(k===n));
    help.textContent=mode==='parts'?('01 → 0'+files.length+'  ·  '+t('order')):(i.dimension||i.fixed.width)+' × '+(i.fixed.height||i.dimension)+'  ·  '+t('fixedHint');
  };

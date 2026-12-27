@@ -8,17 +8,22 @@ const manifestPath=path.join(__dirname,'pages-images.json');
 const project='loda-province-agency-images';
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const allowed=/^media\/(?:content|facebook)\/[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:jpe?g|png|webp)$/i;
+// Historical downloads share a directory with branch avatars. Only these
+// original poster numbers may use a mirror outside content/ and facebook/.
+const legacy=/^media\/(?:54[1-9]|55[0-2]|57[1-9]|5[89]\d|60\d|61[0-5])\.webp$/;
 const read=(dir,name)=>fs.readFileSync(path.join(dir,name),'utf8').trim();
 function setsFor(dir){
   const text=read(dir,'facebook-data.js');
   return JSON.parse(text.slice(text.indexOf('['),-1));
 }
 function eligible(catalog,sets){
-  return [...catalog.media.filter(f=>!f.deleted&&!f.video&&f.category==='Content Poster'),
-    ...sets.flatMap(s=>[...s.images,s.fixed])].filter(f=>allowed.test(f.url));
+  const posters=catalog.media.filter(f=>!f.deleted&&!f.video&&(
+    (f.category==='Content Poster'&&(allowed.test(f.url)||legacy.test(f.url)))||
+    (f.category==='មុខទំនិញដែលអាចផុស'&&legacy.test(f.url))));
+  return [...posters,...sets.flatMap(s=>[...s.images,s.fixed]).filter(f=>allowed.test(f.url))];
 }
 function check(dir,file,hash){
-  if(!allowed.test(file)||!/^[a-f0-9]{64}$/.test(hash))throw Error('Unexpected public image '+file);
+  if(!(allowed.test(file)||legacy.test(file))||!/^[a-f0-9]{64}$/.test(hash))throw Error('Unexpected public image '+file);
   const p=path.join(dir,file), stat=fs.lstatSync(p);
   if(!stat.isFile()||stat.size===0||stat.size>host.limit||fs.realpathSync(p)!==path.resolve(p))
     throw Error('Invalid image '+file);
@@ -32,6 +37,7 @@ function attach(dir,catalog,sets,manifest){
   const omit=new Set(),seen=new Set();
   for(const file of eligible(catalog,sets)){
     const key=file.url, hash=manifest.files[key],mirror=manifest.mirrors[key];
+    if(hash&&legacy.test(key))throw Error('Legacy poster must retain its original URL '+key);
     if(hash&&mirror)throw Error('Ambiguous image route '+key);
     if(!hash&&!mirror)continue;
     const remote=check(dir,key,hash||mirror);

@@ -11,12 +11,12 @@ const originalMedia=catalog.media.filter(item=>!item.deleted).map(item=>{
  if(item.hosted)entry.url=item.hosted;
  return entry;
 });
-// Browsers ignore <a download> across origins. Keep native links for all old files.
+// Preserve old anchors so copying a link still shares the original address.
 if(typeof ImageHost!=='undefined')document.addEventListener('click',event=>{
  const link=event.target.closest?.('a[download]');
- if(!link||event.defaultPrevented||!ImageHost.isHosted(link.href))return;
+ if(!link||event.defaultPrevented||!ImageHost.handles(link))return;
  event.preventDefault();
- ImageHost.save(link.href,link.download).catch(()=>alert({
+ ImageHost.saveLink(link).catch(()=>alert({
   km:'មិនអាចទាញយករូបភាពបានទេ។ សូមព្យាយាមម្ដងទៀត។',
   en:'Could not download the image. Please try again.',
   zh:'图片下载失败，请重试。'
@@ -224,6 +224,7 @@ function openImage(item){
  $('imageRetry').hidden=true;
  $('imageZoom').disabled=true;
  const download=$('imageDownload');
+ download.dataset.mirror=item.mirror||'';
  download.hidden=!!item.previewOnly;
  if(item.previewOnly){
   download.removeAttribute('href');
@@ -311,6 +312,7 @@ function card(item){
     km:item.km,en:item.en,title:item.zh,copy:item.copy
   }):'';
   const download=link('↓ '+t('download'),item.download||item.url);download.download=item.file;
+  if(item.mirror)download.dataset.mirror=item.mirror;
   actions.append(download,actionButton(t('share'),()=>share(item.name,mediaURL(item),text||undefined)));
   if(text){
     const read=actionButton(captionLabels[UI.lang].view,()=>readCaption({...item,text}));
@@ -513,7 +515,7 @@ const postSets=window.LodaFacebook?.({
   render();
  },
  openPhotos(title,files,index,previewOnly=false){
-  imageSequence=files.map(f=>({name:title,url:f.url,file:f.name,previewOnly}));
+  imageSequence=files.map(f=>({name:title,url:f.url,mirror:f.mirror,file:f.name,previewOnly}));
   imageIndex=index;
   openImage(imageSequence[index]);
  }

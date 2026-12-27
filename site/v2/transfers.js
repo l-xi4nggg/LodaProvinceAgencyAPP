@@ -24,11 +24,7 @@ const Transfers=(()=>{
    const host=typeof ImageHost!=='undefined'?ImageHost:null;
    if(typeof item.text==='string')blob=new Blob([item.text],{type:'text/plain;charset=utf-8'});
    else if(host?.isHosted(item.src))blob=await host.load(item.src,signal);
-   else if(host?.isHosted(item.mirror)){
-     // The pilot keeps its original GitHub Pages path even during an outage.
-     try{blob=await host.load(item.mirror,AbortSignal.any([signal,AbortSignal.timeout(6000)]))}
-     catch{signal.throwIfAborted()}
-   }
+   else if(item.mirror&&host)blob=await host.preferred(item.mirror,signal);
    if(!blob){
      const response=await fetch(item.src,{signal,mode:'same-origin',credentials:'omit'});
      if(!response.ok||response.headers.get('Content-Type')?.includes('text/html'))throw Error('Unavailable');
@@ -55,7 +51,7 @@ const Transfers=(()=>{
        }
        if(chunk.length===1)await one(chunk[0],signal);
        else{
-         const zip=await LodaZip.create(chunk.map(x=>({name:x.a.id+'/'+x.name,size:x.bytes,url:x.src,text:x.text})),
+         const zip=await LodaZip.create(chunk.map(x=>({name:x.a.id+'/'+x.name,size:x.bytes,url:x.src,mirror:x.mirror,text:x.text})),
            {signal,writable,onProgress:n=>progress(done+n)});
          signal.throwIfAborted();
          if(writable)await writable.close();
