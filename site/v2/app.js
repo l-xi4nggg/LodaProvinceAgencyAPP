@@ -435,6 +435,7 @@ function render(){
  if(signature!==lastFilter)limit=36;
  lastFilter=signature;
  side();hero();titleBar();
+ $('#results').classList.toggle('facebook-sets',page==='set');
  $('#results').classList.toggle('facebook-covers',page==='covers');
  const base=source().filter(a=>matches(a));visible=base.filter(a=>inTab(a,tab)).sort(order);
  sections=resultSections(visible);
