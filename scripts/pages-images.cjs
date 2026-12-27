@@ -147,8 +147,13 @@ async function main(mode){
     next[pilot?'mirrors':'files'][key]=hash;
     changes.push([key,hash]);
   }
-  attach(site,catalog,sets,next);
-  console.log('New images:',changes.length,'Total:',Object.keys(next.files).length+Object.keys(next.mirrors).length);
+  const hosted=attach(site,catalog,sets,next);
+  const countPlanned=Object.keys(next.files).length+Object.keys(next.mirrors).length;
+  if(!pilot){
+    if(countPlanned+2>20000)throw Error('Pages Free file limit');
+    for(const item of files)if(!hosted.has(item.url))throw Error('Review missing image route '+item.url);
+  }
+  console.log('New images:',changes.length,'Total:',countPlanned);
   if(mode==='plan'){for(const [key] of changes)console.log(key);return}
   if(!changes.length)return;
   const head=git('rev-parse','HEAD');

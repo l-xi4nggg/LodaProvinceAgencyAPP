@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.join(__dirname, '..');
-for(const name of ['site/shared.js','site/version.js','site/image-host.js','scripts/pages-videos.cjs']){
+for(const name of ['site/shared.js','site/version.js','site/image-host.js','scripts/pages-videos.cjs','scripts/publish-tg.cjs']){
   new vm.Script(fs.readFileSync(path.join(root,name),'utf8'),{filename:name});
 }
 for (const name of fs.readdirSync(path.join(root, 'drive')).filter(name => name.endsWith('.gs'))) {

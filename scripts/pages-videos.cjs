@@ -48,7 +48,9 @@ function stage(out,revision){
   for(const [key,{sha256}] of Object.entries(manifest)){
     const file=path.join(out,'public',new URL(host.videoURL(key,sha256)).pathname);
     fs.mkdirSync(path.dirname(file),{recursive:true});
-    fs.copyFileSync(path.join(site,key),file,fs.constants.COPYFILE_EXCL);
+    const bytes=read(site,key);
+    if(hash(bytes)!==sha256)throw Error('Snapshot changed '+key);
+    fs.writeFileSync(file,bytes,{flag:'wx'});
   }
   write('proposed.json',manifest);
   write('firebase.json',{hosting:{site:'loda-province-agency-app',public:'public',headers:[
@@ -104,4 +106,4 @@ if(require.main===module){
   else if(mode==='verify'||mode==='verify-backup')verify(require(path.join(out,'proposed.json')),mode==='verify-backup').catch(e=>{console.error(e.message);process.exitCode=1});
   else throw Error('Expected stage or verify');
 }
-module.exports={attach};
+module.exports={attach,videos,read,stage,verify};

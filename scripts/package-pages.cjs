@@ -4,6 +4,14 @@
 const fs=require('node:fs');
 const path=require('node:path');
 
+// Published media must have verified routes. A missed upload must not silently
+// put originals back into the Pages artifact, even if the batch is small.
+function requireRoutes(catalog,sets,hosted){
+  const files=catalog.media.filter(m=>!m.deleted&&(m.video?m.category==='Video':m.category!=='Agency Profile'));
+  for(const set of sets)files.push(...set.images,set.fixed);
+  for(const f of files)if(!hosted.has(f.url))throw Error('Missing verified media route: '+f.url);
+}
+
 // Calculate sizes in the serving/packaging step, not in the source catalog.
 function sizedCatalog(site,catalog){
   for(const item of catalog.media){
@@ -33,6 +41,7 @@ function packagePages(site,output,manifest,videoManifest){
   const production=fs.existsSync(path.join(site,'v2/index.html'));
   const clips=videoManifest??(production?require('./pages-videos.json'):{});
   for(const key of require('./pages-videos.cjs').attach(site,catalog,clips))hosted.add(key);
+  if(production)requireRoutes(catalog,sets,hosted);
   const retired=new Set(['app.js','batch.js','batch.css','facebook.js','facebook.css']);
   fs.cpSync(site,output,{recursive:true,filter:source=>{
     const file=path.relative(site,source).split(path.sep).join('/');
@@ -73,3 +82,4 @@ if(require.main===module){
 }
 module.exports=packagePages;
 module.exports.sizedCatalog=sizedCatalog;
+module.exports.requireRoutes=requireRoutes;
