@@ -74,7 +74,6 @@
  #results .card .subject .meta{padding-top:3px}
  #shortcuts{display:flex;align-items:center;gap:4px;margin:0 0 11px;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
  #shortcuts a{font-size:12px;padding:5px 3px;gap:4px;white-space:nowrap}
- #shortcuts a:last-child svg{display:none}
  #head .mode{width:24px;background:transparent}
  #head .tools{gap:9px}
  .status-tabs{gap:12px}

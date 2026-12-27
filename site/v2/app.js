@@ -269,11 +269,7 @@ function syncMedia(){
 }
 function links(){
  const suffix='lang='+locale.lang+'&theme='+theme;
- const old=mediaURL(),q=old.searchParams;q.set('version','v1');
- if(page==='poster'&&filter.language==='zh'){
-   q.set('group','zh');q.set('type',keyOf(topics,filter.topic)||lookup({'本土':'local','快递':'express','网购':'shopping','直播与电商':'live'},filter.business)||'all');
- }
- return [['map/?'+suffix,'网点查询','pin'],['?view=shared&version=v1&'+suffix,'共享素材','layers'],['freight/?'+suffix,'运费估算','branch'],[old.href,'V1','left']].map(([url,key,i])=>`<a href="${safe(url)}">${icon(i,16)}${t(key)}</a>`).join('');
+ return [['map/?'+suffix,'网点查询','pin'],['?view=shared&'+suffix,'共享素材','layers'],['freight/?'+suffix,'运费估算','branch']].map(([url,key,i])=>`<a href="${safe(url)}">${icon(i,16)}${t(key)}</a>`).join('');
 }
 function pill(key,val,text,current){
  return `<button data-${key}="${val}" aria-pressed="${val===current}" class="chip${active(val===current)}">${safe(t(text))}</button>`;
@@ -731,6 +727,13 @@ function preview(a,pos=0,origin=a.id,resume=null){
  el.querySelector('.dlg-body').scrollTop=position;
  const v=el.querySelector('video');
  if(v){
+  const backup=file.videoRevision&&ImageHost.videoBackup(file.src,file.videoRevision);
+  if(backup)v.onerror=()=>{
+    if(el.querySelector('video')!==v)return;
+    v.onerror=null;
+    if(v.currentTime>0)resume={time:v.currentTime,playing:!v.paused};
+    v.src=backup;
+  };
   v.onloadedmetadata=()=>{
     if(el.querySelector('video')!==v)return;
     const at=resume?.time??db.played[a.id];
@@ -1256,8 +1259,9 @@ if(LibraryCloud.enabled(location.hostname)){
 }
 })().catch(()=>{
  const link=document.getElementById('fallback');
- const u=new URL(location.href);u.searchParams.set('version','v1');link.href=u.href;
+ const u=new URL(location.href);link.href=u.href;
  const lang=u.searchParams.get('lang')||document.documentElement.lang;
- link.textContent=lang.startsWith('zh')?'新版暂时不可用，打开旧版 V1 ↗':lang==='en'?'Library unavailable. Open V1 ↗':'មិនអាចបើកកំណែថ្មីបានទេ។ បើក V1 ↗';
+ link.textContent=lang.startsWith('zh')?'素材库暂时无法加载，点击重试':lang==='en'?'Library unavailable. Tap to retry.':'មិនអាចផ្ទុកបណ្ណាល័យបានទេ។ ចុចដើម្បីព្យាយាមម្ដងទៀត។';
+ link.onclick=event=>{event.preventDefault();location.reload()};
  link.hidden=false;
 });

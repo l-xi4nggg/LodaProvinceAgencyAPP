@@ -2,6 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const site=file=>fs.readFileSync(path.join(__dirname,'../site',file),'utf8');
+const legacyHTML=site('../tests/fixtures/library-v1.html');
 
 function selectTab(nodes,label){
  nodes.filters.children.find(tab=>tab.textContent===label).onclick();
@@ -15,7 +16,7 @@ function library(view='captions',media=[],IntersectionObserver,state=null){
    setAttribute(key,value){this[key]=value;},focus(){},showModal(){this.open=true;},close(){this.open=false;},
    remove(){this.isConnected=false;},append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;}};
  }
- for(const [,tag,id] of site('index.html').matchAll(/<(\w+)\b[^>]*\bid="([^"]+)"/g))nodes[id]=element(tag);
+ for(const [,tag,id] of legacyHTML.matchAll(/<(\w+)\b[^>]*\bid="([^"]+)"/g))nodes[id]=element(tag);
  for(const id of ['profileSort','posterSort','mediaSort'])Object.defineProperty(nodes[id],'options',{get(){return this.children;}});
  const window={IntersectionObserver,LodaUI:{lang:'en',t:key=>window.LodaUI.labels?.[key]||key},addEventListener(event,fn){this[event]=fn;},
   getSelection:()=>({selectAllChildren:node=>{window.selected=node.textContent;}})};
@@ -1156,7 +1157,7 @@ test('Chinese video tab keeps its URL, translated label and download while chang
 test('poster filters default to their first option and explicit All survives a reload',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  const {nodes,context}=library('posters&lang=km&theme=dark',media);
- const domOrder=Array.from(site('index.html').matchAll(/<button [^>]*id="local-(\w+)"/g),m=>m[1]);
+ const domOrder=Array.from(legacyHTML.matchAll(/<button [^>]*id="local-(\w+)"/g),m=>m[1]);
  const groups=nodes.topics.children.map(b=>b.dataset.group);
  assert.deepEqual(groups,['L','S','E','commerce','policy','zh','P','all']);
  assert.equal(nodes.topics.children.at(-1)['aria-pressed'],'true');

@@ -216,10 +216,10 @@ test('Post captions have one brand footer without rewriting other hashtags, link
   assert.equal(PostCopy.withTags(PostCopy.withTags(text)),text+'\n\n'+tags);
   assert.equal(PostCopy.forItem({type:'copy',copy:text}),text);
   assert.equal(PostCopy.forItem({type:'set',copy:''}),'');
-  for(const page of ['index.html','v2/index.html']){
+  for(const page of ['../tests/fixtures/library-v1.html','v2/index.html']){
     const html=read(page);
     assert.ok(html.includes('src="post-copy.js'));
-    assert.ok(html.indexOf('src="post-copy.js')<html.indexOf(page==='index.html'?'src="facebook.js':'src="v2/app.js'));
+    assert.ok(html.indexOf('src="post-copy.js')<html.indexOf(page.startsWith('../')?'src="facebook.js':'src="v2/app.js'));
   }
 });
 test('Drafts respect the artwork language and avoid borrowing personal or promotional details',()=>{
@@ -233,16 +233,20 @@ test('Drafts respect the artwork language and avoid borrowing personal or promot
   assert.match(PostCopy.forItem({...poster,lang:'km',postTopic:'fragile'}),/ងាយបែក/);
   assert.equal(PostCopy.forItem({...poster,copy:'已经配好的正文'}),'已经配好的正文\n\n'+PostCopy.tags);
 });
-test('V2 is the default, with explicit V1 fallback, legacy views and deep links intact',()=>{
+test('Only V2 serves the library, preserving old bookmarks, shared media and map queries',()=>{
   for(const f of fs.readdirSync(path.join(site,'v2')).filter(f=>f.endsWith('.js')))new vm.Script(read('v2/'+f),{filename:f});
   const route=query=>{
     let target;
     vm.runInNewContext(read('version.js'),{URL,location:{href:'https://example.org/agency/'+query,replace:x=>{target=x}}});
     return target;
   };
-  for(const q of ['?version=v1','?version=v1&view=posters&group=L','?version=unknown','?version=v2&view=shared','?version=v2&view=directory','?view=shared','?view=admin','?view=directory'])assert.equal(route(q),undefined);
+  for(const q of ['?version=v1&view=shared','?version=v2&view=shared','?view=shared','?view=admin'])assert.equal(route(q),undefined);
+  for(const q of ['?version=v1','?version=v1&view=posters&group=L','?version=unknown','?version=v1&asset=AA15&lang=km#photo'])
+    assert.equal(route(q),'https://example.org/agency/v2/'+q.replace(/version=(v1|unknown)/,'version=v2'));
+  assert.equal(route('?view=directory&lang=zh#pin'),'https://example.org/agency/map/?lang=zh#pin');
   for(const q of ['','?view=videos&group=L&lang=km','?view=posters&fb=sets&fbLang=zh','?asset=S63#photo'])assert.equal(route(q),'https://example.org/agency/v2/'+q);
-  assert.match(read('index.html'),/id="openV2"[^>]*href="\?version=v2"/);
+  assert.match(read('index.html'),/id="sharedFrame"/);
+  assert.doesNotMatch(read('index.html')+read('v2/index.html')+read('v2/app.js'),/version=v1|id="openV2"|src="app\.js"|['"]V1['"]/);
   const q='?version=v2&view=posters&group=L&type=rates&lang=km#photo';
   assert.equal(route(q),'https://example.org/agency/v2/'+q);
 });

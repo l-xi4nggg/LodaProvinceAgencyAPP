@@ -8,14 +8,20 @@ const bytes=fs.readFileSync(path.join(__dirname,'../site/media/content/AA14.jpg'
 const hash=crypto.createHash('sha256').update(bytes).digest('hex');
 const key='media/content/NEW.jpg',url=image.url(key,hash);
 const media={category:'Content Poster',thumbnail:'media/content/thumbs/NEW.webp',url:key};
-test('Legacy routes cover the old poster folders without admitting agency images or hiding direct links',()=>{
+test('Only legacy posters may move out of the shared folder, never agency images',()=>{
   const old={category:'មុខទំនិញដែលអាចផុស',url:'media/571.webp'};
   const poster={...media,url:'media/615.webp'};
   const rows=[old,poster,{...poster,category:'Agency Profile'},{...media,url:'media/616.webp'},
     {...old,deleted:true},{...old,video:true},{...old,url:'media/../571.webp'}];
   assert.deepEqual(eligible({media:rows},[]),[old,poster]);
-  const routes={files:{[old.url]:hash},mirrors:{}};
-  assert.throws(()=>require('../scripts/pages-images.cjs').attach('.', {media:[old]},[],routes),/retain/);
+  const original=fs.readFileSync(path.join(__dirname,'../site',old.url));
+  const digest=crypto.createHash('sha256').update(original).digest('hex');
+  const routes={files:{[old.url]:digest},mirrors:{}};
+  const {attach}=require('../scripts/pages-images.cjs');
+  const dir=path.resolve(__dirname,'../site');
+  assert.ok(attach(dir,{media:[old]},[],routes).has(old.url));
+  assert.equal(old.hosted,image.url(old.url,digest));
+  assert.throws(()=>attach(dir,{media:[{...old,category:'Agency Profile'}]},[],routes),/missing or retired/);
 });
 test('The V1 and V2 ZIP path uses verified mirrors, retries on the original host and respects cancellation',async t=>{
   const {fileFor}=require('../site/batch.js'),zip=require('../site/batch-zip.js');
@@ -55,7 +61,7 @@ test('The V1 and V2 ZIP path uses verified mirrors, retries on the original host
   await zip.create([entry]);
   assert.deepEqual(requests,[url,url,base+key,base+key,url]);
 });
-test('Only new approved downloads leave the Pages artifact. Retain mirror, source, thumbnails and records',t=>{
+test('Only verified hosted files leave the Pages artifact. Retain mirrors, sources, thumbnails and records',t=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'loda-cf-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   const site=path.join(dir,'site'),out=path.join(dir,'out'),snapshot=path.join(dir,'snapshot');
@@ -90,6 +96,8 @@ test('Image downloads reject arbitrary domains, redirects, error HTML and change
     assert.equal(src,url);assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');
     assert.equal(options.mode,'cors');return reply(bytes);
   });
+  assert.equal((await image.load(url)).size,bytes.length);
+  fetch.mock.mockImplementationOnce(async()=>new Response('',{status:503}));
   assert.equal((await image.load(url)).size,bytes.length);
   await assert.rejects(image.load(url+'?wrong'),/Unknown/);
   fetch.mock.mockImplementation(async()=>reply('bad','text/html'));

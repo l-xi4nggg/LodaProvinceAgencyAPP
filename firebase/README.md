@@ -1,6 +1,6 @@
 # 素材库 V2 的 Google 登录和同步
 
-正式站 V2 与本地预览使用同一个 Firebase 项目 [loda-province-agency-app](https://console.firebase.google.com/project/loda-province-agency-app/overview)，由 puloda126 管理，保持 Spark 免费方案。未使用 Hosting、短信、Cloud Functions、付费备份或素材存储。V1 仍可独立使用。
+正式站 V2 与本地预览使用同一个 Firebase 项目 [loda-province-agency-app](https://console.firebase.google.com/project/loda-province-agency-app/overview)，由 puloda126 管理，保持 Spark 免费方案。Hosting 仅用于已公开的普通视频，发布时只部署 Hosting，操作见[素材发布说明](../scripts/pages-images.md)。不启用短信、Cloud Functions、付费备份或 Cloud Storage。旧版入口已转到 V2。
 
 ## 本机预览
 

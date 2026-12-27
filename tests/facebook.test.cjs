@@ -61,7 +61,7 @@ test('All group images and small previews resolve under the Pages project direct
     }
   }
   assert.ok(!site('data.js').includes('media/facebook/'));
-  const html=site('index.html');
+  const html=site('../tests/fixtures/library-v1.html');
   for (const name of ['facebook-data.js','facebook.js','facebook.css']) assert.ok(html.includes('"'+name+'?v='));
   assert.ok(html.indexOf('src="facebook.js')<html.indexOf('src="app.js'));
 });

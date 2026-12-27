@@ -1,5 +1,5 @@
 'use strict';
-// Keep classification and aliases in the V1 source of truth. A single ID can
+// Keep classification and aliases in the shared catalog. A single ID can
 // match more than one price or policy filter without duplicating a card.
 const LibraryCatalog=(()=>{
   const services={L:'本土',S:'网购',E:'快递',P:'产品',policy:'政策',commerce:'直播与电商',
@@ -24,7 +24,7 @@ const LibraryCatalog=(()=>{
       const info=meta[f.url];
       if(!info)throw Error('File index needs a refresh: '+f.url);
       const name=f.file||f.name;
-      return {...info,key:f.fileId||key,name,src:f.hosted||f.url+'?v='+info.hash,mirror:f.mirror,ratio:ratio(info.w,info.h),
+      return {...info,key:f.fileId||key,name,src:f.hosted||f.url+'?v='+info.hash,mirror:f.mirror,videoRevision:f.videoRevision,ratio:ratio(info.w,info.h),
         ext:f.url.split('.').pop().toUpperCase().replace('JPEG','JPG')};
     }
     const rows=[];
@@ -55,7 +55,7 @@ const LibraryCatalog=(()=>{
       rows.push({id,code:x.code,alias:x.alias,lang,type,groups,subs,station,stations,title,km:x.km||x.name,en:x.en||x.name,
         facebookCover:type==='poster'&&x.facebookCover===true,copy:x.copy,
         postTopic:x.localType||x.posterType||(x.group==='D'?'deals':''),
-        thumb:(x.thumbnail||x.poster||raw.url)+'?v='+f.hash,files:[f],publishedAt:x.publishedAt,duration:f.seconds,
+        thumb:x.thumbnail||x.poster?(x.thumbnail||x.poster)+'?v='+f.hash:f.src,files:[f],publishedAt:x.publishedAt,duration:f.seconds,
         pinned:x.pinnedTutorial,search:[station,...stations.flatMap(s=>[s.name,s.name_zh,s.sale,s.province,s.province_zh])]});
     }
     for(const s of sets){
@@ -64,7 +64,7 @@ const LibraryCatalog=(()=>{
       const sub=s.policyTopics||[s.topic];
       rows.push({id:s.id,alias:s.alias,type:'set',lang:s.artworkLang,groups:[services[s.business]],
         subs:sub.map(k=>topics[k]).filter(Boolean),publishedAt:s.publishedAt,files,km:s.km,en:s.en,title:s.zh,copy:s.copy,
-        thumb:s.fixed.thumbnail||s.fixed.url,search:[s.branch,s.branchName,s.place]});
+        thumb:s.fixed.thumbnail||s.fixed.hosted||s.fixed.url,search:[s.branch,s.branchName,s.place]});
     }
     for(const c of captions){
       rows.push({id:c.code,type:'copy',lang:c.artworkLang||'km',groups:['文案'],subs:[],copy:c.text,title:zh(c),

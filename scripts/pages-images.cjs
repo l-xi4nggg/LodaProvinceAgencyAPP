@@ -9,7 +9,7 @@ const project='loda-province-agency-images';
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const allowed=/^media\/(?:content|facebook)\/[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:jpe?g|png|webp)$/i;
 // Historical downloads share a directory with branch avatars. Only these
-// original poster numbers may use a mirror outside content/ and facebook/.
+// original poster numbers may be hosted outside content/ and facebook/.
 const legacy=/^media\/(?:54[1-9]|55[0-2]|57[1-9]|5[89]\d|60\d|61[0-5])\.webp$/;
 const read=(dir,name)=>fs.readFileSync(path.join(dir,name),'utf8').trim();
 function setsFor(dir){
@@ -37,12 +37,13 @@ function attach(dir,catalog,sets,manifest){
   const omit=new Set(),seen=new Set();
   for(const file of eligible(catalog,sets)){
     const key=file.url, hash=manifest.files[key],mirror=manifest.mirrors[key];
-    if(hash&&legacy.test(key))throw Error('Legacy poster must retain its original URL '+key);
     if(hash&&mirror)throw Error('Ambiguous image route '+key);
     if(!hash&&!mirror)continue;
     const remote=check(dir,key,hash||mirror);
     if(hash){
-      if(!file.thumbnail||!fs.existsSync(path.join(dir,file.thumbnail)))throw Error('Missing local thumbnail '+key);
+      // Early posters never had a separate thumbnail. V2 uses their hosted original.
+      if(file.thumbnail?!fs.existsSync(path.join(dir,file.thumbnail)):!file.category)
+        throw Error('Missing local thumbnail '+key);
       file.hosted=remote;
       omit.add(key);
     }else file.mirror=remote;

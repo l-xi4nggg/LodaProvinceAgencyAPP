@@ -1,6 +1,6 @@
 'use strict';
 // Keep source files and their codes for import deduplication. The website gets
-// only published media and previews, including on direct requests for old URLs.
+// only local previews and files that aren't routed to verified external storage.
 const fs=require('node:fs');
 const path=require('node:path');
 
@@ -12,7 +12,7 @@ function sizedCatalog(site,catalog){
   return 'const catalog='+JSON.stringify(catalog)+';\n';
 }
 
-function packagePages(site,output,manifest){
+function packagePages(site,output,manifest,videoManifest){
   const data=fs.readFileSync(path.join(site,'data.js'),'utf8').trim();
   const catalog=JSON.parse(data.slice('const catalog='.length,-1));
   const removed=new Set();
@@ -30,9 +30,13 @@ function packagePages(site,output,manifest){
   const sets=hasSets?images.setsFor(site):[];
   const routes=manifest??(hasSets?require('./pages-images.json'):{files:{},mirrors:{}});
   const hosted=images.attach(site,catalog,sets,routes);
+  const production=fs.existsSync(path.join(site,'v2/index.html'));
+  const clips=videoManifest??(production?require('./pages-videos.json'):{});
+  for(const key of require('./pages-videos.cjs').attach(site,catalog,clips))hosted.add(key);
+  const retired=new Set(['app.js','batch.js','batch.css','facebook.js','facebook.css']);
   fs.cpSync(site,output,{recursive:true,filter:source=>{
     const file=path.relative(site,source).split(path.sep).join('/');
-    return file!=='data.js'&&!removed.has(file)&&!hosted.has(file);
+    return file!=='data.js'&&!retired.has(file)&&!removed.has(file)&&!hosted.has(file);
   }});
   if(hasSets)fs.writeFileSync(path.join(output,'facebook-data.js'),'window.LodaPhotoSets = '+JSON.stringify(sets)+';\n');
   if(fs.existsSync(path.join(output,'v2/index.html'))){
@@ -46,13 +50,21 @@ function packagePages(site,output,manifest){
       for(const page of ['index.html','v2/index.html']){
         const filename=path.join(output,page);
         let html=fs.readFileSync(filename,'utf8');
-        const assets=page==='index.html'?/src="(?:version|image-host)\.js(?=")/g:/(?:src|href)="[\w./-]+\.(?:js|css)(?=")/g;
-        if(page==='index.html')html=html.replace(/(src="(?:facebook-data|facebook|batch-zip|batch)\.js)\?v=[^"]+/g,'$1'+stamp);
+        const assets=/(?:src|href)="[\w./-]+\.(?:js|css)(?=")/g;
         fs.writeFileSync(filename,html.replace(assets,match=>match+stamp));
       }
     }
   }
   fs.writeFileSync(path.join(output,'data.js'),sizedCatalog(site,catalog));
+  if(production){
+    const bytes=fs.readdirSync(output,{recursive:true}).reduce((n,file)=>{
+      const stat=fs.statSync(path.join(output,file));
+      return n+(stat.isFile()?stat.size:0);
+    },0);
+    console.log('GitHub Pages published bytes:',bytes);
+    if(bytes>=1_000_000_000)throw Error('Pages bundle exceeds target. Verify new media routes before deploying.');
+    if(bytes>950_000_000)console.warn('Less than 50 MB remaining in the Pages bundle');
+  }
 }
 
 if(require.main===module){

@@ -35,7 +35,7 @@
       if (blob && (!entry.size || blob.size === entry.size)) return blob;
     }
     if (typeof ImageHost !== 'undefined' && ImageHost.isHosted(entry.url)) {
-      const blob = await ImageHost.load(entry.url, signal);
+      const blob = await ImageHost.load(entry.url, signal, entry.videoRevision);
       if (entry.size > 0 && entry.size !== blob.size) throw new Error('Incomplete media');
       return blob;
     }

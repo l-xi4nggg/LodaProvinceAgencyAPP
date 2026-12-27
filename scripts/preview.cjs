@@ -10,6 +10,7 @@ function streamFile(req,res,file,type,download=false){const stat=fs.statSync(fil
  if(req.headers.range){const match=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range);if(!match){res.writeHead(416);res.end();return;}const start=Number(match[1]),end=match[2]?Math.min(Number(match[2]),stat.size-1):stat.size-1;if(start>end||start>=stat.size){res.writeHead(416,{'Content-Range':'bytes */'+stat.size});res.end();return;}res.writeHead(206,{'Content-Range':`bytes ${start}-${end}/${stat.size}`,'Content-Length':end-start+1});fs.createReadStream(file,{start,end}).pipe(res);return;}
  res.setHeader('Content-Length',stat.size);fs.createReadStream(file).pipe(res);
 }
+let libraryIndex;
 const server=http.createServer(async(req,res)=>{
  try{
   if(!['127.0.0.1:4173','localhost:4173'].includes(req.headers.host)){res.writeHead(403);res.end('Local preview only');return;}
@@ -22,10 +23,16 @@ const server=http.createServer(async(req,res)=>{
   }
   if(url.pathname.startsWith('/preview-media/')){const id=url.pathname.split('/').pop();if(!/^local_[a-f0-9-]{36}$/.test(id)){res.writeHead(404);res.end();return;}const item=runtime.media(id);if(!item){res.writeHead(404);res.end();return;}streamFile(req,res,item.path,item.mime,url.searchParams.has('download'));return;}
   if(url.pathname.startsWith('/preview-embed/')){const id=url.pathname.split('/').pop(),item=runtime.media(id);if(!item||!/^local_[a-f0-9-]{36}$/.test(id)){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',mime['.html']);res.end('<!doctype html><html><body style="margin:0;background:#111"><video style="width:100%;height:100vh" controls preload="metadata" src="/preview-media/'+id+'"></video></body></html>');return;}
-  if(url.pathname==='/data.js'){
+  if(url.pathname==='/data.js'||url.pathname==='/v2/files.js'){
    const source=fs.readFileSync(path.join(site,'data.js'),'utf8').trim();
    const catalog=JSON.parse(source.slice('const catalog='.length,-1));
+   catalog.media=catalog.media.filter(item=>!item.deleted);
    res.setHeader('Content-Type',mime['.js']);
+   if(url.pathname==='/v2/files.js'){
+    const stamp=['data.js','facebook-data.js','captions.js'].map(f=>fs.statSync(path.join(site,f)).mtimeMs).join('/');
+    if(libraryIndex?.stamp!==stamp)libraryIndex={stamp,js:require('./library-index.cjs').build(site,catalog)};
+    res.end(libraryIndex.js);return;
+   }
    res.end(require('./package-pages.cjs').sizedCatalog(site,catalog));return;
   }
   if(url.pathname==='/config.js'){res.setHeader('Content-Type',mime['.js']);res.end("const sharedGalleryURL=location.origin+'/gallery';");return;}
@@ -38,7 +45,8 @@ const server=http.createServer(async(req,res)=>{
     .replace('<?= parentOrigin ?>','http://'+req.headers.host).replace('<?= homeURL ?>','/').replace('</head>',bridge+'</head>').replace('<main>','<main><p class="preview-banner" data-i18n="previewLabel"></p>');
    res.setHeader('Content-Type',mime['.html']);res.end(html);return;
   }
-  const file=path.resolve(site,'.'+decodeURIComponent(url.pathname==='/freight/'?'/freight/index.html':url.pathname==='/map/'?'/map/index.html':url.pathname==='/'?'/index.html':url.pathname));
+  const entry=['/','/v2/','/freight/','/map/'].includes(url.pathname)?'index.html':'';
+  const file=path.resolve(site,'.'+decodeURIComponent(url.pathname)+entry);
   if(!file.startsWith(site+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end('Not found');return;}streamFile(req,res,file,mime[path.extname(file)]);
  }catch(error){if(!res.headersSent)res.writeHead(500);res.end('Preview error');console.error(error.message);}
 });
