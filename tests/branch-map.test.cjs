@@ -216,3 +216,10 @@ test('branch 777 is searchable by its Chinese and Khmer names in both the map an
   assert.ok(api.profileResults(profiles,index,name).some(m=>'../'+m.url===branch.avatar));
  }
 });
+test('both updated contact numbers find branch 762 and its current profile',()=>{
+ const b=all.find(x=>x.code==='762');
+ assert.equal(b.phone,'010 960 080 / 097 788 1222');
+ for(const q of ['010960080','0977881222'])assert.ok(api.matches(b,q));
+ for(const q of ['010960050','0977481222'])assert.ok(!api.matches(b,q));
+ assert.equal(b.avatar,'../media/agency-697.webp');
+});
