@@ -50,6 +50,7 @@ const LibraryCatalog=(()=>{
         }
       }else groups=[branch?'网点':services[x.group]||'其它'];
       const f=file(raw,'main');
+      if(branch)f.ext='PNG';
       const station=stations.map(s=>s.code).join(' / ');
       const title=branch?x.name:zh(x);
       rows.push({id,code:x.code,alias:x.alias,lang,type,groups,subs,station,stations,title,km:x.km||x.name,en:x.en||x.name,

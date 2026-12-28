@@ -716,7 +716,7 @@ function preview(a,pos=0,origin=a.id,resume=null){
  ${!isText&&(many||adjacent)?`<button class="prev round" data-step="-1" aria-label="${t('上一张')}">${icon('left')}</button><button class="next round" data-step="1" aria-label="${t('下一张')}">${icon('right')}</button>`:''}
  </div>${thumbs}</div>
  <div class="description"><div class="eyebrow">${t(kinds[a.type])}<em>·</em>${t(a.group)}<em>·</em>${localized(a.type)?langFlag(a):''} ${langName(a)}</div>
- <h2>${safe(title(a))}</h2><div class="details-meta">${file.label||shortID(a)} · ${dateText(a.age)} · ${movie?t(a.ratio)+' · '+lengthText(a.duration)+' · ':''}${sizeText(file.bytes)}</div>
+ <h2>${safe(title(a))}</h2><div class="details-meta">${file.label||shortID(a)} · ${dateText(a.age)} · ${movie?t(a.ratio)+' · '+lengthText(a.duration)+' · ':''}${a.type==='branch'?'PNG':sizeText(file.bytes)}</div>
  ${updated(a)?'<div class="update-tip">'+t('旧版已下载，本次有新版可用。')+'</div>':''}
  ${editionButtons(a)}
  ${many?`<div class="progress"><div><b>${group?t('组图'):t('同系列款式')} · ${t('{n} 张',a.files.length)}</b><span>${t(statusOf(a))} ${count}/${a.files.length}</span></div><progress max="${a.files.length}" value="${count}"></progress><small>${file.label?safe(title(a,file)):t('发帖顺序')+' · '+t('第 {n} 张',pos+1)}</small></div>`:''}
@@ -837,25 +837,97 @@ function batchDialog(){
  dialog('regular','批量下载',`<div class="bulk-covers">${bulk.items.slice(0,4).map(a=>a.type==='copy'?icon('copy',30):`<img src="${a.thumb}" alt="">`).join('')}<span>${t('已选 {n} 份素材',bulk.items.length)}</span></div>
  <label class="switchline"><span>${t('跳过已有记录的文件')}</span><input id="skip" type="checkbox" ${bulk.skip?'checked':''}></label>
  <p class="muted">${t(all.some(x=>pair(x.a))?(all.every(x=>x.a.type==='set')?'按张记录':'分开记录'):'版本说明')}</p>
- <div class="stats"><div>${t('已有记录')} <b>${known.length}</b></div><div>${t('已下载')} <b>${known.filter(x=>db.downloads[fileKey(x.a,x.index)].confirmed).length}</b></div><div>${t('仅已发起')} <b>${known.filter(x=>!db.downloads[fileKey(x.a,x.index)].confirmed).length}</b></div><div>${t('所选文件')} <b>${t('{n} 个',all.length)}</b></div><div>${t('自动跳过')} <b>${t('{n} 个',skip.length)}</b></div><div>${t('本次下载')} <b>${t('{n} 个',entries.length)} · ${sizeText(entries.reduce((n,x)=>n+x.bytes,0))}</b></div></div>
- ${editionBreakdown(all,entries)}<p class="muted">${t('批量说明')}</p>`,
- button('close','返回')+button('zip',text,'download','primary',entries.length?'':'disabled'));
+ <div class="stats"><div>${t('已有记录')} <b>${known.length}</b></div><div>${t('已下载')} <b>${known.filter(x=>db.downloads[fileKey(x.a,x.index)].confirmed).length}</b></div><div>${t('仅已发起')} <b>${known.filter(x=>!db.downloads[fileKey(x.a,x.index)].confirmed).length}</b></div><div>${t('所选文件')} <b>${t('{n} 个',all.length)}</b></div><div>${t('自动跳过')} <b>${t('{n} 个',skip.length)}</b></div><div>${t('本次下载')} <b>${t('{n} 个',entries.length)}${entries.some(x=>x.a.type==='branch')?'':' · '+sizeText(entries.reduce((n,x)=>n+x.bytes,0))}</b></div></div>
+ ${editionBreakdown(all,entries)}<p class="muted">${t('批量说明')}${entries.some(x=>x.a.type==='branch')?' '+t('头像格式'):''}</p>`,
+ button('close','返回')+button('download-files',text,'download','primary',entries.length?'':'disabled'));
+}
+// Call share inside the tap handler. Preparing several originals can take
+// longer than the browser's transient user activation window.
+function offerPhotos(files,start,batch,total,signal){
+ return new Promise((resolve,reject)=>{
+  const end=start+files.length;
+  const thumbs=batch.slice(0,4).map(x=>`<img src="${safe(x.a.type==='set'?x.src:x.a.thumb)}" alt="">`).join('');
+  dialog('regular','保存到相册',`<div class="bulk-covers">${thumbs}<span>${start+1}–${end} / ${total}</span></div>
+   <p class="hint" role="status">${t('相册说明')}</p>`,
+    button('separate','逐个下载','download')+button('photos',t('保存 {n} 张图片',files.length),'arrow','primary'));
+  const native=el.querySelector('[data-do="photos"]'),direct=el.querySelector('[data-do="separate"]');
+  const cancel=()=>reject(signal.reason);
+  signal.addEventListener('abort',cancel,{once:true});
+  const finish=shared=>{
+    signal.removeEventListener('abort',cancel);
+    resolve(shared);
+  };
+  direct.onclick=()=>finish(false);
+  native.onclick=async()=>{
+    native.disabled=direct.disabled=true;
+    try{
+      await navigator.share({files});
+      finish(true);
+    }catch(e){
+      if(signal.aborted)return;
+      direct.disabled=false;
+      if(e.name==='AbortError')native.disabled=false;
+      else el.querySelector('.hint').textContent=t('相册不可用');
+    }
+  };
+ });
+}
+function checkDownloads(list){
+ dialog('regular','已发起下载',`<p class="hint">${t('检查下载说明')}</p><div class="retry-files"></div>`,button('close','关闭','','primary'));
+ // Multiple automatic downloads can be blocked without notifying the page.
+ // Keep a manual path to each file without repeating the entire selection.
+ const rows=el.querySelector('.retry-files');
+ let offset=0;
+ function more(){
+   const end=Math.min(list.length,offset+30);
+   for(;offset<end;offset++){
+     const item=list[offset],b=document.createElement('button');
+     b.className='notice';
+     b.innerHTML=`<b>${safe(title(item.a))}${item.a.files.length>1?' · '+t('第 {n} 张',item.index+1):''}</b>${icon('download',18)}`;
+     b.onclick=async()=>{
+       b.disabled=true;
+       try{if(await single(item.a,item.index,false))b.lastElementChild.outerHTML=icon('done',18)}
+       finally{b.disabled=false}
+     };
+     rows.append(b);
+   }
+   if(offset<list.length){
+     const next=document.createElement('button');
+     next.className='menu-row';next.textContent=t('加载更多');
+     next.onclick=()=>{next.remove();more()};rows.append(next);
+   }
+ }
+ more();
 }
 async function startTransfer(setOnly=false){
  const list=setOnly?entriesOf([get(detail.id)]).filter(x=>el.querySelector('[data-one="'+x.index+'"]:enabled')):bulk.entries;
  if(!list.length||transfer)return;
  const controller=new AbortController();transfer=controller;
  const original=detail,owner=epoch,delivered=[];let count=0;
- dialog('regular','准备下载','<div class="progress"><div>'+t('本次下载')+' <span id="count">0 / '+list.length+'</span></div><progress max="'+list.length+'" value="0"></progress></div>',button('close','取消'));
+ const progress=n=>{
+   if(transfer!==controller)return;
+   if(!n||!el.querySelector('progress'))dialog('regular','准备下载','<div class="progress"><div>'+t('本次下载')+' <span id="count"></span></div><progress max="'+list.length+'"></progress></div>',button('close','取消'));
+   el.querySelector('progress').value=n;$('#count').textContent=n+' / '+list.length;
+ };
+ const album=Transfers.supportsAlbum(list)?async(files,start,batch)=>{
+   const shared=await offerPhotos(files,start,batch,list.length,controller.signal);
+   progress(start+files.length);
+   return shared;
+ }:null;
+ progress(0);
  try{
-   await Transfers.run(list,controller.signal,(items,confirmed)=>{if(transfer!==controller)return;record(items,confirmed);count+=items.length;delivered.push(...items)},n=>{
-    if(transfer!==controller)return;el.querySelector('progress').value=n;$('#count').textContent=n+' / '+list.length;
-   });
+   const direct=await Transfers.run(list,controller.signal,items=>{
+     if(transfer!==controller)return;
+     record(items);count+=items.length;delivered.push(...items);
+   },progress,album);
    if(transfer!==controller)return;
    transfer=null;
    if(setOnly)preview(get(original.id),original.index);
-   else{close();selected.clear();multi=false}
-   notify(t(list.some(x=>x.a.type==='set')?'请检查浏览器下载记录，缺图可单独重下':'已发起下载')+' · '+pluralFile(count));
+   else{
+     close();selected.clear();multi=false;bulk=null;
+     if(direct&&list.length>1){checkDownloads(list);return}
+   }
+   notify(t(direct?'请检查浏览器下载记录，缺图可单独重下':'请在相册中确认')+' · '+pluralFile(count));
  }catch(e){
    if(transfer!==controller)return;
    transfer=null;
@@ -1135,7 +1207,7 @@ document.addEventListener('click',async e=>{
   case 'select':multiSelect([a.id]);break;
   case 'all':multiSelect(visible.map(a=>a.id));break;
   case 'confirm':bulk={items:assets.filter(a=>selected.has(a.id)).sort(order),skip:true};batchDialog();break;
-  case 'zip':await startTransfer();break;
+  case 'download-files':await startTransfer();break;
   case 'open':{
    preview(a);break
   }

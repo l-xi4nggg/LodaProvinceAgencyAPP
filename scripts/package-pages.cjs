@@ -42,7 +42,7 @@ function packagePages(site,output,manifest,videoManifest){
   const clips=videoManifest??(production?require('./pages-videos.json'):{});
   for(const key of require('./pages-videos.cjs').attach(site,catalog,clips))hosted.add(key);
   if(production)requireRoutes(catalog,sets,hosted);
-  const retired=new Set(['app.js','batch.js','batch.css','facebook.js','facebook.css']);
+  const retired=new Set(['app.js','batch.js','batch.css','batch-zip.js','facebook.js','facebook.css']);
   fs.cpSync(site,output,{recursive:true,filter:source=>{
     const file=path.relative(site,source).split(path.sep).join('/');
     return file!=='data.js'&&!retired.has(file)&&!removed.has(file)&&!hosted.has(file);

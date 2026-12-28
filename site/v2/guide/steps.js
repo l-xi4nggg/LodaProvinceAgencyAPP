@@ -107,7 +107,7 @@ const GuideSteps=[
       ]},
       {shot:'09c',notes:[
         [270,261,["ទុក «រំលងឯកសារដែលបានស្នើរួច» ឱ្យបើក ដើម្បីចៀសវាងទាញយកស្ទួន។","保持勾选「跳过已有记录的文件」。","Leave Skip previously requested files on."]],
-        [264,690,["ពិនិត្យចំនួនដែលនៅសល់ រួចចុចទាញយក។","核对剩余文件数，点下载。","Check how many files remain, then start the download."]]
+        [264,690,["ចុចទាញយក។ បើឃើញជម្រើសរក្សាទុក សូមជ្រើសអាល់ប៊ុមរូបថតក្នុងម៉ឺនុយទូរសព្ទ។","核对数量，点下载。如出现「保存到相册」，点保存后在系统菜单里选「存储图像」或相册。","Tap Download. If Save to Photos appears, tap Save and choose Save Images or your gallery."]]
       ]}
     ],
     tip:["កម្មវិធីពិនិត្យប្រវត្តិសំណើទាញយក។ វាមិនអាចពិនិត្យឯកសារក្នុងទូរសព្ទបានទេ។","去重依据下载记录，包含仅发起过的请求。网站无法检查手机里是否仍有文件。","Skipping uses request history, including unconfirmed downloads. It cannot check files on your device."]

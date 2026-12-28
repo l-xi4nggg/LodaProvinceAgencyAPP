@@ -293,6 +293,7 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
     if(['guide','video'].includes(a.type))assert.ok(a.duration>0,a.id);
     for(const f of a.files){
       assert.ok(f.key&&f.name&&f.bytes>0&&/^[a-f0-9]{32}$/.test(f.hash),a.id);
+      if(a.type==='branch')assert.equal(f.ext,'PNG');
       if(f.src)assert.ok(f.w>0&&f.h>0&&fs.existsSync(path.join(site,f.src.split('?')[0])),a.id);
     }
   }
@@ -376,12 +377,92 @@ test('Only approved same-type language pairs can switch or resume',()=>{
   delete a.family;delete b.family;
   Catalog.linkEditions(table,[['k','z',true]]);assert.equal(b.timeline,'k');
 });
-test('Large batches split into bounded archives. Invalid and cancelled files are never recorded',async()=>{
-  const part={bytes:25*1024*1024};
-  assert.deepEqual(Transfers.parts([part,part,part,part,part]).map(a=>a.length),[2,2,1]);
+test('V2 requests separate files in order. Invalid and cancelled files are never recorded',async()=>{
+  assert.doesNotMatch(read('v2/index.html'),/batch-zip/);
+  assert.doesNotMatch(read('v2/transfers.js'),/LodaZip|showSaveFilePicker|\.zip/i);
   const controller=new AbortController();
   await assert.rejects(Transfers.one({text:'test',bytes:8},controller.signal),/Incomplete/);
   controller.abort();
   await assert.rejects(Transfers.one({text:'test',bytes:4},controller.signal),{name:'AbortError'});
   assert.equal(Catalog.normalize('  S ០១ '),'s01');
+  const {transfer,clicked}=transferBrowser();
+  const list=['set','set','poster','video','copy'].map((type,i)=>sample(type,i));
+  const history=[],progress=[];
+  const record=(items,confirmed)=>{assert.equal(confirmed,false);history.push(...items)};
+  await transfer.run(list,new AbortController().signal,record,n=>progress.push(n));
+  assert.deepEqual(clicked.map(x=>x.name),list.map(x=>x.name));
+  assert.deepEqual(history,list);
+  assert.deepEqual(progress,[1,2,3,4,5]);
+  const interrupted=new AbortController();
+  await assert.rejects(transfer.run(list,interrupted.signal,items=>{
+    record(items,false);interrupted.abort();
+  },()=>{}),{name:'AbortError'});
+  assert.equal(history.length,list.length+1);
+  assert.equal(clicked.length,history.length);
+  await assert.rejects(transfer.run([{...list[0],bytes:12}],new AbortController().signal,record,()=>{}),/Incomplete/);
+  assert.equal(clicked.length,history.length);
+});
+function sample(type,index){
+  const ext={poster:'jpg',set:'jpg',copy:'txt',video:'mp4',branch:'webp'}[type];
+  const name='test-'+index+'.'+ext;
+  return {a:{type},name,bytes:4,...(type==='copy'?{text:'test'}:{src:name})};
+}
+function transferBrowser(){
+  const clicked=[],canvases=[],navigator={maxTouchPoints:1,share(){},canShare:()=>true};
+  const document={body:{append(){}},createElement(tag){
+    if(tag==='a')return {click(){clicked.push({name:this.download,blob:this.href})},remove(){}};
+    assert.equal(tag,'canvas');
+    const canvas={getContext(){return {drawImage(){}}},toBlob(done,type){
+      canvases.push([this.width,this.height,type]);
+      done(new Blob(['converted'],{type}));
+    }};
+    return canvas;
+  }};
+  class Image{async decode(){this.naturalWidth=2048;this.naturalHeight=2048}}
+  const transfer=vm.runInNewContext(read('v2/transfers.js')+'\nTransfers',{
+    navigator,document,Image,Blob,File:require('node:buffer').File,
+    URL:{createObjectURL:b=>b,revokeObjectURL(){}},setTimeout:fn=>fn(),
+    fetch:async src=>({ok:true,headers:new Headers(),blob:async()=>src.endsWith('.png')?
+      new Blob([Uint8Array.of(137,80,78,71,13,10,26,10)],{type:'image/png'}):new Blob(['test'],{type:'image/jpeg'})})
+  });
+  return {transfer,clicked,canvases,navigator};
+}
+test('Single, batch and photo exports use PNG only for profiles and preserve the original size',async()=>{
+  const {transfer,clicked,canvases}=transferBrowser(),signal=new AbortController().signal;
+  const branch=sample('branch',1),jpg={...branch,name:'សាខា-2.jpg',src:'b.jpg'};
+  const png={...branch,name:'c.png',src:'c.png',bytes:8},poster=sample('poster',4);
+  await transfer.one(branch,signal);
+  await transfer.run([jpg,png,poster],signal,()=>{},()=>{});
+  assert.deepEqual(canvases,[[2048,2048,'image/png'],[2048,2048,'image/png']]);
+  assert.deepEqual(clicked.map(x=>[x.name,x.blob.type,x.blob.size]),[
+    ['test-1.png','image/png',9],['សាខា-2.png','image/png',9],['c.png','image/png',8],['test-4.jpg','image/jpeg',4]]);
+  const list=[branch,jpg,png,poster];
+  const recorded=[];
+  await transfer.run(list,signal,items=>recorded.push(...items),()=>{},async files=>{
+    assert.deepEqual(Array.from(files,f=>f.name),clicked.map(x=>x.name));
+    assert.ok(files.every(f=>f.type===clicked[files.indexOf(f)].blob.type));
+    return true;
+  });
+  assert.deepEqual(recorded,list);assert.equal(clicked.length,4);
+});
+test('Touch photo handoff is bounded, supports fallback, and never logs a cancelled share',async()=>{
+  const {transfer,clicked,navigator}=transferBrowser();
+  const list=Array.from({length:23},(_,i)=>sample('poster',i));
+  assert.ok(transfer.supportsAlbum(list));
+  assert.ok(!transfer.supportsAlbum([sample('video',0)]));
+  const sizes=[],records=[],record=items=>records.push(...items),noop=()=>{};
+  const signal=new AbortController().signal;
+  await transfer.run(list,signal,record,noop,async files=>{sizes.push(files.length);return true});
+  assert.deepEqual(sizes,[10,10,3]);
+  assert.deepEqual(records,list);assert.equal(clicked.length,0);
+  const cancel=new AbortController();
+  await assert.rejects(transfer.run(list,cancel.signal,record,noop,async()=>{cancel.abort();return true}),{name:'AbortError'});
+  assert.deepEqual(records,list);
+  await transfer.run(list.slice(0,2),signal,record,noop,async()=>false);
+  assert.equal(clicked.length,2);
+  navigator.canShare=()=>false;
+  await transfer.run(list.slice(2,4),signal,record,noop,()=>assert.fail('Unsupported files'));
+  assert.deepEqual(clicked.map(x=>x.name),list.slice(0,4).map(x=>x.name));
+  navigator.maxTouchPoints=0;
+  assert.ok(!transfer.supportsAlbum(list));
 });

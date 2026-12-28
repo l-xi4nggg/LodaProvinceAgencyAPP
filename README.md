@@ -62,9 +62,9 @@ Admin link: `<Apps Script /exec URL>?view=admin`. Tokens stay in browser memory.
 
 ## Media and branch behavior
 
-The **Download media** dialog starts with the library's current filters. Switch categories or search to select more files, review the selection or choose **Entire library** and select all. Closing the dialog clears the selection. Only published originals on this site and UTF-8 caption files can enter the ZIP. External files keep their individual download links. Shared gallery uploads are separate.
+V2 downloads each file separately in list order. Facebook sets keep their numbered image order. Branch profiles are exported as full-resolution PNG files in the browser. Original preview URLs, source hashes and download history are unchanged. Other media retain their original formats. Shared gallery uploads are separate.
 
-The preview server and Pages build compute file sizes from the original files. For selections over 60 MiB the browser can write one ZIP directly to a selected file where supported. Otherwise users save independent ZIPs one at a time. Each part contains whole files. No ZIP service, account or additional storage backend is required.
+On supported touch devices the user can send a small batch of images to the system share sheet and choose the photo library if available. Otherwise allow multiple downloads and check the browser’s Downloads folder. The site records requests and lets users retry missing files. Only users can confirm that the files were saved.
 
 - Deleting original catalog media **hides it in the app**, with restoration in Admin. It does not erase a GitHub file or invalidate existing direct URLs. Uploaded media moves to Drive Trash. Replacements create a new verified upload before removing the prior uploaded item.
 - Agency edits and image changes are stored as durable server overrides and synchronize into the public directory. Added agencies receive stable generated IDs; original agencies use stable catalog row IDs. The separate referenced Google My Maps network is an overview and is not automatically edited by this app. Saved coordinates show an exact selected-location map; otherwise the original map link remains available.
