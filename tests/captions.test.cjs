@@ -102,8 +102,8 @@ test('search from the default view spans all posters until a visitor pins a filt
  search('');
  assert.equal(chosen(),'all');
  assert.equal(nodes.localTypes.hidden,true);
- assert.equal(nodes.status.textContent,'3055 results');
- assert.equal(library(context.location.search,media).nodes.status.textContent,'3055 results');
+ assert.equal(nodes.status.textContent,'3100 results');
+ assert.equal(library(context.location.search,media).nodes.status.textContent,'3100 results');
  nodes.topics.children.find(b=>b.dataset.group==='L').onclick();
  search('G40');
  assert.equal(chosen(),'L');
@@ -133,18 +133,24 @@ test('old profile sort links and explicit profile links still open the warehouse
  }
  assert.equal(library('posters&sort=newest').nodes.posterSort.value,'newest');
 });
+// With sort=km the Chinese express results retain their catalog order.
+function chineseExpressPosters(media){
+ return media.filter(m=>!m.deleted&&m.category==='Content Poster'&&m.group==='E'&&
+   m.artworkLang==='zh'&&!['air','jkv','live'].includes(m.posterType));
+}
 test('poster preview loads the original on demand and keeps the separate download and scroll context',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const [first]=chineseExpressPosters(media);
  const {nodes,context}=library('posters&group=E&type=zh&lang=km&sort=km',media);
  const tile=nodes.results.children[0],trigger=tile.children[0],download=tile.children.at(-1).children[0];
  assert.equal(trigger.tag,'button');
  assert.equal(trigger['aria-haspopup'],'dialog');
- assert.equal(trigger.children[0].src,'media/content/thumbs/AD04.webp');
+ assert.equal(trigger.children[0].src,first.thumbnail);
  assert.equal(nodes.imagePane.children.length,0);
  trigger.onclick();
  const image=nodes.imagePane.children.at(-1);
  assert.equal(nodes.imageViewer.open,true);
- assert.equal(image.src,'media/content/AD04.jpg');
+ assert.equal(image.src,first.url);
  assert.equal(nodes.imageDownload.href,image.src);
  assert.equal(nodes.imageDownload.download,download.download);
  assert.equal(nodes.imageZoom.disabled,true);
@@ -169,6 +175,7 @@ test('poster preview loads the original on demand and keeps the separate downloa
 });
 test('preview retries failed loads and does not show a stale image after switching posters',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
+ const [,second]=chineseExpressPosters(media);
  const {nodes,context}=library('posters&group=E&type=zh&sort=km',media);
  for(const [lang,label] of [['km','ពង្រីក'],['zh','放大'],['en','Zoom in']]){
   context.window.LodaUI.lang=lang;context.window['loda:preferences']();
@@ -188,14 +195,14 @@ test('preview retries failed loads and does not show a stale image after switchi
   old.onerror();
   assert.equal(nodes.imageRetry.hidden,true);
   assert.equal(nodes.imageZoom.disabled,true);
-  assert.equal(nodes.imageDownload.href,'media/content/AD05.jpg');
+  assert.equal(nodes.imageDownload.href,second.url);
   nodes.imageClose.onclick();nodes.imageViewer.onclose();
  }
 });
 test('viewer follows all filtered results across page boundaries and updates the original download',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  const {nodes,context}=library('posters&group=E&type=zh&sort=km',media);
- const rows=media.filter(m=>m.group==='E'&&m.artworkLang==='zh'&&!['air','jkv'].includes(m.posterType));
+ const rows=chineseExpressPosters(media);
  const total=rows.length;
  assert.equal(nodes.results.children.length,24);
  nodes.results.children[23].children[0].onclick();
@@ -246,7 +253,7 @@ test('horizontal swipes change images but taps, vertical gestures, pinch, cancel
  swipe(90);
  assert.equal(nodes.imagePosition.textContent,'1 / '+total);
  assert.equal(swipe(-105,7),true);
- assert.equal(nodes.imageDownload.href,'media/content/AD05.jpg');
+ assert.equal(nodes.imageDownload.href,chineseExpressPosters(media)[1].url);
  assert.equal(swipe(-17,2),false);
  assert.equal(swipe(-60,100),false);
  assert.equal(swipe(-110,4,'pinch'),false);
@@ -363,8 +370,8 @@ test('Branches links and search show the 99 local branch posters in all language
   assert.equal(nodes['local-branches-label'].textContent,label);
   assert.equal(nodes['local-branches']['aria-pressed'],'true');
   assert.equal(nodes['local-branches-count'].textContent,'99');
-  assert.equal(nodes['local-other-count'].textContent,'223');
-  assert.equal(nodes['local-all-count'].textContent,'693');
+  assert.equal(nodes['local-other-count'].textContent,'240');
+  assert.equal(nodes['local-all-count'].textContent,'711');
  }
  const codes=()=>nodes.results.children.map(tile=>tile.children[1].textContent.split(' ')[0]);
  assert.equal(codes().length,24);
@@ -461,7 +468,7 @@ test('old promotions URL opens Shopping > Free shipping and subtype links surviv
   assert.equal(nodes.empty.hidden,true);
  }
  button('S').onclick();
- assert.equal(nodes['local-all-count'].textContent,'544');
+ assert.equal(nodes['local-all-count'].textContent,'550');
  nodes.query.value='G01';nodes.query.oninput();
  assert.equal(nodes.empty.hidden,false);
  nodes.query.value='';nodes.query.oninput();
@@ -567,7 +574,7 @@ test('Live / E-commerce has its own entry, empty state and compatible shopping l
 });
 test('both legacy Chinese links preserve search parameters and select the right Chinese service',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- for(const [old,key,count,code] of [['S','shopping',147,'G46'],['E','express',292,'F98']]){
+ for(const [old,key,count,code] of [['S','shopping',153,'G46'],['E','express',297,'F98']]){
   const {nodes,context}=library('posters&group='+old+'&type=zh&lang=km&theme=dark&sort=az',media);
   const params=context.location.searchParams;
   assert.equal(params.get('group'),'zh');
@@ -577,7 +584,7 @@ test('both legacy Chinese links preserve search parameters and select the right 
   assert.equal(params.get('sort'),'az');
   assert.equal(nodes['local-'+key]['aria-pressed'],'true');
   assert.equal(nodes['local-'+key+'-count'].textContent,String(count));
-  assert.equal(nodes['local-all-count'].textContent,'975');
+  assert.equal(nodes['local-all-count'].textContent,'990');
   nodes.query.value=code;nodes.query.oninput();
   assert.equal(nodes.results.children.length,1);
   assert.equal(nodes['local-'+key+'-count'].textContent,'1');
@@ -589,7 +596,7 @@ test('Chinese filters stay in sync with search, visibility, URL and image previe
  const params=context.location.searchParams;
  assert.equal(nodes['local-local']['aria-pressed'],'true');
  const seen=new Set();
- for(const [key,count,code] of [['local',208,'G66'],['shopping',147,'G55'],['live',15,'H76'],['express',292,'G40'],['air',101,'G04'],['jkv',212,'H01']]){
+ for(const [key,count,code] of [['local',211,'G66'],['shopping',153,'G55'],['live',15,'H76'],['express',297,'G40'],['air',102,'G04'],['jkv',212,'H01']]){
   nodes['local-'+key].onclick();
   assert.equal(params.get('type'),key);
   assert.equal(params.get('group'),'zh');
@@ -607,20 +614,20 @@ test('Chinese filters stay in sync with search, visibility, URL and image previe
   assert.equal(nodes['local-all-count'].textContent,'1');
   nodes.query.value='';nodes.query.oninput();
  }
- assert.equal(seen.size,975);
+ assert.equal(seen.size,990);
  context.applySnapshot({overrides:{'static:media/content/H01.jpg':{deleted:true}}});
  assert.equal(nodes['local-jkv-count'].textContent,'211');
- assert.equal(nodes['local-all-count'].textContent,'974');
+ assert.equal(nodes['local-all-count'].textContent,String(seen.size-1));
  nodes['local-all'].onclick();assert.equal(params.get('type'),'all');
 });
 test('Air freight filters separate the two languages and exclude combined transport posters',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- const km=['A49','A50','A51','A52','A53','B24','B25','B26','C11','C63','C64','C65','C66',...Array.from({length:15},(_,i)=>'M'+(67+i)),'T43','T44','T46','T47','X08','X09','X10','X75','X76','X77','X78','X79','Y86','Y87','Y88','Y89','Y90','AA72','AA73','AA74','AA75','AA76','AA77','AA78','AA79','AA80','AA81','AA82','AA83','AA84','AA85','AA86','AA87','AA88','AA89','AA90','AA91','AC19'];
- const zh=['G04','G05','G06','G07','G08','G09','G10','G11','G19','G20','G23','G24','G33','G41','G42','G43','G44','G45','H47','H48','I68','I69','I70','I72','I75','I98','I99','J01','J02','J03','J04','J05','J06','J07','J08','L38','L39','L40','L41','L42','L43','L44','L45','L46','L47','L64',...Array.from({length:30},(_,i)=>'O'+(59+i)),'AD39','AD40','AD41','AD42','AD43','AD54','AD55','AD56','AD57','AD58','AD59','AD60','AD61','AD62','AD63','AD64','AD65','AD66','AD67','AD68','AD69','AD70','AD71','AD72','AD73'];
+ const km=['A49','A50','A51','A52','A53','B24','B25','B26','C11','C63','C64','C65','C66',...Array.from({length:15},(_,i)=>'M'+(67+i)),'T43','T44','T46','T47','X08','X09','X10','X75','X76','X77','X78','X79','Y86','Y87','Y88','Y89','Y90','AA72','AA73','AA74','AA75','AA76','AA77','AA78','AA79','AA80','AA81','AA82','AA83','AA84','AA85','AA86','AA87','AA88','AA89','AA90','AA91','AC19','AF57','AF66'];
+ const zh=['G04','G05','G06','G07','G08','G09','G10','G11','G19','G20','G23','G24','G33','G41','G42','G43','G44','G45','H47','H48','I68','I69','I70','I72','I75','I98','I99','J01','J02','J03','J04','J05','J06','J07','J08','L38','L39','L40','L41','L42','L43','L44','L45','L46','L47','L64',...Array.from({length:30},(_,i)=>'O'+(59+i)),'AD39','AD40','AD41','AD42','AD43','AD54','AD55','AD56','AD57','AD58','AD59','AD60','AD61','AD62','AD63','AD64','AD65','AD66','AD67','AD68','AD69','AD70','AD71','AD72','AD73','AF90'];
  const combined=['A28','B83','B84','B93','C75','E85','E98'];
  for(const [group,expected,counts] of [
-  ['E',km.sort(),{price:76,air:66,jkv:225,other:150,all:517}],
-  ['zh',zh.sort(),{express:292,air:101,shopping:147,live:15,local:208,jkv:212,all:975}]
+  ['E',km.sort(),{price:76,air:68,jkv:226,other:153,all:523}],
+  ['zh',zh.sort(),{express:297,air:102,shopping:153,live:15,local:211,jkv:212,all:990}]
  ]){
   const {nodes,context}=library('posters&group='+group+'&type=air&lang=km&sort=az',media);
   const shown=()=>{
@@ -663,7 +670,7 @@ test('Air freight filters separate the two languages and exclude combined transp
 });
 test('Chinese poster links open Express by default while explicit subcategories take precedence',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- for(const [suffix,key,count] of [['','express',292],['&type=unknown','express',292],['&type=air','air',101],['&type=shopping','shopping',147],['&type=live','live',15],['&type=all','all',975]]){
+ for(const [suffix,key,count] of [['','express',297],['&type=unknown','express',297],['&type=air','air',102],['&type=shopping','shopping',153],['&type=live','live',15],['&type=all','all',990]]){
   const {nodes}=library('posters&group=zh&sort=az'+suffix,media);
   assert.equal(nodes['local-'+key]['aria-pressed'],'true');
   assert.equal(nodes.status.textContent,count+' results');
@@ -678,13 +685,13 @@ test('JP/KR/VN combines all three routes under Express, with localised labels, c
   assert.equal(nodes['local-jkv-label'].textContent,label);
   assert.equal(nodes['local-jkv']['aria-pressed'],'true');
   assert.equal(nodes['local-jkv'].hidden,false);
-  assert.equal(nodes['local-jkv-count'].textContent,'225');
-  assert.equal(nodes['local-all-count'].textContent,'517');
+  assert.equal(nodes['local-jkv-count'].textContent,'226');
+  assert.equal(nodes['local-all-count'].textContent,'523');
   assert.equal(params.get('type'),'jkv');
  }
  while(!nodes.more.hidden)nodes.more.onclick();
  assert.deepEqual(nodes.results.children.map(c=>c.children[1].textContent.split(' ')[0]).sort(),
-   [...Array.from({length:81},(_,n)=>'F'+(n+12)),'K30','L13','L14','L15','L17','L72','L73','L74',...["M82","M83","M84","M85","M86","M87","M88","M89","M90","M91","M92","M93","M94","M95","M96","M97","M98","M99","N01","N02","N03","N04","N05","N06","N07","N08","N09","N10","N11","N12","N13","N14","N15","N16","N17","N18","N19","N20","N21","N22","N23","N24","N25","N26","N27","P45","P46","P47","P48","P49","P50","P51","P52","P53","P54","P55"],...Array.from({length:20},(_,i)=>'T'+(53+i)),'X11','X12','X13','X14','X15','X16','X17','X18','X19','X80','X81','X82','X83','X84','X85','X86','X87','X88','X89','X90','X91','X92','X93','X94','Y96','Y97','Y98','Y99','Z01','Z02','Z03','Z04','Z05','Z06','Z07','Z08','Z09','Z10','Z11','Z12','Z13','Z14','Z15','Z16','AB08','AB09','AB10','AB11','AB12','AB13','AB14','AB15','AB16','AB17','AB18','AB19','AB20','AB21','AB22','AC18'].sort());
+   [...Array.from({length:81},(_,n)=>'F'+(n+12)),'K30','L13','L14','L15','L17','L72','L73','L74',...["M82","M83","M84","M85","M86","M87","M88","M89","M90","M91","M92","M93","M94","M95","M96","M97","M98","M99","N01","N02","N03","N04","N05","N06","N07","N08","N09","N10","N11","N12","N13","N14","N15","N16","N17","N18","N19","N20","N21","N22","N23","N24","N25","N26","N27","P45","P46","P47","P48","P49","P50","P51","P52","P53","P54","P55"],...Array.from({length:20},(_,i)=>'T'+(53+i)),'X11','X12','X13','X14','X15','X16','X17','X18','X19','X80','X81','X82','X83','X84','X85','X86','X87','X88','X89','X90','X91','X92','X93','X94','Y96','Y97','Y98','Y99','Z01','Z02','Z03','Z04','Z05','Z06','Z07','Z08','Z09','Z10','Z11','Z12','Z13','Z14','Z15','Z16','AB08','AB09','AB10','AB11','AB12','AB13','AB14','AB15','AB16','AB17','AB18','AB19','AB20','AB21','AB22','AC18','AF55'].sort());
  nodes.query.value='F12';nodes.query.oninput();
  assert.equal(nodes['local-jkv-count'].textContent,'1');
  for(const key of ['price','other'])assert.equal(nodes['local-'+key+'-count'].textContent,'0');
@@ -1099,7 +1106,7 @@ test('Chinese is a top-level poster filter with stable links, search, preview an
  for(const [lang,label] of [['km','ផ្ទាំងផ្សាយភាសាចិន'],['zh','中文海报'],['en','Chinese posters']]){
   context.window.LodaUI.lang=lang;context.render();
   assert.equal(button('zh').textContent,label);
-  assert.equal(nodes.status.textContent,'975 results');
+  assert.equal(nodes.status.textContent,'990 results');
   assert.equal(nodes.posterSort.options.length,5);
  }
  nodes.posterSort.value='az';nodes.posterSort.onchange();
@@ -1107,8 +1114,8 @@ test('Chinese is a top-level poster filter with stable links, search, preview an
  assert.equal(params.get('group'),'zh');assert.equal(params.get('sort'),'az');
  assert.equal(params.get('theme'),'dark');
  nodes.results.children[0].children[0].onclick();
- assert.equal(nodes.imagePosition.textContent,'1 / 975');
- nodes.imageNext.onclick();assert.equal(nodes.imagePosition.textContent,'2 / 975');
+ assert.equal(nodes.imagePosition.textContent,'1 / 990');
+ nodes.imageNext.onclick();assert.equal(nodes.imagePosition.textContent,'2 / 990');
  nodes.imageClose.onclick();nodes.imageViewer.onclose();
  for(const code of ['G40','G51','G55']){
   nodes.query.value=code;nodes.query.oninput();
@@ -1121,10 +1128,10 @@ test('Chinese is a top-level poster filter with stable links, search, preview an
  nodes.query.value='';nodes.query.oninput();
  button('E').onclick();nodes['local-jkv'].onclick();
  assert.equal(params.get('type'),'jkv');
- assert.equal(nodes.status.textContent,'225 results');
+ assert.equal(nodes.status.textContent,'226 results');
  button('zh').onclick();assert.equal(params.get('type'),'express');
  button('all').onclick();assert.equal(params.get('group'),'all');
- assert.equal(nodes.status.textContent,'3055 results');
+ assert.equal(nodes.status.textContent,'3100 results');
 });
 
 test('Chinese video tab keeps its URL, translated label and download while changing languages',()=>{
@@ -1162,9 +1169,9 @@ test('poster filters default to their first option and explicit All survives a r
  assert.deepEqual(groups,['L','S','E','commerce','policy','zh','P','all']);
  assert.equal(nodes.topics.children.at(-1)['aria-pressed'],'true');
  assert.equal(nodes.posterSort.value,'newest');
- assert.equal(nodes.status.textContent,'3055 results');
+ assert.equal(nodes.status.textContent,'3100 results');
  const pick=g=>nodes.topics.children.find(b=>b.dataset.group===g).onclick();
- for(const [group,type,count,total] of [['L','packages',164,693],['S','deals',117,544],['E','price',76,517],['commerce','live',22,34],['zh','express',292,975]]){
+ for(const [group,type,count,total] of [['L','packages',164,711],['S','deals',117,550],['E','price',76,523],['commerce','live',22,34],['zh','express',297,990]]){
   pick(group);
   const link=library('posters&group='+group,media);
   for(const panel of [nodes,link.nodes]){
@@ -1185,11 +1192,11 @@ test('poster filters default to their first option and explicit All survives a r
  assert.equal(nodes.localTypes.hidden,true);
  assert.equal(context.location.searchParams.has('type'),false);
  pick('all');
- assert.equal(nodes.status.textContent,'3055 results');
+ assert.equal(nodes.status.textContent,'3100 results');
  assert.equal(context.location.searchParams.get('group'),'all');
  assert.equal(context.location.searchParams.has('type'),false);
  const all=library(context.location.search,media).nodes;
- assert.equal(all.status.textContent,'3055 results');
+ assert.equal(all.status.textContent,'3100 results');
  assert.equal(all.topics.children.at(-1)['aria-pressed'],'true');
  assert.equal(all.localTypes.hidden,true);
 });
@@ -1203,7 +1210,7 @@ test('free shipping and keyword filters retain the old URLs in all three languag
   assert.equal(nodes['local-deals-label'].textContent,deals);
   assert.equal(nodes['local-highlights-label'].textContent,keywords);
   assert.equal(nodes['local-highlights']['aria-pressed'],'true');
-  assert.equal(nodes.status.textContent,'240 results');
+  assert.equal(nodes.status.textContent,'244 results');
  }
 });
 test('retired product and sourcing videos stay out of browsing and search without affecting tutorials',()=>{
@@ -1236,8 +1243,8 @@ test('Local standard rates link, translated labels, paging and search isolate K3
   assert.equal(nodes['local-rates-label'].textContent,label);
   assert.equal(nodes['local-rates']['aria-pressed'],'true');
   assert.equal(nodes['local-rates-count'].textContent,'105');
-  assert.equal(nodes['local-other-count'].textContent,'223');
-  assert.equal(nodes['local-all-count'].textContent,'693');
+  assert.equal(nodes['local-other-count'].textContent,'240');
+  assert.equal(nodes['local-all-count'].textContent,'711');
  }
  const codes=()=>nodes.results.children.map(tile=>tile.children[1].textContent.split(' ')[0]);
  const rates=Array.from({length:41},(_,i)=>'K'+(i+31)).concat(['L18','L78','N28','N29','N30','N31','N32','N33','P58','P59','P60','T83','T84','T85','T86','T87','U04','U05','U06','U07','U08','U80','U81','U82','U86','U87','U88','U89','U90','U91','W38','W39','W40','W44','W45','W46','W47','W48','W49','Z27','Z28','Z29','Z30','Z31','Z47','Z48','Z49','Z50','Z51','AB28','AB29','AB30','AB31','AB32','AB38','AB39','AB40','AB41','AB42','AB43','AB44','AB45','AB46','AB47']).sort();
@@ -1247,7 +1254,7 @@ test('Local standard rates link, translated labels, paging and search isolate K3
  assert.equal(nodes.more.hidden,true);
  nodes['local-other'].onclick();
  while(!nodes.more.hidden)nodes.more.onclick();
- assert.equal(codes().length,223);
+ assert.equal(codes().length,240);
  assert.ok(codes().every(c=>!rates.includes(c)));
  nodes.query.value='K71';nodes.query.oninput();
  assert.equal(nodes.empty.hidden,false);
@@ -1281,7 +1288,7 @@ test('Shipping and payment guides have translated labels, distinct results and s
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  for(const [group,key,count,code,labels] of [
   ['policy','guide',35,'P78',['វិធានផ្ញើឥវ៉ាន់','Packing rules','寄件规范']],
-  ['S','payment',82,'R48',['របៀបទូទាត់','Payment guide','付款说明']]
+  ['S','payment',84,'R48',['របៀបទូទាត់','Payment guide','付款说明']]
  ]){
   const {nodes,context}=library('posters&group='+group,media);
   nodes['local-'+key].onclick();
@@ -1321,7 +1328,7 @@ test('Facebook Cover tab uses the original poster files and keeps its own search
 
 test('Newest posters appear first on landing, on category links and in the viewer',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
- for(const [link,code,ext='jpg'] of [[null,'AF46','png'],['posters&sort=bad','AF46','png'],['posters&group=L&type=cod','AF46','png'],['posters&group=L&type=packages','AF43'],['posters&group=S&type=payment','AA17']]){
+ for(const [link,code,ext='jpg'] of [[null,'AF48'],['posters&sort=bad','AF48'],['posters&group=L&type=cod','AF58'],['posters&group=L&type=packages','AF43'],['posters&group=S&type=payment','AF54']]){
   const {nodes}=library(link,media);
   assert.equal(nodes.posterSort.value,'newest');
   nodes.results.children[0].children[0].onclick();
