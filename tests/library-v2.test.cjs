@@ -263,6 +263,20 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   assert.match(byId.get('V110').copy,/ជម្រុះរោម/);
   for(const n of [140,144,145,148,150])assert.match(byId.get('V'+n).copy,/ឆ្មា|🐱/u);
   for(const n of [152,153,154,155,156])assert.match(byId.get('V'+n).copy,/ដំណើររបស់កញ្ចប់មួយ/);
+  const season=rows.filter(a=>a.en.startsWith('LODA Family S01E'));
+  assert.equal(season.length,27);
+  for(const [i,a] of season.entries()){
+    const ep=String(i+1).padStart(2,'0');
+    assert.equal(a.id,'V'+(157+i));
+    assert.equal(a.type,'video');
+    assert.equal(a.lang,'km');
+    assert.ok(a.groups.includes('网购'));
+    assert.ok(a.title.includes('LODA 一家人 第一季 第'+ep+'集'));
+    assert.ok(a.km.includes('គ្រួសារ LODA')&&a.km.includes('ភាគ '+ep));
+    assert.ok(a.en.startsWith('LODA Family S01E'+ep+' '));
+    assert.ok(a.files[0].name.startsWith(a.id+'_LODA_Family_S01E'+ep+'_'));
+    assert.ok(a.copy.includes('ភាគ '+ep)&&a.duration>30);
+  }
   const future=PostCopy.forItem({type:'video',lang:'zh',group:'产品',title:'包裹在路上'});
   assert.match(future,/包裹在路上/);
   assert.doesNotMatch(future,/同款|保存图片/);

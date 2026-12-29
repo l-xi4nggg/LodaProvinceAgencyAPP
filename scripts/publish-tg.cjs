@@ -86,7 +86,7 @@ function backup(cwd,temp,changes){
   const tree=run('write-tree');
   if(parent&&run('rev-parse',parent+'^{tree}')===tree)return parent;
   const revision=run('-c','user.name=Codex','-c','user.email=codex@localhost','commit-tree',tree,
-    ...(parent?['-p',parent]:[]),'-m','Back up approved TG product video exports');
+    ...(parent?['-p',parent]:[]),'-m','Back up approved public video exports');
   run('push','origin',revision+':'+ref);
   return revision;
 }

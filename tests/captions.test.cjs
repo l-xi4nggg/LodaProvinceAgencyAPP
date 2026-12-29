@@ -1219,7 +1219,7 @@ test('retired product and sourcing videos stay out of browsing and search withou
  assert.equal(retired.length,59);
  assert.ok(retired.every(m=>m.category==='Video'&&(m.group==='P'||/^V6[0-8]$/.test(m.code))));
  const {nodes,context}=library('videos&group=all',media);
- assert.equal(nodes.status.textContent,'99 results');
+ assert.equal(nodes.status.textContent,'126 results');
  assert.equal(nodes.topics.children.some(b=>b.dataset.group==='P'),true);
  assert.equal(library('videos&group=P',media).nodes.status.textContent,'72 results');
  assert.equal(library('tutorials',media).nodes.status.textContent,'15 results');
@@ -1278,7 +1278,7 @@ test('videos open on local delivery, with All last and explicit filters preserve
  assert.equal(nodes.status.textContent,'22 results');
  btn('all').onclick();
  assert.equal(context.location.searchParams.get('group'),'all');
- assert.equal(library(context.location.search,media).nodes.status.textContent,'99 results');
+ assert.equal(library(context.location.search,media).nodes.status.textContent,'126 results');
  selectTab(nodes,'Content Poster');selectTab(nodes,'Video');
  assert.equal(btn('L')['aria-pressed'],'true');
  assert.equal(nodes.status.textContent,'22 results');
