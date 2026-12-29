@@ -47,12 +47,13 @@ function geometry(b) {
   boxes(0,b.length);
   return [width,height,duration];
 }
+const {isPublished}=require('../site/v2/catalog.js');
 function build(site,catalog){
   const read=name=>fs.readFileSync(path.join(site,name),'utf8').trim();
   const sets=JSON.parse(read('facebook-data.js').split(/=\s*(?=\[)/,2)[1].slice(0,-1));
   const captions=JSON.parse(read('captions.js').split(/=\s*(?=\[)/,2)[1].slice(0,-1));
   const files={};
-  for(const file of [...catalog.media.filter(x=>!x.deleted),...sets.flatMap(x=>x.images)]){
+  for(const file of [...catalog.media.filter(isPublished),...sets.filter(isPublished).flatMap(x=>x.images)]){
     const data=fs.readFileSync(path.join(site,file.url));
     const [w,h,seconds]=geometry(data);
     if(!data.length||!w||!h||(file.video&&!seconds))throw Error('Missing metadata: '+file.url);
@@ -60,7 +61,7 @@ function build(site,catalog){
   }
   // TXT downloads validate their byte count against the displayed caption.
   const PostCopy=require('../site/post-copy.js');
-  for(const c of PostCopy.captions(captions))files[c.code]={hash:hash(c.text),bytes:Buffer.byteLength(c.text)};
+  for(const c of PostCopy.captions(captions.filter(isPublished)))files[c.code]={hash:hash(c.text),bytes:Buffer.byteLength(c.text)};
   return 'const libraryFiles='+JSON.stringify(files)+';\n';
 }
 module.exports={build,hash,geometry};

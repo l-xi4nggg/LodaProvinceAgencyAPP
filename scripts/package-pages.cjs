@@ -3,6 +3,7 @@
 // only local previews and files that aren't routed to verified external storage.
 const fs=require('node:fs');
 const path=require('node:path');
+const {isPublished}=require('../site/v2/catalog.js');
 
 // Published media must have verified routes. A missed upload must not silently
 // put originals back into the Pages artifact, even if the batch is small.
@@ -23,15 +24,6 @@ function sizedCatalog(site,catalog){
 function packagePages(site,output,manifest,videoManifest){
   const data=fs.readFileSync(path.join(site,'data.js'),'utf8').trim();
   const catalog=JSON.parse(data.slice('const catalog='.length,-1));
-  const removed=new Set();
-  catalog.media=catalog.media.filter(item=>{
-    if(!item.deleted)return true;
-    for(const file of [item.url,item.poster,item.thumbnail])if(file)removed.add(file);
-    return false;
-  });
-  for(const item of catalog.media){
-    for(const file of [item.url,item.poster,item.thumbnail])removed.delete(file);
-  }
   if(fs.existsSync(output))throw Error('Pages output directory already exists');
   const images=require('./pages-images.cjs');
   const hasSets=fs.existsSync(path.join(site,'facebook-data.js'));
@@ -42,13 +34,28 @@ function packagePages(site,output,manifest,videoManifest){
   const clips=videoManifest??(production?require('./pages-videos.json'):{});
   for(const key of require('./pages-videos.cjs').attach(site,catalog,clips))hosted.add(key);
   if(production)requireRoutes(catalog,sets,hosted);
+  // The storage manifest also covers archived originals. Check it before
+  // excluding withdrawn cards, their thumbnails and set previews from Pages.
+  const liveSets=sets.filter(isPublished);
+  const removed=new Set();
+  const retain=new Set();
+  for(const item of [...catalog.media,...sets]){
+    const paths=isPublished(item)?retain:removed;
+    for(const file of item.images?[...item.images,item.fixed]:[item]){
+      for(const key of [file.url,file.thumbnail,file.poster])if(key)paths.add(key);
+    }
+  }
+  for(const key of retain)removed.delete(key);
+  catalog.media=catalog.media.filter(isPublished);
   const retired=new Set(['app.js','batch.js','batch.css','batch-zip.js','facebook.js','facebook.css']);
   fs.cpSync(site,output,{recursive:true,filter:source=>{
     const file=path.relative(site,source).split(path.sep).join('/');
     return file!=='data.js'&&!retired.has(file)&&!removed.has(file)&&!hosted.has(file);
   }});
-  if(hasSets)fs.writeFileSync(path.join(output,'facebook-data.js'),'window.LodaPhotoSets = '+JSON.stringify(sets)+';\n');
+  if(hasSets)fs.writeFileSync(path.join(output,'facebook-data.js'),'window.LodaPhotoSets = '+JSON.stringify(liveSets)+';\n');
   if(fs.existsSync(path.join(output,'v2/index.html'))){
+    const captions=JSON.parse(fs.readFileSync(path.join(site,'captions.js'),'utf8').trim().split(/=\s*(?=\[)/,2)[1].slice(0,-1));
+    fs.writeFileSync(path.join(output,'captions.js'),'const captionLibrary = '+JSON.stringify(captions.filter(isPublished))+';\n');
     const generated=require('./library-index.cjs').build(site,catalog);
     fs.writeFileSync(path.join(output,'v2/files.js'),generated);
     const items=require('./stats-catalog.cjs')(site,catalog);

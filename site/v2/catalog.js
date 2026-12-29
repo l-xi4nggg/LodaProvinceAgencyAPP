@@ -2,10 +2,12 @@
 // Keep classification and aliases in the shared catalog. A single ID can
 // match more than one price or policy filter without duplicating a card.
 const LibraryCatalog=(()=>{
+  // Keep withdrawn files and IDs in the source archive, outside every public index.
+  const isPublished=item=>!item.deleted&&!item.suspended&&item.images?.length!==5;
   const services={L:'本土',S:'网购',E:'快递',P:'产品',policy:'政策',commerce:'直播与电商',
     local:'本土',shopping:'网购',express:'快递',live:'直播',ecommerce:'电商'};
   const topics={packages:'套餐',rates:'常规报价',cod:'COD',branches:'网点',other:'其它',deals:'包邮',
-    price:'价格',highlights:'关键词',payment:'支付',air:'空运',jkv:'日韩越',welcome:'新客优惠',
+    price:'价格',highlights:'关键词',payment:'支付',air:'空运',jkv:'韩越海报',welcome:'新客优惠',
     referral:'老推新',fragile:'易碎品',restricted:'特殊货',guide:'寄件规范',live:'直播',ecommerce:'电商',
     shops:'商家',plans:'套餐',people:'人物',life:'日常',tips:'技巧'};
   // Only add pairs after both originals (and, for videos, timelines) are verified.
@@ -30,7 +32,7 @@ const LibraryCatalog=(()=>{
     const rows=[];
     for(const raw of catalog.media){
       const x={...raw,...overrides.overrides?.['static:'+raw.url]};
-      if(raw.deleted||x.deleted)continue;
+      if(!isPublished(raw)||!isPublished(x))continue;
       const branch=x.category==='Agency Profile',type=branch?'branch':x.video?(x.category==='Video'?'video':'guide'):'poster';
       const lang=branch?'km':C.languageOf(x);
       const stations=branch?B.warehouses(branchIndex,{url:raw.url}):[];
@@ -54,12 +56,13 @@ const LibraryCatalog=(()=>{
       const station=stations.map(s=>s.code).join(' / ');
       const title=branch?x.name:zh(x);
       rows.push({id,code:x.code,alias:x.alias,lang,type,groups,subs,station,stations,title,km:x.km||x.name,en:x.en||x.name,
-        facebookCover:type==='poster'&&x.facebookCover===true,copy:x.copy,
+        facebookCover:type==='poster'&&x.facebookCover===true,newYear:type==='poster'&&x.newYear===true,copy:x.copy,
         postTopic:x.localType||x.posterType||(x.group==='D'?'deals':''),
         thumb:x.thumbnail||x.poster?(x.thumbnail||x.poster)+'?v='+f.hash:f.src,files:[f],publishedAt:x.publishedAt,duration:f.seconds,
         pinned:x.pinnedTutorial,search:[station,...stations.flatMap(s=>[s.name,s.name_zh,s.sale,s.province,s.province_zh])]});
     }
     for(const s of sets){
+      if(!isPublished(s))continue;
       const files=s.images.map(f=>file(f,f.id||f.url.split('/').pop().replace(/\.[^.]+$/,'')));
       if(new Set(files.map(f=>f.key)).size!==files.length)throw Error('Duplicate file ID: '+s.id);
       const sub=s.policyTopics||[s.topic];
@@ -68,6 +71,7 @@ const LibraryCatalog=(()=>{
         thumb:s.fixed.thumbnail||s.fixed.hosted||s.fixed.url,search:[s.branch,s.branchName,s.place]});
     }
     for(const c of captions){
+      if(!isPublished(c))continue;
       rows.push({id:c.code,type:'copy',lang:c.artworkLang||'km',groups:['文案'],subs:[],copy:c.text,title:zh(c),
         en:c.en,km:c.km,publishedAt:c.publishedAt,files:[{key:'copy',...meta[c.code],text:c.text,name:c.code+'.txt',ext:'TXT'}]});
     }
@@ -92,6 +96,6 @@ const LibraryCatalog=(()=>{
       if(sameTimeline===true&&a.type==='video'&&a.duration===b.duration)a.timeline=b.timeline=km;
     }
   }
-  return {build,services,topics,normalize,ratio,linkEditions};
+  return {build,isPublished,services,topics,normalize,ratio,linkEditions};
 })();
 if(typeof module!=='undefined')module.exports=LibraryCatalog;

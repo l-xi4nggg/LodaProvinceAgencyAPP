@@ -106,9 +106,9 @@ const PostCopy=(()=>{
     if(/搜图|拍照|搜同款|搜货|找同款|以图|图片搜索|照片查找/.test(title))return pick(
       'ឃើញម៉ូតដែលចូលចិត្ត តែមិនដឹងឈ្មោះ? រក្សាទុករូប បើក LODA App ហើយចុចរូបកាមេរ៉ា។ ជ្រើសរូបពីទូរស័ព្ទ ដើម្បីរកម៉ូតស្រដៀងគ្នា។',
       '喜欢这个款式，却不知道搜什么词？保存图片，打开 LODA App 点相机图标，从相册选图，就能找相似款。');
-    if(topic==='jkv'||a.sub==='日韩越'){
-      const places=[['日本','ជប៉ុន'],['韩国','កូរ៉េ'],['越南','វៀតណាម']].filter(([zh,km])=>title.includes(zh)||a.km?.includes(km));
-      const origin=places.length===1?pick(places[0][1],places[0][0]):pick('ជប៉ុន កូរ៉េ ឬវៀតណាម','日本、韩国或越南');
+    if(topic==='jkv'||a.sub==='韩越海报'){
+      const places=[['韩国','កូរ៉េ'],['越南','វៀតណាម']].filter(([zh,km])=>title.includes(zh)||a.km?.includes(km));
+      const origin=places.length===1?pick(places[0][1],places[0][0]):pick('កូរ៉េ ឬវៀតណាម','韩国或越南');
       return pick('មានទំនិញនៅ'+origin+' ចង់ផ្ញើមកកម្ពុជា? ផ្ញើរូបទំនិញ ទម្ងន់ និងទីតាំងទទួលមក LODA ដើម្បីសួរពីផ្លូវដឹក និងតម្លៃ។',
         '想从'+origin+'寄到柬埔寨？把商品照片、重量和收件城市发给 LODA，先看看可以走哪条线路、运费怎么算。');
     }

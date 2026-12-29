@@ -26,32 +26,13 @@ test('V2 uses the agency pin for tab and touch icons and keeps the horizontal he
   assert.match(html,/<button class="wordmark"[^>]*><img[^>]*src="Loda\.png"/);
 });
 
-test('The daily V2 introduction follows Cambodia midnight, skips deep links and survives immediate reload',()=>{
+test('The introduction is available manually, never on startup or via a stale welcome link',()=>{
   const source=read('v2/app.js');
-  const methods=source.slice(source.indexOf('const welcomeKey='),source.indexOf('function welcome()'));
-  const store=()=>{
-    const map=new Map();
-    return {getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
-  };
-  for(const localStorage of [store(),{getItem:()=>null,setItem(){throw Error('storage full')}}]){
-    const ui={localStorage,sessionStorage:store(),today:Guest.day(Date.parse('2026-12-24T16:59:59Z'))};
-    const {shouldWelcome,rememberWelcome}=vm.runInNewContext(methods+'\n({shouldWelcome,rememberWelcome})',ui);
-    const auto=query=>shouldWelcome(new URLSearchParams(query));
-    ui.sessionStorage.setItem('loda.agency.v2.welcome','1');
-    assert.ok(auto('lang=km&theme=light'));assert.ok(auto('view=all'));
-    for(const q of ['asset=S63','guide=1','view=posters','view=videos','group=L','q=COD','fb=sets','welcome=1&asset=S63']){
-      assert.equal(auto(q),false,q);
-    }
-    rememberWelcome();
-    assert.equal(auto('lang=en'),false);
-    assert.equal(auto('view=latest'),false);
-    assert.equal(auto('welcome=1&lang=zh'),true);
-    ui.today=Guest.day(Date.parse('2026-12-24T17:00:00Z'));
-    assert.equal(auto('view=videos'),false);
-    assert.equal(auto('lang=zh'),true);
-    rememberWelcome();
-    assert.equal(auto(''),false);
-  }
+  assert.doesNotMatch(source,/shouldWelcome|rememberWelcome|loda\.agency\.v2\.welcome|params\.get\('welcome'\)/);
+  assert.doesNotMatch(source.slice(source.indexOf('restoreMedia();header();render();')),/welcome\(\)/);
+  assert.match(source,/data-do="welcome"/);
+  assert.match(source,/case 'welcome':welcome\(\)/);
+  assert.match(source,/params\.get\('guide'\)==='1'\)showLesson/);
 });
 test('V2 introduction explains optional sign-in and keeps both actions in three languages',()=>{
   const locale=vm.runInNewContext(read('v2/languages.js')+'\nLodaLocale',
@@ -251,12 +232,28 @@ test('Only V2 serves the library, preserving old bookmarks, shared media and map
   assert.equal(route(q),'https://example.org/agency/v2/'+q);
 });
 test('V2 index covers each active file once, preserves Facebook order, excludes collages and retired entries',()=>{
-  const rows=bundle(),active=raw.media.filter(x=>!x.deleted);
+  const rows=bundle(),active=raw.media.filter(Catalog.isPublished);
+  const liveSets=sets.filter(Catalog.isPublished),liveCopy=captions.filter(Catalog.isPublished);
   const files=rows.flatMap(a=>a.files);
-  assert.equal(rows.length,active.length+sets.length+captions.length);
+  assert.equal(rows.length,active.length+liveSets.length+liveCopy.length);
   assert.equal(new Set(rows.map(x=>x.id)).size,rows.length);
-  assert.equal(files.length,active.length+sets.reduce((n,s)=>n+s.images.length,0)+captions.length);
+  assert.equal(files.length,active.length+liveSets.reduce((n,s)=>n+s.images.length,0)+liveCopy.length);
   const byId=new Map(rows.map(a=>[a.id,a]));
+  for(const x of [...raw.media,...sets,...captions].filter(x=>x.suspended||x.images?.length===5)){
+    assert.equal(byId.has(x.code||x.id),false,x.code||x.id);
+  }
+  assert.deepEqual([3,4,5].map(n=>rows.filter(a=>a.type==='set'&&a.files.length===n).length),[509,509,0]);
+  for(const id of ['A41','A67','B71','T71','T72','AF55','QA-Z18A','NY27-04','CAP11','CAP12'])assert.ok(!byId.has(id),id);
+  for(const id of ['F12','BIZ2-C3-01','KM-C3-11','KM-C4-24','H70','AC93'])assert.ok(byId.has(id),id);
+  for(const a of rows.filter(a=>a.groups.includes('快递')||a.type==='copy')){
+    assert.doesNotMatch([a.title,a.km,a.en,PostCopy.forItem(a)].join(' '),/日本|日韩|ជប៉ុន|Japan|🇯🇵/i,a.id);
+  }
+  const regional=rows.filter(a=>a.subs.includes('韩越海报'));
+  assert.deepEqual(['km','zh'].map(lang=>regional.filter(a=>a.lang===lang).length),[121,118]);
+  const holiday=rows.filter(a=>a.newYear);
+  assert.deepEqual(['km','zh'].map(lang=>holiday.filter(a=>a.lang===lang).length),[29,15]);
+  assert.ok(holiday.every(a=>a.type==='poster'&&!a.facebookCover&&a.groups.length));
+  assert.match(read('v2/app.js'),/'set','covers','newyear','video'/);
   const clips=rows.filter(a=>a.type==='guide'||a.type==='video');
   const bodies=clips.map(a=>a.copy?.trim());
   assert.ok(bodies.every(Boolean),'supply captions for new clips and tutorials');
@@ -282,12 +279,12 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
     if(a.lang==='zh')assert.match(post,/[\u4e00-\u9fff]/,a.id);
     if(a.copy)assert.equal(post,PostCopy.withTags(a.copy),a.id);
   }
-  for(const s of sets){
+  for(const s of liveSets){
     const a=byId.get(s.id);
     assert.deepEqual(a.files.map(x=>x.src.split('?')[0]),s.images.map(x=>x.url));
     assert.equal(a.copy,s.copy);
   }
-  for(const c of PostCopy.captions(captions))assert.equal(byId.get(c.code).files[0].hash,Index.hash(c.text));
+  for(const c of PostCopy.captions(liveCopy))assert.equal(byId.get(c.code).files[0].hash,Index.hash(c.text));
   for(const a of rows){
     assert.ok(a.title&&a.km&&a.en&&a.group&&a.time,a.id);
     if(['guide','video'].includes(a.type))assert.ok(a.duration>0,a.id);

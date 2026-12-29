@@ -42,9 +42,9 @@ const stamp=ms=>locale.lang==='km'?new Date(ms+7*3600000).toISOString().slice(0,
 const dateText=n=>locale.lang==='km'?new Date((today-n)*86400000).toISOString().slice(0,10):new Intl.DateTimeFormat(document.documentElement.lang,{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'}).format((today-n)*86400000);
 const lengthText=s=>num(Math.floor(s/60))+':'+num(Math.floor(s%60));
 const kinds={poster:'海报',set:'Facebook 组图',video:'视频',guide:'使用教程',copy:'文案',branch:'网点头像'};
-// The cover collection shares poster IDs, files and history. Keep type totals disjoint.
-const libraryPages=['grid','poster','set','covers','video','guide','copy','branch'];
-const views={latest:'最新素材',grid:'全部素材',...kinds,covers:'Facebook Cover',heart:'我的收藏',history:'下载记录',posted:'已发布'};
+// Curated poster collections reuse a single ID, file and download history.
+const libraryPages=['grid','poster','set','covers','newyear','video','guide','copy','branch'];
+const views={latest:'最新素材',grid:'全部素材',...kinds,covers:'Facebook Cover',newyear:'新年海报',heart:'我的收藏',history:'下载记录',posted:'已发布'};
 const sizeText=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1)+' MB';
 function notify(msg){
  const t=$('#toast');clearTimeout(toastTimer);
@@ -67,6 +67,7 @@ const byLanguage={
  set:{km:'柬文组图',zh:'中文组图',language:'组图语言',swap:'同款组图'},
  video:{km:'柬文视频',zh:'中文视频',language:'视频语言',swap:'同款视频'}
 };
+byLanguage.newyear=byLanguage.poster;
 const localized=type=>Object.hasOwn(byLanguage,type);
 const choicesFor=type=>[['km',byLanguage[type].km],['zh',byLanguage[type].zh],['','全部语言']];
 let page='latest';
@@ -76,7 +77,7 @@ const mediaLabel=a=>t(a.type==='set'?'组图':kinds[a.type]);
 const shortID=a=>a.station||a.id;
 const statusCount=a=>a.type==='set'?t('{n} 张',a.files.length):a.type==='poster'&&a.files.length>1?t('{n} 款',a.files.length):'';
 function sideItem(p){
- const n=p==='latest'?recent.length:p==='heart'?db.favorite.length:p==='history'?assets.filter(a=>downloads(a)||updated(a)).length:p==='posted'?db.published.length:'';
+ const n=p==='latest'?recent.length:p==='heart'?db.favorite.filter(get).length:p==='history'?assets.filter(a=>downloads(a)||updated(a)).length:p==='posted'?db.published.filter(get).length:'';
  return `<button data-go="${p}" class="side-item${active(page===p)}" ${page===p?'aria-current="page"':''}>${icon(p)}${t(views[p])}${n!==''?`<span>${n}</span>`:''}</button>`;
 }
 function side(){
@@ -108,6 +109,7 @@ function source(){
   case 'posted':return assets.filter(published);
   case 'grid':return assets;
   case 'covers':return assets.filter(a=>a.facebookCover);
+  case 'newyear':return assets.filter(a=>a.newYear);
   default:return assets.filter(a=>a.type===page);
  }
 }
@@ -215,7 +217,7 @@ function restoreMedia(){
  clear();
  let g=q.get(fb?'fbService':'group'),k=q.get(fb?'fbTopic':'type');
  const art=q.get(fb?'fbLang':'art');
- if(['3','4','5'].includes(q.get('layout')))filter.format=q.get('layout');
+ if(page==='set'&&['3','4'].includes(q.get('layout')))filter.format=q.get('layout');
  if(page==='poster'){
    if(g==='D'){g='S';k='deals'}
    if(g==='L'&&k==='notices')k='other';
@@ -236,10 +238,10 @@ function restoreMedia(){
    filter.topic=lookup(topics,k);
    if(art==='all'||(!art&&g==='all'&&!fb))filter.language='';
    else if(['km','zh','en','und'].includes(art))filter.language=art;
-   else if(page==='set'&&filter.format==='5')filter.language='zh';
  }
  if(groups[0].includes(q.get('business')))filter.business=q.get('business');
  if(groups[1].includes(q.get('topic')))filter.topic=q.get('topic');
+ if(q.get('topic')==='日韩越')filter.topic=topics.jkv;
  const legacy=lookup({az:'code',newest:'new',oldest:'old'},order);
  sort=legacy||lookup(sortNames,order)&&order||'new';
  if(Object.hasOwn(tabNames,q.get('tab')))tab=q.get('tab');
@@ -488,22 +490,7 @@ function showPanel(type,head,body,footer){
  if(!el.open)el.showModal();
  document.body.classList.add('locked');el.scrollTop=0;
 }
-// This introduction belongs to the browser, never to a guest or Firebase record.
-const welcomeKey='loda.agency.v2.welcome';
-function shouldWelcome(q){
- if(!['','all','latest'].includes(q.get('view')||'')||
-   ['asset','guide','q','group','type','fb','tab','sort','topic','business','art','layout','paired'].some(k=>q.has(k)))return false;
- if(q.get('welcome')==='1')return true;
- try{if(localStorage.getItem(welcomeKey)===String(today))return false}catch{}
- try{if(sessionStorage.getItem(welcomeKey)===String(today))return false}catch{}
- return true;
-}
-function rememberWelcome(){
- // Record the Cambodian day on display, even if the tab closes before dismissal.
- try{localStorage.setItem(welcomeKey,String(today))}catch{
-   try{sessionStorage.setItem(welcomeKey,String(today))}catch{}
- }
-}
+// Available on demand from My Space. Never interrupt library navigation.
 function welcome(){
  const languages=Object.entries(locale.languages).map(([code,label])=>
    `<button data-lang="${code}" lang="${code}" aria-pressed="${code===locale.lang}">${flag(code)}${label}</button>`
@@ -541,7 +528,7 @@ function account(){
 function hasGuestData(){return Object.keys(guestData.edits||{}).length>0}
 function askMerge(){
  if(!profile)return;
- const records=[['收藏夹',guestData.favorite.length],['下载记录',Object.keys(guestData.downloads).length],['已发布',guestData.published.length]];
+ const records=[['收藏夹',guestData.favorite.filter(get).length],['下载记录',Object.keys(guestData.downloads).length],['已发布',guestData.published.filter(get).length]];
  dialog('regular','合并本机记录',userCard()+`<div class="merge-totals">${records.map(([label,n])=>`<div><b>${n}</b>${t(label)}</div>`).join('')}</div>
  <p class="hint">${t('合并说明')}</p>`,button('later','暂不合并')+button('merge','合并本机记录','','primary'));
 }
@@ -664,11 +651,11 @@ function filterDialog(){
  const facets=localized(page)?mediaFacets(draft):null;
  const business=facets?facets.businesses.map(v=>[v,v]):page==='branch'?items('group',[...new Set(src.map(a=>a.group))]):items('group',groups[0]);
  const topics=facets?facets.topics.map(v=>[v,v]):items('sub',groups[1]);
- const formats=page==='set'?['3','4','5'].map(v=>[v,t('{n} 张',v)]):[];
+ const formats=page==='set'?['3','4'].filter(v=>src.some(a=>a.files.length===Number(v))).map(v=>[v,t('{n} 张',v)]):[];
  const previous=mode==='filters'?el.querySelector('.dlg-body').scrollTop:0;
  const n=src.filter(a=>matches(a,draft)&&inTab(a,tab)).length;
  dialog('filters','筛选素材',
-  (!kinds[page]&&page!=='covers'?area('type','素材类型',Object.entries(kinds).filter(([k])=>src.some(a=>a.type===k))):'')+
+  (!kinds[page]&&page!=='covers'&&page!=='newyear'?area('type','素材类型',Object.entries(kinds).filter(([k])=>src.some(a=>a.type===k))):'')+
   (facets?area('language',byLanguage[page].language,choicesFor(page).slice(0,2).filter(([k])=>src.some(a=>a.lang===k))):'')+
   (business.length?area('business','业务分类',business):'')+
   (topics.length?area('topic','主题',topics):'')+
@@ -1318,7 +1305,6 @@ const chosen=get(params.get('asset'));
 const showLinked=()=>preview(chosen,Math.min(chosen.files.length-1,Math.max(0,parseInt(params.get('image'),10)-1||0)));
 if(chosen&&!restoring)showLinked();
 else if(params.get('guide')==='1')showLesson(true);
-else if(shouldWelcome(params)){welcome();rememberWelcome()}
 $('#fallback').hidden=true;
 if(LibraryCloud.enabled(location.hostname)){
  cloud=LibraryCloud.open({guard:LibraryState.schema(assets,Guest.fileKey),guest:Guest,

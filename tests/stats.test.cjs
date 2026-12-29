@@ -48,7 +48,7 @@ test('Batch and partial-set rankings collapse duplicate item codes without inclu
   assert.deepEqual(actual,['set:E5-01','poster:S62','video:V124','guide:Clip 18'].map(material_key=>({material_key})));
   const catalog=require('../scripts/stats-catalog.cjs')(path.join(root,'site'),JSON.parse(read('site/data.js').trim().slice(14,-1)));
   assert.ok(Object.values(catalog).every(r=>['set','poster','video','guide'].includes(r.type)&&Object.keys(r).length===4));
-  assert.deepEqual(ranking_(ga([15,5,'poster:S62'],[10,6,'set:E5-01'],[100,9,'(not set)'],[4,2,'__proto__']),catalog).map(r=>r.id),['E5-01','S62']);
+  assert.deepEqual(ranking_(ga([15,5,'poster:S62'],[10,6,'set:E3-01'],[10,9,'set:E5-01'],[10,9,'poster:AF55'],[100,9,'(not set)'],[4,2,'__proto__']),catalog).map(r=>r.id),['E3-01','S62']);
 });
 test('Activity defaults on after sign-in, rotates daily, remembers per-account opt-out and stops on quota',async()=>{
   const docs=new Map(),pref=new Map();

@@ -72,6 +72,7 @@ const captionLibrary = [
   },
   {
     "code": "CAP11",
+    "suspended": "jp-freight",
     "publishedAt": "2026-12-15T03:21:08.000Z",
     "en": "LODA app services · Public channel",
     "km": "សេវាកម្មក្នុងកម្មវិធី LODA · ឆានែលសាធារណៈ",
@@ -79,6 +80,7 @@ const captionLibrary = [
   },
   {
     "code": "CAP12",
+    "suspended": "jp-freight",
     "publishedAt": "2026-12-15T03:21:08.000Z",
     "en": "LODA app services · Invite link",
     "km": "សេវាកម្មក្នុងកម្មវិធី LODA · តំណអញ្ជើញ",
