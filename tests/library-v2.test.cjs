@@ -69,7 +69,7 @@ function libraryOrder(ui){
     source.slice(source.indexOf('const collator='),source.indexOf('function more()'))+
     '\n({order,resultSections,sectionTitle})',ui);
 }
-test('Latest prefers images within a Cambodia day, All prefers them across days, explicit sorts are unchanged',()=>{
+test('Latest and All sort by Cambodia day before image priority, with explicit sorts unchanged',()=>{
   const ui={page:'latest',sort:'new',search:{value:''},db:{}};
   const {order:compare}=libraryOrder(ui);
   const rows=[
@@ -81,13 +81,12 @@ test('Latest prefers images within a Cambodia day, All prefers them across days,
     ['P0','poster','2026-12-23T16:59:00Z']
   ].map(([id,type,iso])=>({id,type,time:Date.parse(iso),age:Guest.day(Date.parse(iso))*-1}));
   const ids=()=>rows.slice().sort(compare).map(x=>x.id);
-  assert.deepEqual(ids(),['P2','P1','F1','V2','V1','P0']);
-  ui.sort='code';assert.deepEqual(ids(),['F1','P0','P1','P2','V1','V2']);
-  ui.sort='old';assert.equal(ids()[0],'P0');
-  ui.sort='new';ui.page='grid';
-  assert.deepEqual(ids(),['P2','P1','F1','P0','V2','V1']);
-  ui.sort='code';assert.deepEqual(ids(),['F1','P0','P1','P2','V1','V2']);
-  ui.sort='old';assert.equal(ids()[0],'P0');
+  for(const page of ['latest','grid']){
+    ui.page=page;ui.sort='new';
+    assert.deepEqual(ids(),['P2','P1','F1','V2','V1','P0']);
+    ui.sort='code';assert.deepEqual(ids(),['F1','P0','P1','P2','V1','V2']);
+    ui.sort='old';assert.equal(ids()[0],'P0');
+  }
   ui.sort='new';ui.search.value='LODA';assert.equal(ids()[0],'V2');
   ui.search.value='';ui.page='heart';assert.equal(ids()[0],'V2');
   ui.db.edits={'favorite:P0':[9],'favorite:V1':[8]};
@@ -95,7 +94,7 @@ test('Latest prefers images within a Cambodia day, All prefers them across days,
   ui.sort='code';assert.equal(ids()[0],'F1');ui.sort='new';
   ui.page='latest';ui.search.value='COD';assert.equal(ids()[0],'V2');
 });
-test('A video-only release leads Latest ahead of older artwork, even within the same week',()=>{
+test('A video-only release leads Latest and All ahead of older artwork, even within the same week',()=>{
   const ui={page:'latest',sort:'new',search:{value:''},kinds:{video:'视频'},t:key=>key};
   const {order,resultSections,sectionTitle}=libraryOrder(ui);
   const media=raw.media.filter(x=>x.code==='AF48'||/^V(15[7-9]|16\d|17\d|18[0-3])$/.test(x.code));
@@ -105,6 +104,11 @@ test('A video-only release leads Latest ahead of older artwork, even within the 
     return {id:x.code,type:x.video?'video':'poster',time,age:today-day,day:new Date(day*86400000).toISOString().slice(0,10)};
   });
   const episodes=Array.from({length:27},(_,i)=>'V'+(157+i));
+  ui.page='grid';
+  const grid=rows.slice().sort(order);
+  assert.deepEqual(grid.map(a=>a.id),[...episodes,'AF48']);
+  assert.equal(resultSections(grid).get('all'),grid);
+  ui.page='latest';
   for(const elapsed of [0,1]){
     const items=rows.map(a=>({...a,age:a.age+elapsed})).sort(order);
     const blocks=resultSections(items);

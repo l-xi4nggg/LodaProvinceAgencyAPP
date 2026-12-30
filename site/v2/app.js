@@ -359,7 +359,7 @@ function card(a){
 const collator=new Intl.Collator('en',{numeric:true});
 const isArtwork=a=>a.type==='poster'||a.type==='set';
 const imageOrder=a=>a.type==='poster'?0:a.type==='set'?1:2;
-const artworkFirst=()=>sort==='new'&&(page==='latest'||page==='grid')&&!search.value.trim();
+const browseByDay=()=>sort==='new'&&(page==='latest'||page==='grid')&&!search.value.trim();
 function order(a,b){
  if(page==='guide'&&sort==='new')return Number(b.id==='V85')-Number(a.id==='V85')||b.time-a.time;
  if(page==='branch'&&sort==='new'&&(a.id===db.pin||b.id===db.pin))return Number(b.id===db.pin)-Number(a.id===db.pin);
@@ -373,18 +373,14 @@ function order(a,b){
    const added=a=>db.edits?.['favorite:'+a.id]?.[0]||0;
    return added(b)-added(a)||b.time-a.time;
  }
- if(artworkFirst()){
-   // Latest prioritizes the release day in Cambodia. All keeps images first across days.
-   if(page==='latest'&&a.age!==b.age)return a.age-b.age;
-   if(isArtwork(a)!==isArtwork(b))return isArtwork(a)?-1:1;
-   if(a.age===b.age)return imageOrder(a)-imageOrder(b)||b.time-a.time;
- }
+ // In Latest and All, prefer images only within the same Cambodian calendar day.
+ if(browseByDay())return a.age-b.age||imageOrder(a)-imageOrder(b)||b.time-a.time;
  return b.time-a.time;
 }
 // A date may occur twice in Latest. Keep each section's count and selection separate.
 const sectionKey=a=>(isArtwork(a)?'art-':'other-')+a.day;
 function resultSections(items){
- if(page!=='latest'||!artworkFirst())return new Map([['all',items]]);
+ if(page!=='latest'||!browseByDay())return new Map([['all',items]]);
  const sections=new Map();
  for(const a of items){
    const key=sectionKey(a);
