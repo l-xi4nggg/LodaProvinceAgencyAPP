@@ -753,6 +753,7 @@ html:lang(km) .editions :is(p,small){font-size:13px}
  .paired-filter{min-height:34px;padding:4px 11px}
  .artwork-bar~.top-chips{gap:6px;padding-top:8px}
  .artwork-bar~.top-chips .chip{gap:5px}
+ .top-chips.video-groups{flex-wrap:wrap}
  .artwork-bar~.topics{padding-top:3px}
  .card .meta .country{width:15px;height:10px;margin-right:4px}
  .card:has(.pair-badge) .meta,.set .meta{font-size:11px}

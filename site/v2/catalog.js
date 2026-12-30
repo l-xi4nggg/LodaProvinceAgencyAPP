@@ -4,7 +4,7 @@
 const LibraryCatalog=(()=>{
   // Keep withdrawn files and IDs in the source archive, outside every public index.
   const isPublished=item=>!item.deleted&&!item.suspended&&item.images?.length!==5;
-  const services={L:'本土',S:'网购',E:'快递',P:'产品',policy:'政策',commerce:'直播与电商',
+  const services={L:'本土',S:'网购','loda-family':'LODA 一家人',E:'快递',P:'产品',policy:'政策',commerce:'直播与电商',
     local:'本土',shopping:'网购',express:'快递',live:'直播',ecommerce:'电商'};
   const topics={packages:'套餐',rates:'常规报价',cod:'COD',branches:'网点',other:'其它',deals:'包邮',
     price:'价格',highlights:'关键词',payment:'支付',air:'空运',jkv:'韩越海报',welcome:'新客优惠',
@@ -50,7 +50,10 @@ const LibraryCatalog=(()=>{
           groups=keys.map(k=>services[k]);
           subs=[...new Set(keys.flatMap(k=>C.itemTypes(x,k)).map(k=>topics[k]).filter(Boolean))];
         }
-      }else groups=[branch?'网点':services[x.group]||'其它'];
+      }else{
+        groups=[branch?'网点':services[x.group]||'其它'];
+        if(type==='video'&&x.videoSeries==='loda-family')groups.push(services[x.videoSeries]);
+      }
       const f=file(raw,'main');
       if(branch)f.ext='PNG';
       const station=stations.map(s=>s.code).join(' / ');
