@@ -10,9 +10,9 @@ if(typeof libraryFiles==='undefined'||typeof Transfers==='undefined')throw Error
 const assets=LibraryCatalog.build(catalog,window.LodaPhotoSets,PostCopy.captions(captionLibrary),libraryFiles,Collections,BranchData,contentTitleZh);
 const index=new Map(assets.map(a=>[a.id,a])),get=id=>index.get(id);
 const storage=Guest.store(()=>{$('#temporary').hidden=false});
-const now=Date.now(),today=Guest.day(now),week=today-(today+3)%7;
+const now=Date.now(),today=Guest.day(now);
 const normalize=LibraryCatalog.normalize;
-const byDate=a=>a.age<=0?'今天':a.age===1?'昨天':Guest.day(a.time)>=week?'本周':'更早';
+const byDate=a=>a.age===0?t('今天'):a.age===1?t('昨天'):a.day;
 const fileKey=Guest.fileKey;
 let db,toastTimer,recent,recentFrom,limit=36;
 let profile=null,guestData,guestValues,guestPref,cloud,loginRequested=false,epoch=0,syncLabel='',keepTheme,keepLanguage;
@@ -374,13 +374,15 @@ function order(a,b){
    return added(b)-added(a)||b.time-a.time;
  }
  if(artworkFirst()){
+   // Latest prioritizes the release day in Cambodia. All keeps images first across days.
+   if(page==='latest'&&a.age!==b.age)return a.age-b.age;
    if(isArtwork(a)!==isArtwork(b))return isArtwork(a)?-1:1;
    if(a.age===b.age)return imageOrder(a)-imageOrder(b)||b.time-a.time;
  }
  return b.time-a.time;
 }
 // A date may occur twice in Latest. Keep each section's count and selection separate.
-const sectionKey=a=>(isArtwork(a)?'art-':'other-')+byDate(a);
+const sectionKey=a=>(isArtwork(a)?'art-':'other-')+a.day;
 function resultSections(items){
  if(page!=='latest'||!artworkFirst())return new Map([['all',items]]);
  const sections=new Map();
@@ -394,7 +396,7 @@ function resultSections(items){
 function sectionTitle(list){
  const first=list[0];
  const label=isArtwork(first)?'图片':list.every(a=>a.type===first.type)?kinds[first.type]:'其他素材';
- return t(byDate(first))+' · '+t(label);
+ return byDate(first)+' · '+t(label);
 }
 let sections=new Map();
 function more(){

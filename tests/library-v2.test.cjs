@@ -69,7 +69,7 @@ function libraryOrder(ui){
     source.slice(source.indexOf('const collator='),source.indexOf('function more()'))+
     '\n({order,resultSections,sectionTitle})',ui);
 }
-test('Latest and All put every poster and set before videos only in default browsing',()=>{
+test('Latest prefers images within a Cambodia day, All prefers them across days, explicit sorts are unchanged',()=>{
   const ui={page:'latest',sort:'new',search:{value:''},db:{}};
   const {order:compare}=libraryOrder(ui);
   const rows=[
@@ -81,7 +81,7 @@ test('Latest and All put every poster and set before videos only in default brow
     ['P0','poster','2026-12-23T16:59:00Z']
   ].map(([id,type,iso])=>({id,type,time:Date.parse(iso),age:Guest.day(Date.parse(iso))*-1}));
   const ids=()=>rows.slice().sort(compare).map(x=>x.id);
-  assert.deepEqual(ids(),['P2','P1','F1','P0','V2','V1']);
+  assert.deepEqual(ids(),['P2','P1','F1','V2','V1','P0']);
   ui.sort='code';assert.deepEqual(ids(),['F1','P0','P1','P2','V1','V2']);
   ui.sort='old';assert.equal(ids()[0],'P0');
   ui.sort='new';ui.page='grid';
@@ -95,18 +95,37 @@ test('Latest and All put every poster and set before videos only in default brow
   ui.sort='code';assert.equal(ids()[0],'F1');ui.sort='new';
   ui.page='latest';ui.search.value='COD';assert.equal(ids()[0],'V2');
 });
+test('A video-only release leads Latest ahead of older artwork, even within the same week',()=>{
+  const ui={page:'latest',sort:'new',search:{value:''},kinds:{video:'视频'},t:key=>key};
+  const {order,resultSections,sectionTitle}=libraryOrder(ui);
+  const media=raw.media.filter(x=>x.code==='AF48'||/^V(15[7-9]|16\d|17\d|18[0-3])$/.test(x.code));
+  const today=Guest.day(Date.parse('2026-12-30T09:00:00+07:00'));
+  const rows=media.map(x=>{
+    const time=Date.parse(x.publishedAt),day=Guest.day(time);
+    return {id:x.code,type:x.video?'video':'poster',time,age:today-day,day:new Date(day*86400000).toISOString().slice(0,10)};
+  });
+  const episodes=Array.from({length:27},(_,i)=>'V'+(157+i));
+  for(const elapsed of [0,1]){
+    const items=rows.map(a=>({...a,age:a.age+elapsed})).sort(order);
+    const blocks=resultSections(items);
+    assert.deepEqual(Array.from(blocks.values(),sectionTitle),
+      [(elapsed?'2026-12-29':'昨天')+' · 视频','2026-12-28 · 图片']);
+    assert.deepEqual(items.map(a=>a.id),[...episodes,'AF48']);
+    assert.deepEqual(Array.from(blocks.values().next().value,a=>a.id),episodes);
+  }
+});
 test('Latest keeps same-date artwork and video ranges separate for display and selection',()=>{
   const locale=vm.runInNewContext(read('v2/languages.js')+'\nLodaLocale',
     {URL,location:{href:'http://localhost/'},document:{documentElement:{}}});
-  const ui={page:'latest',sort:'new',search:{value:''},Guest,week:3,kinds:{video:'视频'},
+  const ui={page:'latest',sort:'new',search:{value:''},kinds:{video:'视频'},
     t:key=>locale.t(key,null,'zh')};
   const {order,resultSections,sectionTitle}=libraryOrder(ui);
   const rows=[['video',0],['set',1],['copy',1],['poster',0],['set',4],['poster',2],['video',1]]
-    .map(([type,age],id)=>({id,type,age,time:(6-age)*86400000})).sort(order);
+    .map(([type,age],id)=>({id,type,age,time:(6-age)*86400000,day:'2026-12-'+(30-age)})).sort(order);
   const blocks=resultSections(rows);
-  assert.deepEqual(Array.from(blocks.values(),list=>Array.from(list,a=>a.id)),[[3],[1],[5],[4],[0],[2,6]]);
+  assert.deepEqual(Array.from(blocks.values(),list=>Array.from(list,a=>a.id)),[[3],[0],[1],[2,6],[5],[4]]);
   assert.deepEqual(Array.from(blocks.values(),sectionTitle),
-    ['今天 · 图片','昨天 · 图片','本周 · 图片','更早 · 图片','今天 · 视频','昨天 · 其他素材']);
+    ['今天 · 图片','今天 · 视频','昨天 · 图片','昨天 · 其他素材','2026-12-28 · 图片','2026-12-26 · 图片']);
   for(const key of ['图片','其他素材']){
     assert.match(locale.t(key,null,'km'),/[\u1780-\u17ff]/);
     assert.match(locale.t(key,null,'en'),/[A-Za-z]/);
@@ -116,7 +135,7 @@ test('Latest keeps same-date artwork and video ranges separate for display and s
   ui.search.value='';ui.page='grid';assert.equal(resultSections(rows).get('all'),rows);
 });
 test('Loading more appends across multiple Latest sections without replacing previous cards',()=>{
-  const rows=Array.from({length:76},(_,id)=>({id,type:id<39?'poster':'video',age:id===38?1:0}));
+  const rows=Array.from({length:76},(_,id)=>({id,type:id<39?'poster':'video',age:id<38?0:1,day:id<38?'2026-12-30':'2026-12-29'}));
   const blocks=[];
   const box={
     replaceChildren(){blocks.length=0},
