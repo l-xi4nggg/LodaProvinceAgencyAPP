@@ -174,6 +174,41 @@ function sessionUI(){
   ].join('\n'),ui);
   return ui;
 }
+test('LODA Family defaults to Season 2 and keeps season, all and legacy episode URLs distinct',()=>{
+  const js=read('v2/app.js'),part=(start,end)=>js.slice(js.indexOf(start),js.indexOf(end,js.indexOf(start)));
+  const series=Catalog.services['loda-family'];
+  const rows=[{id:'V157',lang:'km',groups:['网购',series],sub:'第一季',subs:['第一季']},
+    {id:'V184',lang:'km',groups:['网购',series],sub:'第二季',subs:['第二季']}];
+  const ui={LibraryCatalog:Catalog,URL,source:()=>rows,get:id=>rows.find(a=>a.id===id),
+    location:{href:'https://example.org/'},locale:{lang:'zh'},params:new URLSearchParams(),
+    page:'video',localized:p=>p==='video',search:{value:''},tab:'all',detail:null,theme:'',sort:'new',
+    views:{},sortNames:{},tabNames:{},selected:new Set(),metric(){},render(){}};
+  vm.runInNewContext([
+    part('const filters=','let tab='),'filter=filters();',
+    part('function clear(','function navigate('),part('const groups=','const textFor='),
+    part('function mediaScope(','function artworkBar('),part('function chooseFacet(','const params='),
+    part('function restoreMedia(','function syncMedia(')
+  ].join('\n'),ui);
+  const restore=query=>{
+    ui.params=new URLSearchParams('view=videos&group=loda-family'+query);
+    ui.restoreMedia();
+    return ui.filter.topic;
+  };
+  const type=()=>ui.mediaURL().searchParams.get('type');
+  assert.equal(restore(''),'第二季');assert.equal(type(),'season2');
+  ui.chooseFacet('topic','第一季');assert.equal(type(),'season1');
+  assert.equal(restore('&type=season1&art=km'),'第一季');
+  ui.chooseFacet('topic','');assert.equal(type(),'all');
+  assert.equal(restore('&type=all'),'');
+  assert.equal(restore('&asset=V157'),'第一季');
+  assert.equal(restore('&q=V157'),'');
+  ui.chooseFacet('business','网购');
+  assert.equal(type(),null);assert.equal(ui.mediaFacets(ui.filter).topics.length,0);
+  ui.chooseFacet('business',series);
+  assert.equal(ui.filter.topic,'第二季');
+  assert.deepEqual([...ui.mediaFacets(ui.filter).topics],['第二季','第一季']);
+  ui.chooseFacet('business','网购');assert.equal(ui.filter.topic,'');
+});
 test('Changing accounts keeps the public catalog and drops personal filters and selections',()=>{
   const ui=sessionUI();
   Object.assign(ui.filter,{business:'本土',topic:'套餐',state:'done',fav:'yes',posted:'yes',inbox:'recent'});
@@ -300,6 +335,7 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   for(const [i,a] of second.entries()){
     const ep=String(i+1).padStart(2,'0');
     assert.equal(a.id,'V'+(184+i));
+    assert.deepEqual(a.subs,['第二季']);
     assert.equal(a.lang,'km');
     assert.deepEqual(a.groups,['网购',series]);
     assert.ok(a.title.includes('LODA 一家人 第二季 第'+ep+'集'));
@@ -321,6 +357,7 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   for(const [i,a] of season.entries()){
     const ep=String(i+1).padStart(2,'0');
     assert.equal(a.id,'V'+(157+i));
+    assert.deepEqual(a.subs,['第一季']);
     assert.equal(a.type,'video');
     assert.equal(a.lang,'km');
     assert.deepEqual(a.groups,['网购',series]);

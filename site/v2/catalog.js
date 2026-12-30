@@ -10,6 +10,7 @@ const LibraryCatalog=(()=>{
     price:'价格',highlights:'关键词',payment:'支付',air:'空运',jkv:'韩越海报',welcome:'新客优惠',
     referral:'老推新',fragile:'易碎品',restricted:'特殊货',guide:'寄件规范',live:'直播',ecommerce:'电商',
     shops:'商家',plans:'套餐',people:'人物',life:'日常',tips:'技巧'};
+  const seasons={season2:'第二季',season1:'第一季'};
   // Only add pairs after both originals (and, for videos, timelines) are verified.
   const families=[];
   const normalize=v=>String(v||'').normalize('NFKC').replace(/[\s\u200b-\u200d\ufeff]/g,'').toLowerCase()
@@ -52,7 +53,11 @@ const LibraryCatalog=(()=>{
         }
       }else{
         groups=[branch?'网点':services[x.group]||'其它'];
-        if(type==='video'&&x.videoSeries==='loda-family')groups.push(services[x.videoSeries]);
+        if(type==='video'&&x.videoSeries==='loda-family'){
+          groups.push(services[x.videoSeries]);
+          const season=seasons['season'+x.videoSeason];
+          if(season)subs.push(season);
+        }
       }
       const f=file(raw,'main');
       if(branch)f.ext='PNG';
@@ -99,6 +104,6 @@ const LibraryCatalog=(()=>{
       if(sameTimeline===true&&a.type==='video'&&a.duration===b.duration)a.timeline=b.timeline=km;
     }
   }
-  return {build,isPublished,services,topics,normalize,ratio,linkEditions};
+  return {build,isPublished,services,topics,seasons,normalize,ratio,linkEditions};
 })();
 if(typeof module!=='undefined')module.exports=LibraryCatalog;

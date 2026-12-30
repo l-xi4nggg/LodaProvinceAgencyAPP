@@ -148,11 +148,16 @@ function pair(a){
 function mediaScope(f,seq=source()){
  return seq.filter(a=>(!f.language||a.lang===f.language)&&(!f.paired||pair(a)));
 }
+const {services,topics,seasons}=LibraryCatalog;
+const familyView=f=>page==='video'&&f.business===services['loda-family'];
+const defaultTopic=f=>familyView(f)?seasons.season2:'';
+const facetOptions=(key,values,all,f)=>key==='topic'&&familyView(f)?[...values,all]:[all,...values];
 function mediaFacets(f){
  const pool=mediaScope(f);
  const businesses=(page==='poster'?posterGroups:groups[0]).filter(v=>pool.some(a=>a.groups.includes(v)));
  const rows=pool.filter(a=>!f.business||a.groups.includes(f.business));
- const topics=groups[1].filter(v=>rows.some(a=>a.subs.includes(v)));
+ const options=familyView(f)?Object.values(seasons):groups[1];
+ const topics=options.filter(v=>rows.some(a=>a.subs.includes(v)));
  return {pool,businesses,rows,topics};
 }
 function reconcile(f){
@@ -169,13 +174,13 @@ function artworkBar(seq){
    return `<button data-art="${code}" aria-pressed="${filter.language===code}" class="${active(filter.language===code)}">${code?flag(code):''}<span class="art-name">${t(label)}</span><span class="art-short">${t(code?labels[code]:'全部')}</span><small>${count}</small></button>`;
  }).join('');
  const {pool,businesses,rows,topics}=mediaFacets(filter);
- const choices=(key,values,items,valueOf)=>['',...values].map(v=>{
+ const choices=(key,values,items,valueOf)=>facetOptions(key,values,'',filter).map(v=>{
    const n=v?items.filter(a=>valueOf(a).includes(v)).length:items.length;
    return `<button data-${key}="${v}" aria-pressed="${filter[key]===v}" class="chip${active(filter[key]===v)}">${t(v||'全部')}<small>${n}</small></button>`;
  }).join('');
  return `<div class="artwork-bar" role="group" aria-label="${t(byLanguage[page].language)}">${languages}</div>
  <div class="chips top-chips businesses${page==='video'?' video-groups':''}" role="group" aria-label="${t('业务分类')}">${choices('business',businesses,pool,businessOf)}</div>`+
- ((filter.business||filter.topic)&&topics.length?`<div class="chips top-chips topics" role="group" aria-label="${t('主题')}">${choices('topic',topics,rows,a=>a.subs)}</div>`:'');
+ ((filter.business||filter.topic)&&topics.length?`<div class="chips top-chips topics" role="group" aria-label="${t(familyView(filter)?'季数':'主题')}">${choices('topic',topics,rows,a=>a.subs)}</div>`:'');
 }
 function editionButtons(a){
  const options=pair(a);
@@ -193,12 +198,11 @@ function editionDownload(a,mark){
 function chooseFacet(k,v){
  filter[k]=v;
  metric('library_filter',{asset_type:page,filter_kind:k});
- if(k==='business')filter.topic='';
+ if(k==='business')filter.topic=defaultTopic(filter);
  reconcile(filter);
  render();
 }
 const routes={posters:'poster',videos:'video',profiles:'branch',tutorials:'guide',captions:'copy',all:'grid',facebook:'set'};
-const {services,topics}=LibraryCatalog;
 const lookup=(map,v)=>Object.hasOwn(map,v)?map[v]:'';
 const keyOf=(map,v)=>Object.keys(map).find(k=>map[k]===v);
 const params=new URL(location.href).searchParams;
@@ -242,6 +246,12 @@ function restoreMedia(){
  if(groups[0].includes(q.get('business')))filter.business=q.get('business');
  if(groups[1].includes(q.get('topic')))filter.topic=q.get('topic');
  if(q.get('topic')==='日韩越')filter.topic=topics.jkv;
+ if(familyView(filter)){
+   // Old episode links and searches predate the season selector.
+   const linked=get(q.get('asset'));
+   const season=linked?.groups.includes(filter.business)?linked.sub:'';
+   filter.topic=k==='all'?'':lookup(seasons,k)||season||(q.get('q')?'':defaultTopic(filter));
+ }
  const legacy=lookup({az:'code',newest:'new',oldest:'old'},order);
  sort=legacy||lookup(sortNames,order)&&order||'new';
  if(Object.hasOwn(tabNames,q.get('tab')))tab=q.get('tab');
@@ -252,7 +262,8 @@ function mediaURL(){
  const url=new URL(location.href),q=url.searchParams;
  const put=(k,v)=>v?q.set(k,v):q.delete(k);
  const fb=page==='set',kind=keyOf(routes,page);
- const group=keyOf(services,filter.business),sub=keyOf(topics,filter.topic);
+ const group=keyOf(services,filter.business);
+ const sub=familyView(filter)?keyOf(seasons,filter.topic)||'all':keyOf(topics,filter.topic);
  const order=lookup({new:'',old:'oldest',code:'az'},sort)|| (sort==='new'?'':sort);
  put('view',fb?'posters':kind||(page==='latest'&&sort==='new'?'':page));
  put('group',!fb&&(group||page==='video'&&'all'));put('type',!fb&&sub);
@@ -635,7 +646,7 @@ function filterDialog(){
  const area=(key,label,values)=>{
   const facet=localized(page)&&['business','language'].includes(key);
   const scope=src.filter(a=>inTab(a,tab));
-  return `<div class="filter-group"><h3>${t(label)}</h3><div class="options">${[['','全部'],...values].map(([v,text])=>{
+  return `<div class="filter-group"><h3>${t(label)}</h3><div class="options">${facetOptions(key,values,['','全部'],draft).map(([v,text])=>{
     const plan={...draft,[key]:v};
     if(key==='period')plan.date='';
     if(key==='business')plan.topic='';
@@ -656,7 +667,7 @@ function filterDialog(){
   (!kinds[page]&&page!=='covers'&&page!=='newyear'?area('type','素材类型',Object.entries(kinds).filter(([k])=>src.some(a=>a.type===k))):'')+
   (facets?area('language',byLanguage[page].language,choicesFor(page).slice(0,2).filter(([k])=>src.some(a=>a.lang===k))):'')+
   (business.length?area('business','业务分类',business):'')+
-  (topics.length?area('topic','主题',topics):'')+
+  (topics.length?area('topic',familyView(draft)?'季数':'主题',topics):'')+
   area('ext','文件格式',[...new Set(src.flatMap(a=>a.files.map(x=>x.ext)))].map(k=>[k,k]))+
   (page==='copy'?'':area('ratio','比例',[...new Set(src.flatMap(a=>[a.ratio,...a.files.map(x=>x.ratio)]).filter(Boolean))].map(k=>[k,k])))+
   (formats.length?area('format','格式',formats):'')+
@@ -1145,7 +1156,7 @@ document.addEventListener('click',async e=>{
  if(d.key){
    draft[d.key]=d.value===draft[d.key]?'':d.value;
    if(d.key==='period')draft.date='';
-   if(d.key==='business')draft.topic='';
+   if(d.key==='business')draft.topic=defaultTopic(draft);
    reconcile(draft);filterDialog();return
  }
  if(d.range){multiSelect(sections.get(d.range).map(a=>a.id));return}
