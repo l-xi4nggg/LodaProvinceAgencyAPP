@@ -265,14 +265,18 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   for(const x of [...raw.media,...sets,...captions].filter(x=>x.suspended||x.images?.length===5)){
     assert.equal(byId.has(x.code||x.id),false,x.code||x.id);
   }
-  assert.deepEqual([3,4,5].map(n=>rows.filter(a=>a.type==='set'&&a.files.length===n).length),[509,509,0]);
+  assert.deepEqual([3,4,5].map(n=>rows.filter(a=>a.type==='set'&&a.files.length===n).length),[589,589,0]);
+  const agency=rows.filter(a=>a.type==='set'&&a.id.startsWith('AGCY-'));
+  assert.equal(agency.length,160);
+  assert.deepEqual([3,4].map(n=>agency.filter(a=>a.files.length===n).length),[80,80]);
   for(const id of ['A41','A67','B71','T71','T72','AF55','QA-Z18A','NY27-04','CAP11','CAP12'])assert.ok(!byId.has(id),id);
   for(const id of ['F12','BIZ2-C3-01','KM-C3-11','KM-C4-24','H70','AC93'])assert.ok(byId.has(id),id);
   for(const a of rows.filter(a=>a.groups.includes('快递')||a.type==='copy')){
     assert.doesNotMatch([a.title,a.km,a.en,PostCopy.forItem(a)].join(' '),/日本|日韩|ជប៉ុន|Japan|🇯🇵/i,a.id);
   }
   const regional=rows.filter(a=>a.subs.includes('韩越海报'));
-  assert.deepEqual(['km','zh'].map(lang=>regional.filter(a=>a.lang===lang).length),[121,118]);
+  assert.deepEqual(['km','zh'].map(lang=>regional.filter(a=>a.lang===lang).length),[123,118]);
+  for(const id of ['AG64','AI56'])assert.ok(regional.some(a=>a.id===id));
   const holiday=rows.filter(a=>a.newYear);
   assert.deepEqual(['km','zh'].map(lang=>holiday.filter(a=>a.lang===lang).length),[29,15]);
   assert.ok(holiday.every(a=>a.type==='poster'&&!a.facebookCover&&a.groups.length));
@@ -288,10 +292,31 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   for(const n of [152,153,154,155,156])assert.match(byId.get('V'+n).copy,/ដំណើររបស់កញ្ចប់មួយ/);
   const series=Catalog.services['loda-family'];
   assert.equal(series,'LODA 一家人');
-  const season=rows.filter(a=>a.groups.includes(series));
+  const family=rows.filter(a=>a.groups.includes(series));
+  assert.equal(family.length,57);
+  const season=family.filter(a=>a.en.startsWith('LODA Family S01'));
+  const second=family.filter(a=>a.en.startsWith('LODA Family S02'));
+  assert.equal(second.length,30);
+  for(const [i,a] of second.entries()){
+    const ep=String(i+1).padStart(2,'0');
+    assert.equal(a.id,'V'+(184+i));
+    assert.equal(a.lang,'km');
+    assert.deepEqual(a.groups,['网购',series]);
+    assert.ok(a.title.includes('LODA 一家人 第二季 第'+ep+'集'));
+    assert.ok(a.km.includes('រដូវកាលទី ២ ភាគ '+ep));
+    assert.ok(a.files[0].name.startsWith(a.id+'_LODA_Family_S02E'+ep+'_'));
+    assert.ok(a.copy.includes('ភាគ '+ep)&&a.duration>30);
+  }
+  for(let n=214;n<=265;n++){
+    const a=byId.get('V'+n);
+    assert.equal(a.type,'video');
+    assert.deepEqual(a.groups,[n<248?'本土':'产品']);
+    assert.ok(a.duration>0&&a.lang==='km');
+    if(n<248)assert.ok(a.title.includes('本土快递 第'+String(n-213).padStart(2,'0')+'集'));
+  }
   assert.deepEqual(season.map(a=>a.id),Array.from({length:27},(_,i)=>'V'+(157+i)));
-  assert.equal(rows.filter(a=>a.type==='video').length,126);
-  assert.equal(rows.filter(a=>a.type==='video'&&a.groups.includes('网购')).length,32);
+  assert.equal(rows.filter(a=>a.type==='video').length,208);
+  assert.equal(rows.filter(a=>a.type==='video'&&a.groups.includes('网购')).length,62);
   assert.equal(season.length,27);
   for(const [i,a] of season.entries()){
     const ep=String(i+1).padStart(2,'0');
