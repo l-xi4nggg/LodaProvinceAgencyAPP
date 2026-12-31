@@ -200,7 +200,8 @@ test('100 new vertical posters follow their service, preserve translated prices 
     assert.equal(m.url,'media/content/'+code+'.jpg');
     assert.equal(m.thumbnail,'media/content/thumbs/'+code+'.webp');
     const n=512+i;
-    const expected=n<=521||n===607?[n===517||n===521?'SE':'S',n===517||n===521?'price':'zh']:
+    const expected=['G68','G71','H43'].includes(code)?['L','branches']:
+      n<=521||n===607?[n===517||n===521?'SE':'S',n===517||n===521?'price':'zh']:
       n<=531?['S','deals']:n>=562&&n<=601?['E','jkv']:['L',n>=542&&n<=551||n===603?'cod':'other'];
     assert.equal(['L','S','E','P'].filter(group=>lib.select([m],'all',group,'').length).join(''),expected[0],code);
     assert.equal(lib.select([m],'Content Poster','zh','').length,1,code);
@@ -351,7 +352,7 @@ test('J53–J83 preserve Chinese express, Khmer rate cards and domestic package 
   }
 });
 
-test('J84–K29 are branch posters, K30 is Vietnam road freight and V86 is a domestic COD video',()=>{
+test('J84–K29 distinguish branch posters from J95 packing tips, K30 is Vietnam road freight and V86 is a domestic COD video',()=>{
   const added=additions.filter(m=>/^(J(8[4-9]|9\d)|K(?:[0-2]\d|30)|V86)$/.test(m.code));
   assert.equal(added.length,47);
   for(const item of added){
@@ -365,7 +366,7 @@ test('J84–K29 are branch posters, K30 is Vietnam road freight and V86 is a dom
     assert.ok(Number.isFinite(Date.parse(item.publishedAt)));
     if(video)assert.equal(item.poster,'media/content/V86.jpg');
     else{
-      assert.equal(lib.posterType(item),route?'jkv':'branches',code);
+      assert.equal(lib.posterType(item),route?'jkv':code==='J95'?'other':'branches',code);
       assert.equal(item.thumbnail,'media/content/thumbs/'+code+'.webp');
     }
     for(const [lang,re] of [['km',/\p{Script=Khmer}/u],['zh',/\p{Script=Han}/u],['en',/[A-Za-z]/]]){

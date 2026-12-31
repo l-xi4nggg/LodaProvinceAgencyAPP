@@ -113,7 +113,7 @@ function source(){
   default:return assets.filter(a=>a.type===page);
  }
 }
-const groups=[['本土','网购',LibraryCatalog.services['loda-family'],'快递','直播与电商','直播','电商','政策','产品','网点','文案','其它'],[...new Set([...Object.values(LibraryCatalog.topics),'一般快递'])]];
+const groups=[['本土','网购',LibraryCatalog.services['loda-family'],'快递','直播与电商','直播','电商','政策',LibraryCatalog.services.branches,'产品','网点','文案','其它'],[...new Set([...Object.values(LibraryCatalog.topics),'一般快递'])]];
 const textFor=a=>[a.id,a.alias,a.title,a.en,a.km,PostCopy.clean(a.copy),...a.search,...a.files.map(f=>f.name),
   ...['zh','km','en'].flatMap(lang=>[...a.groups,...a.subs,kinds[a.type],labels[a.lang]].map(k=>t(k,null,lang)))].map(normalize).join(' ');
 let words=[],exactPoster;
@@ -130,7 +130,7 @@ function inTab(a,v){
  return v==='all'||(v==='left'&&!complete(a))||(v==='done'&&complete(a)&&!confirmed(a))||(v==='verified'&&confirmed(a))||(v==='update'&&updated(a))||
    (v==='partial'&&downloads(a)>0&&!complete(a))||(v==='fav'&&favorite(a));
 }
-const posterGroups=['本土','网购','快递','直播与电商','政策','产品'];
+const posterGroups=['本土','网购','快递','政策',LibraryCatalog.services.branches,'直播与电商','产品'];
 const businessOf=a=>a.groups;
 // An identifier may describe the same campaign across formats. Never switch types.
 const pairKey=a=>a.type+'/'+a.family;
@@ -150,8 +150,9 @@ function mediaScope(f,seq=source()){
 }
 const {services,topics,seasons}=LibraryCatalog;
 const familyView=f=>page==='video'&&f.business===services['loda-family'];
-const defaultTopic=f=>familyView(f)?seasons.season2:'';
-const facetOptions=(key,values,all,f)=>key==='topic'&&familyView(f)?[...values,all]:[all,...values];
+const branchPosters=f=>page==='poster'&&f.business===services.branches;
+const defaultTopic=f=>familyView(f)?seasons.season2:branchPosters(f)?topics.network:'';
+const facetOptions=(key,values,all,f)=>key==='topic'&&defaultTopic(f)?[...values,all]:[all,...values];
 function mediaFacets(f){
  const pool=mediaScope(f);
  const businesses=(page==='poster'?posterGroups:groups[0]).filter(v=>pool.some(a=>a.groups.includes(v)));
@@ -179,8 +180,8 @@ function artworkBar(seq){
    return `<button data-${key}="${v}" aria-pressed="${filter[key]===v}" class="chip${active(filter[key]===v)}">${t(v||'全部')}<small>${n}</small></button>`;
  }).join('');
  return `<div class="artwork-bar" role="group" aria-label="${t(byLanguage[page].language)}">${languages}</div>
- <div class="chips top-chips businesses${page==='video'?' video-groups':''}" role="group" aria-label="${t('业务分类')}">${choices('business',businesses,pool,businessOf)}</div>`+
- ((filter.business||filter.topic)&&topics.length?`<div class="chips top-chips topics" role="group" aria-label="${t(familyView(filter)?'季数':'主题')}">${choices('topic',topics,rows,a=>a.subs)}</div>`:'');
+ <div class="chips top-chips businesses${page==='video'||page==='poster'?' wrap-chips':''}" role="group" aria-label="${t('业务分类')}">${choices('business',businesses,pool,businessOf)}</div>`+
+ ((filter.business||filter.topic)&&topics.length?`<div class="chips top-chips topics${branchPosters(filter)?' wrap-chips':''}" role="group" aria-label="${t(familyView(filter)?'季数':'主题')}">${choices('topic',topics,rows,a=>a.subs)}</div>`:'');
 }
 function editionButtons(a){
  const options=pair(a);
@@ -246,6 +247,20 @@ function restoreMedia(){
  if(groups[0].includes(q.get('business')))filter.business=q.get('business');
  if(groups[1].includes(q.get('topic')))filter.topic=q.get('topic');
  if(q.get('topic')==='日韩越')filter.topic=topics.jkv;
+ // Previously shared local poster links used group=L&type=branches.
+ if(!fb&&(k==='branches'||q.get('topic')==='网点')){
+   filter.business=services.branches;
+   filter.topic='';
+ }
+ if(page==='poster'&&(branchPosters(filter)||filter.business===services.L)){
+   const linked=get(q.get('asset'));
+   if(linked?.type==='poster'&&linked.group!==filter.business&&[services.L,services.branches].includes(linked.group)){
+     filter.business=linked.group;
+     filter.topic=linked.sub||'';
+   }else if(branchPosters(filter)&&!filter.topic&&k!=='all'&&!q.get('q')){
+     filter.topic=linked?.group===services.branches?linked.sub:defaultTopic(filter);
+   }
+ }
  if(familyView(filter)){
    // Old episode links and searches predate the season selector.
    const linked=get(q.get('asset'));
@@ -263,7 +278,7 @@ function mediaURL(){
  const put=(k,v)=>v?q.set(k,v):q.delete(k);
  const fb=page==='set',kind=keyOf(routes,page);
  const group=keyOf(services,filter.business);
- const sub=familyView(filter)?keyOf(seasons,filter.topic)||'all':keyOf(topics,filter.topic);
+ const sub=familyView(filter)?keyOf(seasons,filter.topic)||'all':keyOf(topics,filter.topic)||(branchPosters(filter)?'all':'');
  const order=lookup({new:'',old:'oldest',code:'az'},sort)|| (sort==='new'?'':sort);
  put('view',fb?'posters':kind||(page==='latest'&&sort==='new'?'':page));
  put('group',!fb&&(group||page==='video'&&'all'));put('type',!fb&&sub);
@@ -364,7 +379,7 @@ function card(a){
    </button>
    ${multi?'':`<button class="quick${complete(a)?' ready':''}" aria-label="${tip} ${shortID(a)}" title="${tip}" data-do="${main}">${icon(main==='clip'?'duplicate':'download',18)}</button>`}
   </div>
-  <div class="footnote"><span>${safe(t(a.group))} · ${type?t(a.ratio):langName(a)}</span>${itemStatus(a)}</div>
+  <div class="footnote"><span>${safe(t(a.group===services.branches?a.sub:a.group))} · ${type?t(a.ratio):langName(a)}</span>${itemStatus(a)}</div>
  </article>`;
 }
 const collator=new Intl.Collator('en',{numeric:true});

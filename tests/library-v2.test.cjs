@@ -174,21 +174,70 @@ function sessionUI(){
   ].join('\n'),ui);
   return ui;
 }
-test('LODA Family defaults to Season 2 and keeps season, all and legacy episode URLs distinct',()=>{
+function facetUI(rows){
   const js=read('v2/app.js'),part=(start,end)=>js.slice(js.indexOf(start),js.indexOf(end,js.indexOf(start)));
-  const series=Catalog.services['loda-family'];
-  const rows=[{id:'V157',lang:'km',groups:['网购',series],sub:'第一季',subs:['第一季']},
-    {id:'V184',lang:'km',groups:['网购',series],sub:'第二季',subs:['第二季']}];
-  const ui={LibraryCatalog:Catalog,URL,source:()=>rows,get:id=>rows.find(a=>a.id===id),
+  const ui={LibraryCatalog:Catalog,Collections:C,URL,source:()=>rows,get:id=>rows.find(a=>a.id===id),
     location:{href:'https://example.org/'},locale:{lang:'zh'},params:new URLSearchParams(),
-    page:'video',localized:p=>p==='video',search:{value:''},tab:'all',detail:null,theme:'',sort:'new',
+    page:rows[0].type,localized:p=>['video','poster'].includes(p),search:{value:''},tab:'all',detail:null,theme:'',sort:'new',
     views:{},sortNames:{},tabNames:{},selected:new Set(),metric(){},render(){}};
   vm.runInNewContext([
     part('const filters=','let tab='),'filter=filters();',
     part('function clear(','function navigate('),part('const groups=','const textFor='),
+    part('const posterGroups=','const businessOf='),
     part('function mediaScope(','function artworkBar('),part('function chooseFacet(','const params='),
     part('function restoreMedia(','function syncMedia(')
   ].join('\n'),ui);
+  return ui;
+}
+test('Branch posters open on locations, isolate visits and counter conversations and preserve shared links',()=>{
+  const posters=raw.media.filter(x=>x.category==='Content Poster');
+  const meta=Object.fromEntries(posters.map(x=>[x.url,{hash:'test'}]));
+  const rows=Catalog.build({media:posters,branches:[]},[],[],meta,C,B,zh);
+  const ui=facetUI(rows),topic=()=>ui.mediaURL().searchParams.get('type');
+  const restore=query=>{
+    ui.params=new URLSearchParams('view=posters&'+query);
+    ui.restoreMedia();
+    return [ui.filter.language,ui.filter.business,ui.filter.topic];
+  };
+  const network=rows.filter(a=>a.group==='网点海报');
+  assert.ok(network.every(a=>a.groups.length===1&&a.subs.length===1));
+  assert.ok(!rows.some(a=>a.subs.includes('网点')));
+  const labels=['网点介绍','门店指引','柜台沟通'];
+  for(const [lang,counts] of [['km',[86,40,5]],['zh',[23,7,5]]]){
+    const local=network.filter(a=>a.lang===lang);
+    assert.deepEqual(labels.map(t=>local.filter(a=>a.sub===t).length),counts);
+    assert.equal(local.length,counts.reduce((a,b)=>a+b));
+  }
+  for(const id of ['AF96','AG06','K29','H43','AK51'])assert.equal(ui.get(id).sub,'网点介绍',id);
+  for(let i=0;i<10;i++){
+    assert.equal(ui.get('AH'+(88+i)).sub,'门店指引');
+    assert.equal(ui.get('AJ'+(10+i)).sub,'柜台沟通');
+    const pack=ui.get('AH'+(18+i));
+    assert.deepEqual([pack.group,pack.sub],['本土','其它']);
+  }
+  assert.deepEqual(restore('group=L&type=branches'),['km','网点海报','网点介绍']);
+  const facets=ui.mediaFacets(ui.filter);
+  assert.deepEqual([...facets.businesses],['本土','网购','快递','政策','网点海报','直播与电商','产品']);
+  assert.deepEqual([...facets.topics],labels);
+  assert.equal(ui.mediaURL().searchParams.get('group'),'branches');
+  ui.chooseFacet('topic','门店指引');assert.equal(topic(),'visit');
+  ui.chooseFacet('topic','柜台沟通');assert.equal(topic(),'counter');
+  ui.chooseFacet('language','zh');assert.equal(topic(),'counter');
+  ui.chooseFacet('topic','');assert.equal(topic(),'all');
+  assert.deepEqual(restore('art=zh&group=branches&type=all'),['zh','网点海报','']);
+  assert.deepEqual(restore('group=L&type=branches&asset=AH93'),['km','网点海报','门店指引']);
+  assert.deepEqual(restore('art=zh&group=L&type=branches&asset=AJ10'),['zh','网点海报','柜台沟通']);
+  assert.deepEqual(restore('group=L&type=branches&asset=AH23'),['km','本土','其它']);
+  assert.deepEqual(restore('group=L&type=other&asset=AK51'),['km','网点海报','网点介绍']);
+  assert.deepEqual(restore('group=branches&q=AJ15'),['km','网点海报','']);
+  ui.chooseFacet('business','本土');
+  assert.deepEqual([...ui.mediaFacets(ui.filter).topics],['套餐','常规报价','COD','其它']);
+  ui.chooseFacet('business','网点海报');assert.equal(topic(),'network');
+});
+test('LODA Family defaults to Season 2 and keeps season, all and legacy episode URLs distinct',()=>{
+  const series=Catalog.services['loda-family'];
+  const ui=facetUI([{type:'video',id:'V157',lang:'km',groups:['网购',series],sub:'第一季',subs:['第一季']},
+    {type:'video',id:'V184',lang:'km',groups:['网购',series],sub:'第二季',subs:['第二季']}]);
   const restore=query=>{
     ui.params=new URLSearchParams('view=videos&group=loda-family'+query);
     ui.restoreMedia();
@@ -411,7 +460,9 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   }
   for(const group of C.sections('Content Poster').filter(k=>!['all','zh'].includes(k))){
     const v1=C.select(active,'Content Poster',group,'').map(x=>x.code).sort();
-    const v2=rows.filter(a=>a.type==='poster'&&a.lang!=='zh'&&a.groups.includes(Catalog.services[group])).map(x=>x.code).sort();
+    // In V2, branch posters and the rest of the domestic posters partition the old L service.
+    const v2=rows.filter(a=>a.type==='poster'&&a.lang!=='zh'&&
+      (a.groups.includes(Catalog.services[group])||group==='L'&&a.group===Catalog.services.branches)).map(x=>x.code).sort();
     assert.equal(v1.length,v2.length,group);
     assert.ok(v1.every((v,i)=>v===v2[i]),group);
   }

@@ -4,9 +4,10 @@
 const LibraryCatalog=(()=>{
   // Keep withdrawn files and IDs in the source archive, outside every public index.
   const isPublished=item=>!item.deleted&&!item.suspended&&item.images?.length!==5;
-  const services={L:'本土',S:'网购','loda-family':'LODA 一家人',E:'快递',P:'产品',policy:'政策',commerce:'直播与电商',
+  const services={L:'本土',S:'网购','loda-family':'LODA 一家人',E:'快递',P:'产品',policy:'政策',branches:'网点海报',commerce:'直播与电商',
     local:'本土',shopping:'网购',express:'快递',live:'直播',ecommerce:'电商'};
-  const topics={packages:'套餐',rates:'常规报价',cod:'COD',branches:'网点',other:'其它',deals:'包邮',
+  const branchTopics={network:'网点介绍',visit:'门店指引',counter:'柜台沟通'};
+  const topics={packages:'套餐',rates:'常规报价',cod:'COD',other:'其它',...branchTopics,deals:'包邮',
     price:'价格',highlights:'关键词',payment:'支付',air:'空运',jkv:'韩越海报',welcome:'新客优惠',
     referral:'老推新',fragile:'易碎品',restricted:'特殊货',guide:'寄件规范',live:'直播',ecommerce:'电商',
     shops:'商家',plans:'套餐',people:'人物',life:'日常',tips:'技巧'};
@@ -42,7 +43,11 @@ const LibraryCatalog=(()=>{
       const id=x.libraryId||x.code||'BR-'+raw.url.split('/').pop().split('.')[0];
       let groups=[],subs=[];
       if(type==='poster'){
-        if(lang==='zh'){
+        if(x.group==='L'&&x.localType==='branches'){
+          groups=[services.branches];
+          subs=[branchTopics[x.branchTopic||'network']];
+          if(!subs[0])throw Error('Unknown branch poster topic: '+id);
+        }else if(lang==='zh'){
           const key=C.posterType(x,'zh');
           groups=[key==='local'?'本土':key==='shopping'?'网购':key==='live'?'直播与电商':'快递'];
           subs=[key==='express'?'一般快递':topics[key]||topics[x.posterType]||topics[x.localType]].filter(Boolean);

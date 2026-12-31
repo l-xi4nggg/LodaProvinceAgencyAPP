@@ -361,16 +361,16 @@ test('each local poster appears once across Packages, Standard rates, COD, Branc
  selectTab(nodes,'Video');pick('L');
  assert.equal(nodes.localTypes.hidden,true);
 });
-test('Branches links and search show the 129 local branch posters in all languages',()=>{
+test('Legacy branch links and search keep the reviewed Khmer branch posters in every UI language',()=>{
  const media=vm.runInNewContext(site('data.js')+';catalog.media');
  const {nodes,context}=library('posters&group=L&type=branches',media);
- const expected=Array.from({length:45},(_,i)=>i<16?'J'+(84+i):'K'+String(i-15).padStart(2,'0')).concat(['K76','K89','L11','L12','L21','L79',...Array.from({length:20},(_,i)=>'N'+(48+i)),'P65','P67','P68','P69','P70','U24','U25','U26','U27','U28','U77','U78','U79','W35','W36','W37','W98','Z67','Z68','Z69','Z70','Z71','AB23','AB24','AB25','AB26','AB27','AC22',...'AF96 AF97 AF98 AF99 AG01 AG02 AG03 AG04 AG05 AG06 AH23 AH24 AH25 AH26 AH27 AH88 AH89 AH90 AH91 AH92 AH93 AH94 AH95 AH96 AH97 AJ15 AJ16 AJ17 AJ18 AJ19'.split(' ')]).sort();
+ const expected=Array.from({length:45},(_,i)=>i<16?'J'+(84+i):'K'+String(i-15).padStart(2,'0')).filter(code=>code!=='J95').concat(['K76','K89','L11','L12','L21','L79',...Array.from({length:20},(_,i)=>'N'+(48+i)),'P65','P67','P68','P69','P70','U24','U25','U26','U27','U28','U77','U78','U79','W35','W36','W37','W98','Z67','Z68','Z69','Z70','Z71','AB23','AB24','AB25','AB26','AB27','AC22',...'AF96 AF97 AF98 AF99 AG01 AG02 AG03 AG04 AG05 AG06 A68 C52 C53 D08 Z39 AG43 AK51 AK53 AH88 AH89 AH90 AH91 AH92 AH93 AH94 AH95 AH96 AH97 AJ15 AJ16 AJ17 AJ18 AJ19'.split(' ')]).sort();
  for(const [lang,label] of [['km','សាខា'],['zh','网点'],['en','Branches']]){
   context.window.LodaUI.lang=lang;context.render();
   assert.equal(nodes['local-branches-label'].textContent,label);
   assert.equal(nodes['local-branches']['aria-pressed'],'true');
-  assert.equal(nodes['local-branches-count'].textContent,'129');
-  assert.equal(nodes['local-other-count'].textContent,'319');
+  assert.equal(nodes['local-branches-count'].textContent,'131');
+  assert.equal(nodes['local-other-count'].textContent,'317');
   assert.equal(nodes['local-all-count'].textContent,'891');
  }
  const codes=()=>nodes.results.children.map(tile=>tile.children[1].textContent.split(' ')[0]);
@@ -1243,7 +1243,7 @@ test('Local standard rates link, translated labels, paging and search isolate K3
   assert.equal(nodes['local-rates-label'].textContent,label);
   assert.equal(nodes['local-rates']['aria-pressed'],'true');
   assert.equal(nodes['local-rates-count'].textContent,'118');
-  assert.equal(nodes['local-other-count'].textContent,'319');
+  assert.equal(nodes['local-other-count'].textContent,'317');
   assert.equal(nodes['local-all-count'].textContent,'891');
  }
  const codes=()=>nodes.results.children.map(tile=>tile.children[1].textContent.split(' ')[0]);
@@ -1254,7 +1254,7 @@ test('Local standard rates link, translated labels, paging and search isolate K3
  assert.equal(nodes.more.hidden,true);
  nodes['local-other'].onclick();
  while(!nodes.more.hidden)nodes.more.onclick();
- assert.equal(codes().length,319);
+ assert.equal(codes().length,317);
  assert.ok(codes().every(c=>!rates.includes(c)));
  nodes.query.value='K71';nodes.query.oninput();
  assert.equal(nodes.empty.hidden,false);
