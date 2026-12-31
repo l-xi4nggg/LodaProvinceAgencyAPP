@@ -202,8 +202,8 @@ test('Branch posters open on locations, isolate visits and counter conversations
   const network=rows.filter(a=>a.group==='网点海报');
   assert.ok(network.every(a=>a.groups.length===1&&a.subs.length===1));
   assert.ok(!rows.some(a=>a.subs.includes('网点')));
-  const labels=['网点介绍','门店指引','柜台沟通'];
-  for(const [lang,counts] of [['km',[86,40,5]],['zh',[23,7,5]]]){
+  const labels=['网点介绍','门店联系方式','门店指引','柜台沟通'];
+  for(const [lang,counts] of [['km',[86,59,40,5]],['zh',[23,0,7,5]]]){
     const local=network.filter(a=>a.lang===lang);
     assert.deepEqual(labels.map(t=>local.filter(a=>a.sub===t).length),counts);
     assert.equal(local.length,counts.reduce((a,b)=>a+b));
@@ -220,6 +220,8 @@ test('Branch posters open on locations, isolate visits and counter conversations
   assert.deepEqual([...facets.businesses],['本土','网购','快递','政策','网点海报','直播与电商','产品']);
   assert.deepEqual([...facets.topics],labels);
   assert.equal(ui.mediaURL().searchParams.get('group'),'branches');
+  ui.chooseFacet('topic','门店联系方式');assert.equal(topic(),'contacts');
+  assert.deepEqual(restore('art=km&group=branches&type=contacts'),['km','网点海报','门店联系方式']);
   ui.chooseFacet('topic','门店指引');assert.equal(topic(),'visit');
   ui.chooseFacet('topic','柜台沟通');assert.equal(topic(),'counter');
   ui.chooseFacet('language','zh');assert.equal(topic(),'counter');
@@ -362,7 +364,7 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   assert.deepEqual(['km','zh'].map(lang=>regional.filter(a=>a.lang===lang).length),[123,118]);
   for(const id of ['AG64','AI56'])assert.ok(regional.some(a=>a.id===id));
   const holiday=rows.filter(a=>a.newYear);
-  assert.deepEqual(['km','zh'].map(lang=>holiday.filter(a=>a.lang===lang).length),[29,15]);
+  assert.deepEqual(['km','zh'].map(lang=>holiday.filter(a=>a.lang===lang).length),[38,15]);
   assert.ok(holiday.every(a=>a.type==='poster'&&!a.facebookCover&&a.groups.length));
   assert.match(read('v2/app.js'),/'set','covers','newyear','video'/);
   const clips=rows.filter(a=>a.type==='guide'||a.type==='video');
@@ -400,7 +402,7 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
     if(n<248)assert.ok(a.title.includes('本土快递 第'+String(n-213).padStart(2,'0')+'集'));
   }
   assert.deepEqual(season.map(a=>a.id),Array.from({length:27},(_,i)=>'V'+(157+i)));
-  assert.equal(rows.filter(a=>a.type==='video').length,208);
+  assert.equal(rows.filter(a=>a.type==='video').length,223);
   assert.equal(rows.filter(a=>a.type==='video'&&a.groups.includes('网购')).length,62);
   assert.equal(season.length,27);
   for(const [i,a] of season.entries()){

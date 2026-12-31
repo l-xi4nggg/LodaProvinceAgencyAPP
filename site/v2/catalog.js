@@ -6,7 +6,7 @@ const LibraryCatalog=(()=>{
   const isPublished=item=>!item.deleted&&!item.suspended&&item.images?.length!==5;
   const services={L:'本土',S:'网购','loda-family':'LODA 一家人',E:'快递',P:'产品',policy:'政策',branches:'网点海报',commerce:'直播与电商',
     local:'本土',shopping:'网购',express:'快递',live:'直播',ecommerce:'电商'};
-  const branchTopics={network:'网点介绍',visit:'门店指引',counter:'柜台沟通'};
+  const branchTopics={network:'网点介绍',contacts:'门店联系方式',visit:'门店指引',counter:'柜台沟通'};
   const topics={packages:'套餐',rates:'常规报价',cod:'COD',other:'其它',...branchTopics,deals:'包邮',
     price:'价格',highlights:'关键词',payment:'支付',air:'空运',jkv:'韩越海报',welcome:'新客优惠',
     referral:'老推新',fragile:'易碎品',restricted:'特殊货',guide:'寄件规范',live:'直播',ecommerce:'电商',

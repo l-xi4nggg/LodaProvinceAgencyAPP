@@ -106,6 +106,7 @@ const words = {
  '政策':['គោលការណ៍','Policies'],
  '网点海报':['ផ្ទាំងផ្សាយសាខា','Branch posters'],
  '网点介绍':['ស្គាល់សាខា','Branch information'],
+ '门店联系方式':['លេខទូរស័ព្ទសាខា','Branch contacts'],
  '门店指引':['ការណែនាំនៅសាខា','Branch visits'],
  '柜台沟通':['សន្ទនានៅបញ្ជរ','At the counter'],
  '产品':['ផលិតផល','Products'],
