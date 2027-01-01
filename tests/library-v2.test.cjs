@@ -351,10 +351,14 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   for(const x of [...raw.media,...sets,...captions].filter(x=>x.suspended||x.images?.length===5)){
     assert.equal(byId.has(x.code||x.id),false,x.code||x.id);
   }
-  assert.deepEqual([3,4,5].map(n=>rows.filter(a=>a.type==='set'&&a.files.length===n).length),[589,589,0]);
-  const agency=rows.filter(a=>a.type==='set'&&a.id.startsWith('AGCY-'));
+  assert.deepEqual([3,4,5].map(n=>rows.filter(a=>a.type==='set'&&a.files.length===n).length),[509,509,0]);
+  const agency=sets.filter(s=>s.id.startsWith('AGCY-'));
   assert.equal(agency.length,160);
-  assert.deepEqual([3,4].map(n=>agency.filter(a=>a.files.length===n).length),[80,80]);
+  assert.deepEqual([3,4].map(n=>agency.filter(s=>s.images.length===n).length),[80,80]);
+  for(const s of agency){
+    assert.equal(s.suspended,'content-review',s.id);
+    assert.equal(byId.has(s.id),false,s.id);
+  }
   for(const id of ['A41','A67','B71','T71','T72','AF55','QA-Z18A','NY27-04','CAP11','CAP12'])assert.ok(!byId.has(id),id);
   for(const id of ['F12','BIZ2-C3-01','KM-C3-11','KM-C4-24','H70','AC93'])assert.ok(byId.has(id),id);
   for(const a of rows.filter(a=>a.groups.includes('快递')||a.type==='copy')){
