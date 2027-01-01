@@ -178,8 +178,8 @@ function facetUI(rows){
   const js=read('v2/app.js'),part=(start,end)=>js.slice(js.indexOf(start),js.indexOf(end,js.indexOf(start)));
   const ui={LibraryCatalog:Catalog,Collections:C,URL,source:()=>rows,get:id=>rows.find(a=>a.id===id),
     location:{href:'https://example.org/'},locale:{lang:'zh'},params:new URLSearchParams(),
-    page:rows[0].type,localized:p=>['video','poster'].includes(p),search:{value:''},tab:'all',detail:null,theme:'',sort:'new',
-    views:{},sortNames:{},tabNames:{},selected:new Set(),metric(){},render(){}};
+    page:rows[0].type,localized:p=>['video','poster','cartoons'].includes(p),search:{value:''},tab:'all',detail:null,theme:'',sort:'new',
+    views:{cartoons:'卡通视频',covers:'Facebook Cover'},sortNames:{},tabNames:{},selected:new Set(),metric(){},render(){}};
   vm.runInNewContext([
     part('const filters=','let tab='),'filter=filters();',
     part('function clear(','function navigate('),part('const groups=','const textFor='),
@@ -236,29 +236,39 @@ test('Branch posters open on locations, isolate visits and counter conversations
   assert.deepEqual([...ui.mediaFacets(ui.filter).topics],['套餐','常规报价','COD','其它']);
   ui.chooseFacet('business','网点海报');assert.equal(topic(),'network');
 });
-test('LODA Family defaults to Season 2 and keeps season, all and legacy episode URLs distinct',()=>{
+test('Cartoons default to shopping season 2 and preserve season, domestic and legacy episode URLs',()=>{
   const series=Catalog.services['loda-family'];
-  const ui=facetUI([{type:'video',id:'V157',lang:'km',groups:['网购',series],sub:'第一季',subs:['第一季']},
-    {type:'video',id:'V184',lang:'km',groups:['网购',series],sub:'第二季',subs:['第二季']}]);
+  const ui=facetUI(['网购第一季','网购第二季','本土'].map((sub,i)=>({
+    type:'video',id:['V157','V184','V214'][i],lang:'km',groups:[series],cartoon:true,sub,subs:[sub]
+  })));
   const restore=query=>{
     ui.params=new URLSearchParams('view=videos&group=loda-family'+query);
     ui.restoreMedia();
     return ui.filter.topic;
   };
   const type=()=>ui.mediaURL().searchParams.get('type');
-  assert.equal(restore(''),'第二季');assert.equal(type(),'season2');
-  ui.chooseFacet('topic','第一季');assert.equal(type(),'season1');
-  assert.equal(restore('&type=season1&art=km'),'第一季');
+  assert.equal(restore(''),'网购第二季');assert.equal(type(),'season2');
+  assert.equal(ui.page,'cartoons');
+  ui.chooseFacet('topic','网购第一季');assert.equal(type(),'season1');
+  assert.equal(restore('&type=season1&art=km'),'网购第一季');
+  ui.chooseFacet('topic','本土');assert.equal(type(),'domestic');
+  assert.equal(restore('&type=domestic'),'本土');
   ui.chooseFacet('topic','');assert.equal(type(),'all');
   assert.equal(restore('&type=all'),'');
-  assert.equal(restore('&asset=V157'),'第一季');
+  assert.equal(restore('&asset=V157'),'网购第一季');
   assert.equal(restore('&q=V157'),'');
-  ui.chooseFacet('business','网购');
+  ui.chooseFacet('business','');
   assert.equal(type(),null);assert.equal(ui.mediaFacets(ui.filter).topics.length,0);
   ui.chooseFacet('business',series);
-  assert.equal(ui.filter.topic,'第二季');
-  assert.deepEqual([...ui.mediaFacets(ui.filter).topics],['第二季','第一季']);
-  ui.chooseFacet('business','网购');assert.equal(ui.filter.topic,'');
+  assert.equal(ui.filter.topic,'网购第二季');
+  assert.deepEqual([...ui.mediaFacets(ui.filter).topics],['网购第一季','网购第二季','本土']);
+  for(const [query,label] of [['view=cartoons','网购第二季'],['view=videos&group=L&asset=V214','本土'],['view=videos&group=S&asset=V157','网购第一季']]){
+    ui.params=new URLSearchParams(query);
+    ui.restoreMedia();
+    assert.equal(ui.page,'cartoons');
+    assert.equal(ui.filter.business,series);
+    assert.equal(ui.filter.topic,label);
+  }
 });
 test('Changing accounts keeps the public catalog and drops personal filters and selections',()=>{
   const ui=sessionUI();
@@ -370,7 +380,7 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   const holiday=rows.filter(a=>a.newYear);
   assert.deepEqual(['km','zh'].map(lang=>holiday.filter(a=>a.lang===lang).length),[38,15]);
   assert.ok(holiday.every(a=>a.type==='poster'&&!a.facebookCover&&a.groups.length));
-  assert.match(read('v2/app.js'),/'set','covers','newyear','video'/);
+  assert.match(read('v2/app.js'),/'set','covers','newyear','video','cartoons','guide'/);
   const clips=rows.filter(a=>a.type==='guide'||a.type==='video');
   const bodies=clips.map(a=>a.copy?.trim());
   assert.ok(bodies.every(Boolean),'supply captions for new clips and tutorials');
@@ -383,16 +393,17 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   const series=Catalog.services['loda-family'];
   assert.equal(series,'LODA 一家人');
   const family=rows.filter(a=>a.groups.includes(series));
-  assert.equal(family.length,57);
+  assert.equal(family.length,91);
+  assert.ok(family.every(a=>a.cartoon&&a.groups.length===1));
   const season=family.filter(a=>a.en.startsWith('LODA Family S01'));
   const second=family.filter(a=>a.en.startsWith('LODA Family S02'));
   assert.equal(second.length,30);
   for(const [i,a] of second.entries()){
     const ep=String(i+1).padStart(2,'0');
     assert.equal(a.id,'V'+(184+i));
-    assert.deepEqual(a.subs,['第二季']);
+    assert.deepEqual(a.subs,['网购第二季']);
     assert.equal(a.lang,'km');
-    assert.deepEqual(a.groups,['网购',series]);
+    assert.deepEqual(a.groups,[series]);
     assert.ok(a.title.includes('LODA 一家人 第二季 第'+ep+'集'));
     assert.ok(a.km.includes('រដូវកាលទី ២ ភាគ '+ep));
     assert.ok(a.files[0].name.startsWith(a.id+'_LODA_Family_S02E'+ep+'_'));
@@ -401,21 +412,23 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   for(let n=214;n<=265;n++){
     const a=byId.get('V'+n);
     assert.equal(a.type,'video');
-    assert.deepEqual(a.groups,[n<248?'本土':'产品']);
+    assert.deepEqual(a.groups,[n<248?series:'产品']);
+    if(n<248)assert.deepEqual(a.subs,['本土']);
     assert.ok(a.duration>0&&a.lang==='km');
     if(n<248)assert.ok(a.title.includes('本土快递 第'+String(n-213).padStart(2,'0')+'集'));
   }
   assert.deepEqual(season.map(a=>a.id),Array.from({length:27},(_,i)=>'V'+(157+i)));
   assert.equal(rows.filter(a=>a.type==='video').length,223);
-  assert.equal(rows.filter(a=>a.type==='video'&&a.groups.includes('网购')).length,62);
+  assert.equal(rows.filter(a=>a.type==='video'&&a.groups.includes('网购')).length,5);
+  assert.equal(rows.filter(a=>a.type==='video'&&a.groups.includes('本土')).length,22);
   assert.equal(season.length,27);
   for(const [i,a] of season.entries()){
     const ep=String(i+1).padStart(2,'0');
     assert.equal(a.id,'V'+(157+i));
-    assert.deepEqual(a.subs,['第一季']);
+    assert.deepEqual(a.subs,['网购第一季']);
     assert.equal(a.type,'video');
     assert.equal(a.lang,'km');
-    assert.deepEqual(a.groups,['网购',series]);
+    assert.deepEqual(a.groups,[series]);
     assert.ok(a.title.includes('LODA 一家人 第一季 第'+ep+'集'));
     assert.ok(a.km.includes('គ្រួសារ LODA')&&a.km.includes('ភាគ '+ep));
     assert.ok(a.en.startsWith('LODA Family S01E'+ep+' '));
@@ -456,6 +469,22 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   assert.equal(byId.get('V85').type,'guide');
   const covers=C.select(active,'Facebook Cover','all','');
   assert.deepEqual(rows.filter(a=>a.facebookCover).map(a=>a.id),covers.map(a=>a.code));
+  const app=read('v2/app.js'),ui={assets:rows,words:[],exactPoster:null};
+  const part=(start,end)=>app.slice(app.indexOf(start),app.indexOf(end,app.indexOf(start)));
+  vm.runInNewContext([part('const kindOf=','const shortKinds='),part('function source(','const groups='),
+    part('function matches(','function inTab(')].join('\n'),ui);
+  for(const [page,expected] of [['covers',37],['cartoons',91],['video',132],['poster',3544]]){
+    ui.page=page;
+    const shown=ui.source();
+    assert.equal(shown.length,expected,page);
+    assert.deepEqual(shown,rows.filter(a=>ui.matches(a,{type:page})));
+    assert.ok(shown.every(a=>!!a.facebookCover===(page==='covers')&&!!a.cartoon===(page==='cartoons')));
+  }
+  ui.page='grid';assert.equal(ui.source().length,rows.length);
+  const oldCover=facetUI(rows);
+  oldCover.params=new URLSearchParams('view=posters&group=policy&asset=AM54');
+  oldCover.restoreMedia();
+  assert.equal(oldCover.page,'covers');
   for(const [code,service,topic] of [['AF43','本土','套餐'],['AF44','政策','新客优惠'],['AF45','政策','新客优惠'],['AF46','本土','COD'],['AF47','本土','COD']]){
     const cover=byId.get(code);
     assert.equal(cover.facebookCover,true);
@@ -491,6 +520,7 @@ test('Returning during the day counts every batch since Cambodia midnight in bot
   const ui={Guest,assets,db,now,today:Guest.day(now),words:[],exactPoster:null};
   const app=read('v2/app.js');
   const run=vm.runInNewContext('let recent,recentFrom;\n'+
+    app.slice(app.indexOf('const kindOf='),app.indexOf('const shortKinds='))+
     app.slice(app.indexOf('const recentLabel='),app.indexOf('function metric('))+
     app.slice(app.indexOf('function matches('),app.indexOf('function inTab('))+
     '()=>{refreshArrivals();return {label:recentLabel(),recent,filtered:assets.filter(a=>matches(a,{inbox:"recent"})),posters:assets.filter(a=>matches(a,{inbox:"recent",type:"poster"}))}}',ui);

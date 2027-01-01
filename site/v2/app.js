@@ -41,10 +41,12 @@ const num=n=>String(n).padStart(2,'0');
 const stamp=ms=>locale.lang==='km'?new Date(ms+7*3600000).toISOString().slice(0,16).replace('T',' '):new Intl.DateTimeFormat(document.documentElement.lang,{timeZone:'Asia/Phnom_Penh',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(ms);
 const dateText=n=>locale.lang==='km'?new Date((today-n)*86400000).toISOString().slice(0,10):new Intl.DateTimeFormat(document.documentElement.lang,{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'}).format((today-n)*86400000);
 const lengthText=s=>num(Math.floor(s/60))+':'+num(Math.floor(s%60));
-const kinds={poster:'海报',set:'Facebook 组图',video:'视频',guide:'使用教程',copy:'文案',branch:'网点头像'};
-// Curated poster collections reuse a single ID, file and download history.
-const libraryPages=['grid','poster','set','covers','newyear','video','guide','copy','branch'];
-const views={latest:'最新素材',grid:'全部素材',...kinds,covers:'Facebook Cover',newyear:'新年海报',heart:'我的收藏',history:'下载记录',posted:'已发布'};
+// Browsing categories are exclusive. File types stay stable for downloads, history and analytics.
+const kinds={poster:'海报',set:'Facebook 组图',covers:'Facebook Cover',video:'视频',cartoons:'卡通视频',guide:'使用教程',copy:'文案',branch:'网点头像'};
+const kindOf=a=>a.facebookCover?'covers':a.cartoon?'cartoons':a.type;
+const shortKinds={...kinds,set:'组图',covers:'封面',cartoons:'卡通'};
+const libraryPages=['grid','poster','set','covers','newyear','video','cartoons','guide','copy','branch'];
+const views={latest:'最新素材',grid:'全部素材',...kinds,newyear:'新年海报',heart:'我的收藏',history:'下载记录',posted:'已发布'};
 const sizeText=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1)+' MB';
 function notify(msg){
  const t=$('#toast');clearTimeout(toastTimer);
@@ -68,12 +70,13 @@ const byLanguage={
  video:{km:'柬文视频',zh:'中文视频',language:'视频语言',swap:'同款视频'}
 };
 byLanguage.newyear=byLanguage.poster;
+byLanguage.cartoons=byLanguage.video;
 const localized=type=>Object.hasOwn(byLanguage,type);
 const choicesFor=type=>[['km',byLanguage[type].km],['zh',byLanguage[type].zh],['','全部语言']];
 let page='latest';
 const filters=()=>({type:'',business:'',language:localized(page)?'km':'',topic:'',period:'',format:'',paired:'',ext:'',ratio:'',date:'',state:'',fav:'',posted:'',inbox:''});
 let tab='all',filter=filters(),sort='new',multi=false,selected=new Set(),visible=[],detail=null,mode='',draft={},bulk=null,transfer=null;
-const mediaLabel=a=>t(a.type==='set'?'组图':kinds[a.type]);
+const mediaLabel=a=>t(a.type==='set'?'组图':kinds[kindOf(a)]);
 const shortID=a=>a.station||a.id;
 const statusCount=a=>a.type==='set'?t('{n} 张',a.files.length):a.type==='poster'&&a.files.length>1?t('{n} 款',a.files.length):'';
 function sideItem(p){
@@ -98,7 +101,7 @@ function hero(){
  h.innerHTML=`<div class="art"></div>
  <div class="story"><div class="overline"><span></span>${t(recentLabel())}</div>
  <h1>${t('新增 {n} 份素材',`<b>${recent.length}</b>`)}</h1>
- <div class="mix">${Object.keys(kinds).filter(k=>['poster','set','video','copy'].includes(k)||recent.some(a=>a.type===k)).map(k=>`<button data-kind="${k}">${t(k==='set'?'组图':kinds[k])} ${recent.filter(a=>a.type===k).length}</button>`).join('<i></i>')}</div>
+ <div class="mix">${Object.keys(kinds).filter(k=>['poster','set','video','copy'].includes(k)||recent.some(a=>kindOf(a)===k)).map(k=>`<button data-kind="${k}">${t(shortKinds[k])} ${recent.filter(a=>kindOf(a)===k).length}</button>`).join('<i></i>')}</div>
  <button class="primary hero-action" data-do="${n?'unseen':backlog?'pending':'unseen'}">${n||backlog?t('查看未下载的 {n} 份',n||backlog):t('查看本次下载记录')} ${icon('arrow',17)}</button></div>`;
 }
 function source(){
@@ -108,17 +111,16 @@ function source(){
   case 'history':return assets.filter(a=>downloads(a)||updated(a));
   case 'posted':return assets.filter(published);
   case 'grid':return assets;
-  case 'covers':return assets.filter(a=>a.facebookCover);
   case 'newyear':return assets.filter(a=>a.newYear);
-  default:return assets.filter(a=>a.type===page);
+  default:return assets.filter(a=>kindOf(a)===page);
  }
 }
 const groups=[['本土','网购',LibraryCatalog.services['loda-family'],'快递','直播与电商','直播','电商','政策',LibraryCatalog.services.branches,'产品','网点','文案','其它'],[...new Set([...Object.values(LibraryCatalog.topics),'一般快递'])]];
 const textFor=a=>[a.id,a.alias,a.title,a.en,a.km,PostCopy.clean(a.copy),...a.search,...a.files.map(f=>f.name),
-  ...['zh','km','en'].flatMap(lang=>[...a.groups,...a.subs,kinds[a.type],labels[a.lang]].map(k=>t(k,null,lang)))].map(normalize).join(' ');
+  ...['zh','km','en'].flatMap(lang=>[...a.groups,...a.subs,kinds[kindOf(a)],labels[a.lang]].map(k=>t(k,null,lang)))].map(normalize).join(' ');
 let words=[],exactPoster;
 function matches(a,f=filter){
- return (!f.type||a.type===f.type)&&(!f.paired||pair(a))&&(!f.business||a.groups.includes(f.business))&&
+ return (!f.type||kindOf(a)===f.type)&&(!f.paired||pair(a))&&(!f.business||a.groups.includes(f.business))&&
    (!f.language||a.lang===f.language)&&(!f.topic||a.subs.includes(f.topic))&&(!f.period||a.age<Number(f.period))&&
    (!f.format||a.type==='set'&&String(a.files.length)===f.format)&&(!f.ext||a.files.some(x=>x.ext===f.ext))&&
    (!f.ratio||a.ratio===f.ratio||a.files.some(x=>x.ratio===f.ratio))&&(!f.date||a.day===f.date)&&
@@ -133,7 +135,7 @@ function inTab(a,v){
 const posterGroups=['本土','网购','快递','政策',LibraryCatalog.services.branches,'直播与电商','产品'];
 const businessOf=a=>a.groups;
 // An identifier may describe the same campaign across formats. Never switch types.
-const pairKey=a=>a.type+'/'+a.family;
+const pairKey=a=>kindOf(a)+'/'+a.family;
 const editions=new Map();
 for(const a of assets){
  if(!localized(a.type)||!a.family)continue;
@@ -149,7 +151,7 @@ function mediaScope(f,seq=source()){
  return seq.filter(a=>(!f.language||a.lang===f.language)&&(!f.paired||pair(a)));
 }
 const {services,topics,seasons}=LibraryCatalog;
-const familyView=f=>page==='video'&&f.business===services['loda-family'];
+const familyView=f=>page==='cartoons'&&f.business===services['loda-family'];
 const branchPosters=f=>page==='poster'&&f.business===services.branches;
 const defaultTopic=f=>familyView(f)?seasons.season2:branchPosters(f)?topics.network:'';
 const facetOptions=(key,values,all,f)=>key==='topic'&&defaultTopic(f)?[...values,all]:[all,...values];
@@ -181,7 +183,7 @@ function artworkBar(seq){
  }).join('');
  return `<div class="artwork-bar" role="group" aria-label="${t(byLanguage[page].language)}">${languages}</div>
  <div class="chips top-chips businesses${page==='video'||page==='poster'?' wrap-chips':''}" role="group" aria-label="${t('业务分类')}">${choices('business',businesses,pool,businessOf)}</div>`+
- ((filter.business||filter.topic)&&topics.length?`<div class="chips top-chips topics${branchPosters(filter)?' wrap-chips':''}" role="group" aria-label="${t(familyView(filter)?'季数':'主题')}">${choices('topic',topics,rows,a=>a.subs)}</div>`:'');
+ ((filter.business||filter.topic)&&topics.length?`<div class="chips top-chips topics${branchPosters(filter)||familyView(filter)?' wrap-chips':''}" role="group" aria-label="${t('主题')}">${choices('topic',topics,rows,a=>a.subs)}</div>`:'');
 }
 function editionButtons(a){
  const options=pair(a);
@@ -219,8 +221,12 @@ function restoreMedia(){
  const order=q.get(fb?'fbSort':'sort');
  const legacySort=!q.has('group')&&['default','asc','desc','name','km','zh','newest','oldest'].includes(order);
  page=fb?'set':lookup(routes,view)||(Object.hasOwn(views,view)?view:legacySort?'branch':q.has('group')||q.has('type')?'poster':'latest');
+ const linked=get(q.get('asset'));
+ if(page==='poster'&&linked?.facebookCover)page='covers';
+ if(page==='video'&&(q.get('group')==='loda-family'||linked?.cartoon))page='cartoons';
  clear();
  let g=q.get(fb?'fbService':'group'),k=q.get(fb?'fbTopic':'type');
+ if(page==='cartoons'&&(!g||linked?.cartoon&&['L','S'].includes(g)))g='loda-family';
  const art=q.get(fb?'fbLang':'art');
  if(page==='set'&&['3','4'].includes(q.get('layout')))filter.format=q.get('layout');
  if(page==='poster'){
@@ -253,7 +259,6 @@ function restoreMedia(){
    filter.topic='';
  }
  if(page==='poster'&&(branchPosters(filter)||filter.business===services.L)){
-   const linked=get(q.get('asset'));
    if(linked?.type==='poster'&&linked.group!==filter.business&&[services.L,services.branches].includes(linked.group)){
      filter.business=linked.group;
      filter.topic=linked.sub||'';
@@ -263,7 +268,6 @@ function restoreMedia(){
  }
  if(familyView(filter)){
    // Old episode links and searches predate the season selector.
-   const linked=get(q.get('asset'));
    const season=linked?.groups.includes(filter.business)?linked.sub:'';
    filter.topic=k==='all'?'':lookup(seasons,k)||season||(q.get('q')?'':defaultTopic(filter));
  }
@@ -281,7 +285,7 @@ function mediaURL(){
  const sub=familyView(filter)?keyOf(seasons,filter.topic)||'all':keyOf(topics,filter.topic)||(branchPosters(filter)?'all':'');
  const order=lookup({new:'',old:'oldest',code:'az'},sort)|| (sort==='new'?'':sort);
  put('view',fb?'posters':kind||(page==='latest'&&sort==='new'?'':page));
- put('group',!fb&&(group||page==='video'&&'all'));put('type',!fb&&sub);
+ put('group',!fb&&(group||['video','cartoons'].includes(page)&&'all'));put('type',!fb&&sub);
  put('fb',fb&&'sets');put('fbService',fb&&keyOf(Object.fromEntries(Object.entries(services).filter(([k])=>k.length>1)),filter.business));
  put('fbTopic',fb&&(sub==='packages'?'plans':sub));put('fbLang',fb&&(filter.language||'all'));
  put('layout',filter.format);put('fbSort',fb&&order);put('sort',!fb&&order);
@@ -311,7 +315,7 @@ function titleBar(){
  const seq=source();
  const btns=libraryPages.includes(page)?libraryPages.map(k=>pill('go',k,k==='set'?'组图':views[k],page)).join(''):'';
  const cats=seq.map(a=>a.group);
- const picker=(kinds[page]||page==='covers')&&!['branch','guide'].includes(page)?
+ const picker=kinds[page]&&!['branch','guide'].includes(page)?
  [pill('business','','全部',filter.business),...groups[0].filter(c=>cats.includes(c)).map(c=>pill('business',c,c,filter.business))].join(''):'';
  $('#topline').innerHTML=(page!=='latest'||q?`<div class="page-title"><h1>${t(p)}</h1>${pairs}${page==='history'?'<span>'+t(profile?'账号下载记录':'记录本机发起的下载，可手动修正')+'</span>':''}</div>`:'')+
  (btns?`<div class="chips top-chips${page==='grid'?'':' on-small'}">${btns}</div>`:'')+
@@ -485,7 +489,9 @@ function clear(keepCatalog=false){
 }
 function navigate(p){
  if(p==='account'){account();return}
- close();page=p;clear();search.value='';render();top();
+ close();page=p;clear();
+ if(page==='cartoons'){filter.business=services['loda-family'];filter.topic=defaultTopic(filter)}
+ search.value='';render();top();
  if(p==='heart'&&profile)cloud.refreshFavorites();
 }
 
@@ -679,10 +685,10 @@ function filterDialog(){
  const previous=mode==='filters'?el.querySelector('.dlg-body').scrollTop:0;
  const n=src.filter(a=>matches(a,draft)&&inTab(a,tab)).length;
  dialog('filters','筛选素材',
-  (!kinds[page]&&page!=='covers'&&page!=='newyear'?area('type','素材类型',Object.entries(kinds).filter(([k])=>src.some(a=>a.type===k))):'')+
+  (!kinds[page]&&page!=='newyear'?area('type','素材类型',Object.entries(kinds).filter(([k])=>src.some(a=>kindOf(a)===k))):'')+
   (facets?area('language',byLanguage[page].language,choicesFor(page).slice(0,2).filter(([k])=>src.some(a=>a.lang===k))):'')+
   (business.length?area('business','业务分类',business):'')+
-  (topics.length?area('topic',familyView(draft)?'季数':'主题',topics):'')+
+  (topics.length?area('topic','主题',topics):'')+
   area('ext','文件格式',[...new Set(src.flatMap(a=>a.files.map(x=>x.ext)))].map(k=>[k,k]))+
   (page==='copy'?'':area('ratio','比例',[...new Set(src.flatMap(a=>[a.ratio,...a.files.map(x=>x.ratio)]).filter(Boolean))].map(k=>[k,k])))+
   (formats.length?area('format','格式',formats):'')+
@@ -726,7 +732,7 @@ function preview(a,pos=0,origin=a.id,resume=null){
  const body=`<div class="detail-wrap"><div class="viewer"><div class="stage">${media}
  ${!isText&&(many||adjacent)?`<button class="prev round" data-step="-1" aria-label="${t('上一张')}">${icon('left')}</button><button class="next round" data-step="1" aria-label="${t('下一张')}">${icon('right')}</button>`:''}
  </div>${thumbs}</div>
- <div class="description"><div class="eyebrow">${t(kinds[a.type])}<em>·</em>${t(a.group)}<em>·</em>${localized(a.type)?langFlag(a):''} ${langName(a)}</div>
+ <div class="description"><div class="eyebrow">${t(kinds[kindOf(a)])}<em>·</em>${t(a.group)}<em>·</em>${localized(a.type)?langFlag(a):''} ${langName(a)}</div>
  <h2>${safe(title(a))}</h2><div class="details-meta">${file.label||shortID(a)} · ${dateText(a.age)} · ${movie?t(a.ratio)+' · '+lengthText(a.duration)+' · ':''}${a.type==='branch'?'PNG':sizeText(file.bytes)}</div>
  ${updated(a)?'<div class="update-tip">'+t('旧版已下载，本次有新版可用。')+'</div>':''}
  ${editionButtons(a)}
