@@ -11,7 +11,6 @@ const shapes = {
   covers:'<rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="M2 14h20M6 17h3m3 0h6M8 14l5-5 5 5"/><circle cx="6.5" cy="8.5" r="1"/>',
   newyear:'<path d="m3 21 4-13 9 9-13 4ZM6 12l6 6m-8-2 4 4m4-11 1-1q2-2 1-5m2 10q3-3 6-2M6 3l1 2m11 0h4m-2-2v4m-1 10 2 2"/>',
   video:'<rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m10 9 5 3-5 3Z"/>',
-  cartoons:'<rect x="2.5" y="5" width="19" height="15" rx="4"/><path d="m9 2 3 3 3-3M8 10v1m8-1v1m-8 3q4 5 8 0"/>',
   copy:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M8 12h8m-8 4h6"/>',
   guide:'<path d="M3 5q4.5-2.5 9 0 4.5-2.5 9 0v14q-4.5-2.5-9 0-4.5-2.5-9 0ZM12 5v14"/>',
   branch:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>',

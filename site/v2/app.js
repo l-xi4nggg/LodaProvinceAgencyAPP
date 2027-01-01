@@ -42,10 +42,10 @@ const stamp=ms=>locale.lang==='km'?new Date(ms+7*3600000).toISOString().slice(0,
 const dateText=n=>locale.lang==='km'?new Date((today-n)*86400000).toISOString().slice(0,10):new Intl.DateTimeFormat(document.documentElement.lang,{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'}).format((today-n)*86400000);
 const lengthText=s=>num(Math.floor(s/60))+':'+num(Math.floor(s%60));
 // Browsing categories are exclusive. File types stay stable for downloads, history and analytics.
-const kinds={poster:'海报',set:'Facebook 组图',covers:'Facebook Cover',video:'视频',cartoons:'卡通视频',guide:'使用教程',copy:'文案',branch:'网点头像'};
-const kindOf=a=>a.facebookCover?'covers':a.cartoon?'cartoons':a.type;
-const shortKinds={...kinds,set:'组图',covers:'封面',cartoons:'卡通'};
-const libraryPages=['grid','poster','set','covers','newyear','video','cartoons','guide','copy','branch'];
+const kinds={poster:'海报',set:'Facebook 组图',covers:'Facebook Cover',video:'视频',guide:'使用教程',copy:'文案',branch:'网点头像'};
+const kindOf=a=>a.facebookCover?'covers':a.type;
+const shortKinds={...kinds,set:'组图',covers:'封面'};
+const libraryPages=['grid','poster','set','covers','newyear','video','guide','copy','branch'];
 const views={latest:'最新素材',grid:'全部素材',...kinds,newyear:'新年海报',heart:'我的收藏',history:'下载记录',posted:'已发布'};
 const sizeText=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1)+' MB';
 function notify(msg){
@@ -70,7 +70,6 @@ const byLanguage={
  video:{km:'柬文视频',zh:'中文视频',language:'视频语言',swap:'同款视频'}
 };
 byLanguage.newyear=byLanguage.poster;
-byLanguage.cartoons=byLanguage.video;
 const localized=type=>Object.hasOwn(byLanguage,type);
 const choicesFor=type=>[['km',byLanguage[type].km],['zh',byLanguage[type].zh],['','全部语言']];
 let page='latest';
@@ -117,7 +116,7 @@ function source(){
 }
 const groups=[['本土','网购',LibraryCatalog.services['loda-family'],'快递','直播与电商','直播','电商','政策',LibraryCatalog.services.branches,'产品','网点','文案','其它'],[...new Set([...Object.values(LibraryCatalog.topics),'一般快递'])]];
 const textFor=a=>[a.id,a.alias,a.title,a.en,a.km,PostCopy.clean(a.copy),...a.search,...a.files.map(f=>f.name),
-  ...['zh','km','en'].flatMap(lang=>[...a.groups,...a.subs,kinds[kindOf(a)],labels[a.lang]].map(k=>t(k,null,lang)))].map(normalize).join(' ');
+  ...['zh','km','en'].flatMap(lang=>[...a.groups,...a.subs,...(a.cartoon?['LODA 一家人']:[]),kinds[kindOf(a)],labels[a.lang]].map(k=>t(k,null,lang)))].map(normalize).join(' ');
 let words=[],exactPoster;
 function matches(a,f=filter){
  return (!f.type||kindOf(a)===f.type)&&(!f.paired||pair(a))&&(!f.business||a.groups.includes(f.business))&&
@@ -151,7 +150,7 @@ function mediaScope(f,seq=source()){
  return seq.filter(a=>(!f.language||a.lang===f.language)&&(!f.paired||pair(a)));
 }
 const {services,topics,seasons}=LibraryCatalog;
-const familyView=f=>page==='cartoons'&&f.business===services['loda-family'];
+const familyView=f=>page==='video'&&f.business===services['loda-family'];
 const branchPosters=f=>page==='poster'&&f.business===services.branches;
 const defaultTopic=f=>familyView(f)?seasons.season2:branchPosters(f)?topics.network:'';
 const facetOptions=(key,values,all,f)=>key==='topic'&&defaultTopic(f)?[...values,all]:[all,...values];
@@ -223,10 +222,12 @@ function restoreMedia(){
  page=fb?'set':lookup(routes,view)||(Object.hasOwn(views,view)?view:legacySort?'branch':q.has('group')||q.has('type')?'poster':'latest');
  const linked=get(q.get('asset'));
  if(page==='poster'&&linked?.facebookCover)page='covers';
- if(page==='video'&&(q.get('group')==='loda-family'||linked?.cartoon))page='cartoons';
+ if(view==='cartoons')page='video';
  clear();
  let g=q.get(fb?'fbService':'group'),k=q.get(fb?'fbTopic':'type');
- if(page==='cartoons'&&(!g||linked?.cartoon&&['L','S'].includes(g)))g='loda-family';
+ // The former Cartoons page had its own All view. Keep those links scoped to the series.
+ if(view==='cartoons'&&g==='all'&&!k)k='all';
+ if(view==='cartoons'||(page==='video'&&linked?.cartoon&&(!g||g==='L'||g==='S')))g='loda-family';
  const art=q.get(fb?'fbLang':'art');
  if(page==='set'&&['3','4'].includes(q.get('layout')))filter.format=q.get('layout');
  if(page==='poster'){
@@ -285,7 +286,7 @@ function mediaURL(){
  const sub=familyView(filter)?keyOf(seasons,filter.topic)||'all':keyOf(topics,filter.topic)||(branchPosters(filter)?'all':'');
  const order=lookup({new:'',old:'oldest',code:'az'},sort)|| (sort==='new'?'':sort);
  put('view',fb?'posters':kind||(page==='latest'&&sort==='new'?'':page));
- put('group',!fb&&(group||['video','cartoons'].includes(page)&&'all'));put('type',!fb&&sub);
+ put('group',!fb&&(group||page==='video'&&'all'));put('type',!fb&&sub);
  put('fb',fb&&'sets');put('fbService',fb&&keyOf(Object.fromEntries(Object.entries(services).filter(([k])=>k.length>1)),filter.business));
  put('fbTopic',fb&&(sub==='packages'?'plans':sub));put('fbLang',fb&&(filter.language||'all'));
  put('layout',filter.format);put('fbSort',fb&&order);put('sort',!fb&&order);
@@ -489,9 +490,7 @@ function clear(keepCatalog=false){
 }
 function navigate(p){
  if(p==='account'){account();return}
- close();page=p;clear();
- if(page==='cartoons'){filter.business=services['loda-family'];filter.topic=defaultTopic(filter)}
- search.value='';render();top();
+ close();page=p;clear();search.value='';render();top();
  if(p==='heart'&&profile)cloud.refreshFavorites();
 }
 

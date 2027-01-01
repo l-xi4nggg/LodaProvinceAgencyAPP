@@ -100,7 +100,6 @@ const words = {
  '网购':['ទិញអនឡាញ','Shopping'],
  'LODA 一家人':['គ្រួសារ LODA','LODA Family'],
  '卡通视频':['វីដេអូតុក្កតា','Cartoon Videos'],
- '卡通':['តុក្កតា','Cartoons'],
  '网购第一季':['ទិញអនឡាញ រដូវកាលទី ១','Shopping Season 1'],
  '网购第二季':['ទិញអនឡាញ រដូវកាលទី ២','Shopping Season 2'],
  '快递':['បញ្ញើរហ័ស','Express'],
