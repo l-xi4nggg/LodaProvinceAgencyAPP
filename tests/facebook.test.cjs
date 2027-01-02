@@ -12,18 +12,18 @@ const allFiles = sets.flatMap(post => [...post.images, post.fixed]);
 test('Facebook posts keep all FB-01 series separate and preserve image order and captions', () => {
   const ids = new Set(sets.map(post => post.id));
   assert.equal(ids.size, sets.length);
-  assert.equal(sets.filter(post => post.images.length === 3).length, 625);
-  assert.equal(sets.filter(post => post.images.length === 4).length, 625);
+  assert.equal(sets.filter(post => post.images.length === 3).length, 688);
+  assert.equal(sets.filter(post => post.images.length === 4).length, 687);
   assert.equal(sets.filter(post=>post.images.length===5).length,296);
-  assert.equal(sets.length,1546);
-  assert.equal(sets.filter(x=>x.artworkLang==="km").length,1117);
-  assert.ok(sets.slice(0,1117).every(x=>x.artworkLang==="km"));
+  assert.equal(sets.length,1671);
+  assert.equal(sets.filter(x=>x.artworkLang==="km").length,1202);
+  assert.ok(sets.slice(0,1202).every(x=>x.artworkLang==="km"));
   for(let i=1;i<=160;i++)assert.ok(ids.has('AGCY-'+String(i).padStart(3,'0')));
   const topics = {};
   for (const post of sets) {
     if(/^(ST|LD)-/.test(post.id))topics[post.topic] = (topics[post.topic] || 0) + 1;
-    assert.match(post.id, /^(?:(?:ST|LD|KH[234]|(?:KM-)?[A-E][345])-\d\d|KH-STEP-[A-D]|AGCY-(?:00[1-9]|0[1-9]\d|1[0-5]\d|160)|NY27-(?:0[1-9]|1[0-7])|CN-[A-IS]\d\d|(?:SHOP|RELAY)-[WF]\d\d|SEA-[PBLCH]0[1-3]|VC-[AB]\d\d|POST-[AB]0[1-5]|QA-Z\d\d[A-E]|ASK-[A-F][345]|(?:LOC|BIZ[12])-[A-E][345]-\d\d)$/);
-    assert.equal(post.alias, post.artworkLang==='zh'||/^(AGCY|KM|SHOP|RELAY|SEA|VC|POST|QA|KH|ASK|LOC|NY27|BIZ[12])-/.test(post.id)?post.id:'FB-' + post.id.slice(-2));
+    assert.match(post.id, /^(?:(?:ST|LD|KH[234]|(?:KM-)?[A-E][345])-\d\d|KH-STEP-[A-D]|F[12]-(?:0[1-9]|[1-3][0-9]|40)|AGRV-(?:0[1-9]|[1-3][0-9]|4[0-5])|AGCY-(?:00[1-9]|0[1-9]\d|1[0-5]\d|160)|NY27-(?:0[1-9]|1[0-7])|CN-[A-IS]\d\d|(?:SHOP|RELAY)-[WF]\d\d|SEA-[PBLCH]0[1-3]|VC-[AB]\d\d|POST-[AB]0[1-5]|QA-Z\d\d[A-E]|ASK-[A-F][345]|(?:LOC|BIZ[12])-[A-E][345]-\d\d)$/);
+    assert.equal(post.alias, post.artworkLang==='zh'||/^(AGRV|F[12]|AGCY|KM|SHOP|RELAY|SEA|VC|POST|QA|KH|ASK|LOC|NY27|BIZ[12])-/.test(post.id)?post.id:'FB-' + post.id.slice(-2));
     assert.ok(post.km && post.zh && post.en);
     if(post.artworkLang==="zh")assert.match(post.copy,/[一-龥]/);else{
     assert.match(post.copy, /[\u1780-\u17ff]/);
@@ -40,8 +40,8 @@ test('Facebook posts keep all FB-01 series separate and preserve image order and
 });
 
 test('All group images and small previews resolve under the Pages project directory', () => {
-  assert.equal(allFiles.length,7401);
-  assert.equal(new Set(allFiles.map(f=>f.url)).size,7401);
+  assert.equal(allFiles.length,7963);
+  assert.equal(new Set(allFiles.map(f=>f.url)).size,7963);
   for (const post of sets) {
     for (const file of [...post.images, post.fixed]) {
       assert.equal(file.url,'media/facebook/'+file.name);
@@ -101,7 +101,7 @@ test('Facebook collage links are removed and the set size excludes the preview',
   assert.ok(site('app.js').includes("download.hidden=!!item.previewOnly"));
 });
 test('Language, business and size facets cover every Facebook set exactly once',()=>{
- const groups={km:{local:404,shopping:264,express:262,policy:177,live:5,ecommerce:5},zh:{local:89,shopping:106,express:178,live:16,ecommerce:16,policy:24}};
+ const groups={km:{local:442,shopping:294,express:269,policy:187,live:5,ecommerce:5},zh:{local:105,shopping:114,express:186,live:16,ecommerce:16,policy:32}};
  for(const [language,lines] of Object.entries(groups)){
   for(const [service,n] of Object.entries(lines)){
    const matching=sets.filter(i=>i.artworkLang===language&&i.business===service);
@@ -117,10 +117,10 @@ test('Language, business and size facets cover every Facebook set exactly once',
 
 test('Policy posts keep one business and all applicable topics, with no duplicate sets',()=>{
  const rows=sets.filter(p=>p.business==='policy');
- assert.equal(rows.length,201);
- assert.equal(new Set(rows.map(p=>p.id)).size,201);
+ assert.equal(rows.length,219);
+ assert.equal(new Set(rows.map(p=>p.id)).size,219);
  assert.ok(sets.every(p=>!!p.policyTopics===(p.business==='policy')));
- const buckets={welcome:86,referral:86,fragile:25,restricted:30,guide:34};
+ const buckets={welcome:86,referral:86,fragile:26,restricted:31,guide:50};
  for(const [key,n] of Object.entries(buckets)){
   assert.equal(rows.filter(p=>p.policyTopics.includes(key)).length,n,key);
  }

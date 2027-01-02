@@ -203,7 +203,7 @@ test('Branch posters open on locations, isolate visits and counter conversations
   assert.ok(network.every(a=>a.groups.length===1&&a.subs.length===1));
   assert.ok(!rows.some(a=>a.subs.includes('网点')));
   const labels=['网点介绍','门店联系方式','门店指引','柜台沟通'];
-  for(const [lang,counts] of [['km',[86,59,40,5]],['zh',[23,0,7,5]]]){
+  for(const [lang,counts] of [['km',[86,59,57,8]],['zh',[23,0,21,11]]]){
     const local=network.filter(a=>a.lang===lang);
     assert.deepEqual(labels.map(t=>local.filter(a=>a.sub===t).length),counts);
     assert.equal(local.length,counts.reduce((a,b)=>a+b));
@@ -367,7 +367,11 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   for(const x of [...raw.media,...sets,...captions].filter(x=>x.suspended||x.images?.length===5)){
     assert.equal(byId.has(x.code||x.id),false,x.code||x.id);
   }
-  assert.deepEqual([3,4,5].map(n=>rows.filter(a=>a.type==='set'&&a.files.length===n).length),[509,509,0]);
+  assert.deepEqual([3,4,5].map(n=>rows.filter(a=>a.type==='set'&&a.files.length===n).length),[572,571,0]);
+  const revised=rows.filter(a=>a.id.startsWith('AGRV-'));
+  assert.equal(revised.length,45);
+  assert.ok(revised.every(a=>a.type==='set'&&a.lang==='km'));
+  for(const id of ['AN44','AO45'])assert.equal(byId.get(id).group,'政策',id);
   const agency=sets.filter(s=>s.id.startsWith('AGCY-'));
   assert.equal(agency.length,160);
   assert.deepEqual([3,4].map(n=>agency.filter(s=>s.images.length===n).length),[80,80]);
@@ -479,7 +483,7 @@ test('V2 index covers each active file once, preserves Facebook order, excludes 
   const part=(start,end)=>app.slice(app.indexOf(start),app.indexOf(end,app.indexOf(start)));
   vm.runInNewContext([part('const kindOf=','const shortKinds='),part('function source(','const groups='),
     part('function matches(','function inTab(')].join('\n'),ui);
-  for(const [page,expected] of [['covers',37],['video',223],['poster',3544]]){
+  for(const [page,expected] of [['covers',37],['video',223],['poster',3744]]){
     ui.page=page;
     const shown=ui.source();
     assert.equal(shown.length,expected,page);

@@ -47,6 +47,9 @@ const LibraryCatalog=(()=>{
           groups=[services.branches];
           subs=[branchTopics[x.branchTopic||'network']];
           if(!subs[0])throw Error('Unknown branch poster topic: '+id);
+        }else if(lang==='zh'&&x.group==='policy'){
+          groups=[services.policy];
+          subs=C.itemTypes(x,'policy').map(k=>topics[k]).filter(Boolean);
         }else if(lang==='zh'){
           const key=C.posterType(x,'zh');
           groups=[key==='local'?'本土':key==='shopping'?'网购':key==='live'?'直播与电商':'快递'];
